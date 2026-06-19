@@ -1,0 +1,72 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+.playwright-cli/
+/output/
+/.codex-artifacts/
+
+# debug
+debug.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.vscode/
+
+# env files (can opt-in for committing if needed)
+.env*.local
+.env
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+.env.local
+.env*.local
+
+# private planning/context notes (keep only public docs tracked)
+/_context/*
+!/_context/current_focus.md
+!/_context/project_brief.md
+!/_context/position_schema.md
+!/_context/traditional_gtm_plan.md
+!/_context/traditional_gtm_phase0_audit.md
+!/_context/lichess-oauth-plan.md
+!/_context/launch-todo.md
+
+# data import artifacts (keep only minimal samples tracked)
+/data/*
+!/data/morphy_positions.sample.sql
+!/data/positions.json
+!/data/test.pgn
+!/data/test_positions.sql
+
+# local rival profile source assets
+/rivals_pp/
+
+.next-dev-*.log
+.next-dev-*.err.log

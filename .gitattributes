@@ -1,0 +1,22 @@
+# Keep repository text files normalized to LF across all platforms.
+* text=auto eol=lf
+
+# Preserve CRLF for Windows command scripts.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Treat common media/binaries as binary.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.mp4 binary
+*.pdf binary
+*.wasm binary

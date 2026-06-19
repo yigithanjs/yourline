@@ -1,0 +1,16 @@
+[Event "Rated Crazyhouse game"]
+[Site "https://lichess.org"]
+[Date "2026.05.01"]
+[Round "-"]
+[White "CrazyhouseFixtureWhite"]
+[Black "CrazyhouseFixtureBlack"]
+[Result "0-1"]
+[WhiteElo "1549"]
+[BlackElo "1634"]
+[TimeControl "600+0"]
+[Variant "Crazyhouse"]
+
+1. d4 d5 2. Bf4 Nf6 3. e3 Nc6 4. Bb5 Bd7 5. Nc3 a6 6. Be2 e6
+7. Bh5 Bb4 8. g4 Qe7 9. g5 Ne4 10. Bxc7 Nxc3 11. bxc3 Bxc3+
+12. P@d2 Bxa1 13. Qxa1 P@g2 14. Bf3 R@f1+ 15. Ke2 Rxa1
+16. N@d6+ Kf8 17. Bxg2 Q@d1+ 0-1
