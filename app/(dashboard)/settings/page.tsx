@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Database,
   Gauge,
+  Link2,
   Palette,
   RotateCcw,
   SlidersHorizontal,
@@ -38,8 +39,9 @@ import { resolveIsMobileAnalysisProfile } from "@/lib/analysis-device-profile";
 import { resetBoardResizePreference } from "@/lib/board-resize";
 import { StorageBackupCard } from "@/components/dashboard/storage-backup-card";
 import { Maia2InstallCard } from "@/components/maia2-install-card";
+import { LichessAccountCard } from "@/components/settings/lichess-account-card";
 
-type SettingsTab = "engine" | "board" | "training" | "data";
+type SettingsTab = "engine" | "board" | "training" | "accounts" | "data";
 type OpponentThinkingPresetId = "instant" | "quick" | "steady" | "deep";
 type NumberDraftKey =
   | "opponentDepth"
@@ -60,6 +62,7 @@ const TABS: Array<{ id: SettingsTab; label: string; icon: ReactNode }> = [
   { id: "engine", label: "Engine", icon: <Gauge size={16} /> },
   { id: "board", label: "Board", icon: <Palette size={16} /> },
   { id: "training", label: "Training", icon: <SlidersHorizontal size={16} /> },
+  { id: "accounts", label: "Accounts", icon: <Link2 size={16} /> },
   { id: "data", label: "Data", icon: <Database size={16} /> },
 ];
 
@@ -947,6 +950,8 @@ export default function SettingsPage() {
               </Section>
             </>
           )}
+
+          {activeTab === "accounts" && <LichessAccountCard />}
 
           {activeTab === "data" && <StorageBackupCard />}
         </div>
