@@ -398,11 +398,7 @@ export function TraditionalGtmSession({
     let movableColor: "white" | "black" | "both" | undefined = undefined;
     let dests = new Map();
 
-    if (isReviewing) {
-      canMove = true;
-      movableColor = "both";
-      dests = toDests(activeChess) as Map<Key, Key[]>;
-    } else {
+    if (!isReviewing) {
       canMove = waitingForTarget && !sessionDone && !pendingUserGuess;
       movableColor = canMove ? targetColor : undefined;
       dests = canMove ? (toDests(activeChess) as Map<Key, Key[]>) : new Map();
@@ -524,26 +520,7 @@ export function TraditionalGtmSession({
       setRevealArrow(null);
       setTrainingAnalysis(null);
       if (reviewPly !== null) {
-        const currentActiveFen = getActiveFen();
-        const tempChess = new Chess(currentActiveFen);
-        let move;
-        try {
-          move = tempChess.move({
-            from: orig,
-            to: dest,
-            promotion: "q",
-          });
-        } catch {
-          syncBoard();
-          return;
-        }
-        if (move) {
-          const moveUci = `${move.from}${move.to}${move.promotion ?? ""}`;
-          setBranchMoves((prev) => [...prev, moveUci]);
-          playMoveSound(move.san);
-        } else {
-          syncBoard();
-        }
+        syncBoard();
         return;
       }
 
@@ -791,7 +768,7 @@ export function TraditionalGtmSession({
         } catch {}
       }, 500);
     },
-    [advanceOpponentMoves, currentMove, game.targetPlayerName, mode, syncBoard, waitingForTarget, reviewPly, getActiveFen, pendingUserGuess, playMoveSound, analyzePosition],
+    [advanceOpponentMoves, currentMove, game.targetPlayerName, mode, syncBoard, waitingForTarget, reviewPly, pendingUserGuess, playMoveSound, analyzePosition],
   );
 
   useEffect(() => {
@@ -888,7 +865,11 @@ export function TraditionalGtmSession({
         e.preventDefault();
         setBranchMoves([]);
         setRevealArrow(null);
-        if (visiblePlyCount > 0) {
+        if (!sessionDone) {
+          setReviewPly(null);
+          const move = game.moves[visiblePlyCount - 1];
+          if (move) playMoveSound(move.san);
+        } else if (visiblePlyCount > 0) {
           setReviewPly(visiblePlyCount - 1);
           const move = game.moves[visiblePlyCount - 1];
           if (move) playMoveSound(move.san);
@@ -934,7 +915,11 @@ export function TraditionalGtmSession({
                   onClick={() => {
                     setBranchMoves([]);
                     setRevealArrow(null);
-                    setReviewPly(whiteMove.ply);
+                    setReviewPly(
+                      !sessionDone && whiteMove.ply === visiblePlyCount - 1
+                        ? null
+                        : whiteMove.ply,
+                    );
                     playMoveSound(whiteMove.san);
                   }}
                   className={`inline-block text-left rounded px-2.5 py-1 text-sm font-semibold transition ${
@@ -967,7 +952,11 @@ export function TraditionalGtmSession({
                   onClick={() => {
                     setBranchMoves([]);
                     setRevealArrow(null);
-                    setReviewPly(blackMove.ply);
+                    setReviewPly(
+                      !sessionDone && blackMove.ply === visiblePlyCount - 1
+                        ? null
+                        : blackMove.ply,
+                    );
                     playMoveSound(blackMove.san);
                   }}
                   className={`inline-block text-left rounded px-2.5 py-1 text-sm font-semibold transition ${

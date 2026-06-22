@@ -175,7 +175,10 @@ export function RatingSparringSetupView(props: RatingSparringSetupViewProps) {
       ) : null}
 
       <section className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 overflow-hidden rounded-[1.4rem] border border-white/15 bg-[#071012] p-4 shadow-[0_24px_90px_rgba(0,0,0,0.35)] sm:p-6">
+        <div
+          className="min-w-0 overflow-hidden rounded-[1.4rem] border border-white/15 bg-[#071012] p-4 shadow-[0_24px_90px_rgba(0,0,0,0.35)] sm:p-6"
+          translate="no"
+        >
           <div className="mb-6 flex min-w-0 items-center justify-center gap-3 text-emerald-400 sm:mb-7 sm:gap-6">
             <div className="h-px min-w-6 flex-1 bg-emerald-400/20 sm:max-w-28" />
             <div className="flex min-w-0 items-center justify-center gap-2 text-center text-xs font-semibold uppercase tracking-[0.22em] sm:gap-3 sm:text-sm sm:tracking-[0.28em]">
@@ -239,7 +242,7 @@ export function RatingSparringSetupView(props: RatingSparringSetupViewProps) {
           )}
         </div>
 
-        <aside className="rounded-[1.4rem] border border-white/15 bg-[#101314] p-6">
+        <aside className="rounded-[1.4rem] border border-white/15 bg-[#101314] p-6" translate="no">
           <div className="space-y-7">
             <div>
               <div className="mb-4 text-lg uppercase tracking-wide text-white/55">Play as</div>
