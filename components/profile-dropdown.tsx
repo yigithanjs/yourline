@@ -12,10 +12,15 @@ import { useUiLocale } from "@/components/ui-locale-provider";
 
 interface ProfileDropdownProps {
   isCollapsed?: boolean;
+  textVisible?: boolean;
   onNavigate?: () => void;
 }
 
-export function ProfileDropdown({ isCollapsed = false, onNavigate }: ProfileDropdownProps) {
+export function ProfileDropdown({
+  isCollapsed = false,
+  textVisible = !isCollapsed,
+  onNavigate,
+}: ProfileDropdownProps) {
   const { t } = useUiLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -104,13 +109,18 @@ export function ProfileDropdown({ isCollapsed = false, onNavigate }: ProfileDrop
   const useInitialsAvatar =
     pathname.startsWith("/train/rating-sparring/atomic") ||
     pathname.startsWith("/dev/atomic-rating-sparring-session");
+  const profileTextClassName = `inline-block min-w-0 overflow-hidden truncate text-sm text-white/80 transition-[width,margin,opacity,transform] duration-300 ${
+    textVisible
+      ? "-ml-2 w-[150px] opacity-100 translate-x-0"
+      : "ml-0 w-0 pointer-events-none opacity-0 -translate-x-1"
+  }`;
 
   return (
     <div ref={dropdownRef} className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-3 hover:bg-white/5 rounded-md p-2 transition-colors ${
-          isCollapsed ? "justify-center w-full" : "w-full"
+        className={`flex h-11 w-full items-center overflow-hidden rounded-md transition-colors hover:bg-white/5 ${
+          isCollapsed ? "justify-center p-2" : "justify-start pl-[18px] pr-2"
         }`}
       >
         {avatarUrl && !useInitialsAvatar ? (
@@ -128,7 +138,7 @@ export function ProfileDropdown({ isCollapsed = false, onNavigate }: ProfileDrop
             {initials || "U"}
           </div>
         )}
-        {!isCollapsed && <span className="text-white/80 text-sm truncate">{displayName}</span>}
+        <span className={profileTextClassName}>{displayName}</span>
       </button>
 
       {isOpen && (

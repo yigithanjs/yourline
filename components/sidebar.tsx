@@ -116,6 +116,10 @@ export function Sidebar() {
   const [loadingSnapshots, setLoadingSnapshots] = useState(false);
   const [openSnapshotMenuId, setOpenSnapshotMenuId] = useState<string | null>(null);
   const [dailySetCountdown, setDailySetCountdown] = useState("00:00:00");
+  const [expandedTextVisible, setExpandedTextVisible] = useState(!sidebarCollapsed);
+  const [compactLayout, setCompactLayout] = useState(sidebarCollapsed);
+  const useExpandedLayout = !compactLayout;
+  const isCollapsing = sidebarCollapsed && !compactLayout;
 
   const analysisHref = "/analysis-board";
   const isAnalysisRoute = pathname?.startsWith(analysisHref) ?? false;
@@ -161,6 +165,41 @@ export function Sidebar() {
     return () => window.clearInterval(intervalId);
   }, []);
 
+  useEffect(() => {
+    if (sidebarCollapsed) {
+      setExpandedTextVisible(false);
+
+      if (isMobileOpen) {
+        setCompactLayout(false);
+        return;
+      }
+
+      const timeoutId = window.setTimeout(() => setCompactLayout(true), 300);
+      return () => window.clearTimeout(timeoutId);
+    }
+
+    setCompactLayout(false);
+
+    if (isMobileOpen) {
+      setExpandedTextVisible(true);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => setExpandedTextVisible(true), 250);
+    return () => window.clearTimeout(timeoutId);
+  }, [isMobileOpen, sidebarCollapsed]);
+
+  const expandedTextClassName = `min-w-0 whitespace-nowrap transition-[opacity,transform] duration-150 ${
+    expandedTextVisible
+      ? "opacity-100 translate-x-0"
+      : "pointer-events-none opacity-0 -translate-x-1"
+  }`;
+  const quickPlayTextClassName = `inline-block overflow-hidden whitespace-nowrap text-left transition-[width,margin,opacity,transform] duration-200 ${
+    expandedTextVisible
+      ? "ml-2 w-[78px] opacity-100 translate-x-0"
+      : "ml-0 w-0 pointer-events-none opacity-0 -translate-x-1"
+  }`;
+
   return (
     <>
       {/* Mobile overlay */}
@@ -176,16 +215,26 @@ export function Sidebar() {
         className={`
           fixed top-0 left-0 z-[90] lg:z-50
           w-[260px] ${sidebarCollapsed ? "lg:w-[92px]" : "lg:w-[260px]"} h-[100dvh] bg-[#0f0f0f] border-r border-white/5
-          flex flex-col overflow-hidden
+          flex flex-col overflow-visible
           transition-[transform,width] duration-300
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
         {/* Logo */}
-        <div className="p-4 flex-shrink-0 flex items-center justify-between gap-2">
-          <Link href="/dashboard" scroll={false} className="flex items-center gap-2">
-            <span className={`font-bold text-white transition-all ${sidebarCollapsed ? "text-xl" : "text-2xl"}`}>
-              {sidebarCollapsed ? "YL" : "yourline"}
+        <div
+          className="flex flex-shrink-0 items-center justify-between gap-2 p-4"
+        >
+          <Link href="/dashboard" scroll={false} className="flex min-w-0 flex-1 items-center gap-2">
+            <span
+              className={`inline-block min-w-0 font-bold text-white transition-[font-size] ${
+                useExpandedLayout ? "text-2xl" : "text-xl"
+              }`}
+            >
+              {useExpandedLayout ? (
+                <span className={expandedTextClassName}>yourline</span>
+              ) : (
+                "yl"
+              )}
             </span>
           </Link>
           <button
@@ -199,12 +248,14 @@ export function Sidebar() {
         </div>
 
         {/* Quick Play Button */}
-        <div className="px-3 pb-5 flex-shrink-0">
+        <div
+          className="flex-shrink-0 overflow-hidden px-3 pb-5"
+        >
           <Link
             href="/train/quick-play"
             onClick={handleNavClick}
             className="
-              flex items-center justify-center gap-2 w-full
+              flex h-11 items-center justify-center w-full overflow-hidden
               px-4 py-3 rounded-xl
               bg-gradient-to-r from-emerald-500 to-emerald-400
               text-white font-bold text-sm uppercase tracking-wide
@@ -215,30 +266,45 @@ export function Sidebar() {
             "
             title={sidebarCollapsed ? t("nav.quick_play") : undefined}
           >
-            <Zap size={18} fill="white" />
-            {!sidebarCollapsed && <span>{t("nav.quick_play")}</span>}
+            <Zap
+              size={18}
+              fill="white"
+              className="shrink-0"
+            />
+            {useExpandedLayout && (
+              <span className={quickPlayTextClassName}>
+                {t("nav.quick_play")}
+              </span>
+            )}
           </Link>
-          {!sidebarCollapsed && (
-            <div className="mt-1 text-center text-[11px] text-white/55">
-              {t("nav.quick_play_resets_in")} {dailySetCountdown} UTC
-            </div>
-          )}
+          <div
+            data-sidebar-countdown
+            className={`mt-1 h-4 overflow-hidden whitespace-nowrap text-center text-[11px] leading-4 text-white/55 ${
+              useExpandedLayout && expandedTextVisible
+                ? "opacity-100 translate-x-0 transition-[opacity,transform] duration-150"
+                : "invisible opacity-0"
+            }`}
+            aria-hidden={!useExpandedLayout}
+          >
+            {useExpandedLayout ? `${t("nav.quick_play_resets_in")} ${dailySetCountdown} UTC` : "\u00a0"}
+          </div>
         </div>
 
         {/* Navigation - Scrollable */}
-        <nav className="flex-1 px-3 pb-2 pt-5 overflow-y-auto min-h-0">
-          <div className={sidebarCollapsed ? "space-y-2" : "space-y-5"}>
+        <nav
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-5"
+        >
+          <div className="space-y-5">
             {navGroups.map((group) => (
               <div
                 key={group.labelKey}
-                className={
-                  sidebarCollapsed
-                    ? "space-y-1"
-                    : "relative rounded-t-lg border-x border-t border-white/10 px-1 pb-3 pt-4"
-                }
+                className={`relative rounded-t-lg border-x border-t px-1 pb-3 pt-4 transition-colors duration-150 ${
+                  useExpandedLayout && !isCollapsing ? "border-white/10" : "border-transparent"
+                }`}
+                style={{ borderColor: useExpandedLayout && !isCollapsing ? undefined : "transparent" }}
               >
-                {!sidebarCollapsed && (
-                  <div className="absolute -top-2.5 left-3 bg-[#0f0f0f] px-2 text-[11px] font-black uppercase tracking-[0.18em] text-white/45">
+                {useExpandedLayout && (
+                  <div className={`absolute -top-2.5 left-3 bg-[#0f0f0f] px-2 text-[11px] font-black uppercase tracking-[0.18em] text-white/45 ${expandedTextClassName}`}>
                     {t(group.labelKey)}
                   </div>
                 )}
@@ -272,15 +338,15 @@ export function Sidebar() {
                               handleNavClick();
                             }}
                             className={`
-                              flex-1 flex items-center ${sidebarCollapsed ? "justify-center" : "gap-3"} px-3 py-3 rounded-xl border
+                              flex-1 flex items-center ${useExpandedLayout ? "gap-3" : "justify-center"} px-3 py-3 rounded-xl border
                               transition-all duration-200
-                              ${isActive
+                              ${isActive && !isCollapsing
                                 ? "border-white/20 shadow-[0_0_0_1px_rgba(255,255,255,0.04)_inset]"
                                 : "border-transparent hover:border-white/10 hover:bg-white/5"
                               }
                             `}
                             style={{
-                              backgroundColor: isActive ? item.bgColor : "transparent",
+                              backgroundColor: isActive && !isCollapsing ? item.bgColor : "transparent",
                             }}
                             title={sidebarCollapsed ? t(item.labelKey) : undefined}
                           >
@@ -290,9 +356,9 @@ export function Sidebar() {
                             >
                               <Icon size={20} className="text-white" />
                             </div>
-                            {!sidebarCollapsed && (
+                            {useExpandedLayout && (
                               <span
-                                className="font-bold tracking-wide text-sm"
+                                className={`font-bold tracking-wide text-sm ${expandedTextClassName}`}
                                 style={{ color: isActive ? item.color : "#fff" }}
                               >
                                 {t(item.labelKey)}
@@ -301,7 +367,7 @@ export function Sidebar() {
                           </Link>
 
                           {/* Expand button for Analysis */}
-                          {isAnalysisItem && !sidebarCollapsed && (
+                          {isAnalysisItem && useExpandedLayout && (
                             <button
                               type="button"
                               onClick={() => setAnalysisExpanded((prev) => !prev)}
@@ -318,8 +384,8 @@ export function Sidebar() {
                         </div>
 
                         {/* Recent snapshots under Analysis */}
-                        {showRecent && !sidebarCollapsed && (
-                          <div className="ml-3 pl-3 border-l border-white/10 space-y-1">
+                        {showRecent && useExpandedLayout && (
+                          <div className={`ml-3 pl-3 border-l border-white/10 space-y-1 ${expandedTextClassName}`}>
                             {loadingSnapshots ? (
                               <div className="text-[11px] text-white/45 py-1">{t("nav.loading")}</div>
                             ) : recentSnapshots.length === 0 ? (
@@ -427,8 +493,10 @@ export function Sidebar() {
         </nav>
 
         {/* Profile - Fixed at bottom */}
-        <div className="p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] border-t border-white/5 flex-shrink-0 bg-[#0f0f0f]">
-          <ProfileDropdown isCollapsed={sidebarCollapsed} onNavigate={handleNavClick} />
+        <div
+          className="relative z-[120] flex-shrink-0 border-t border-white/5 bg-[#0f0f0f] p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+        >
+          <ProfileDropdown isCollapsed={!useExpandedLayout} textVisible={expandedTextVisible} onNavigate={handleNavClick} />
         </div>
       </aside>
 
