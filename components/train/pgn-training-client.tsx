@@ -42,6 +42,7 @@ import {
   TraditionalGtmSession,
   type GuessTheMoveMode,
 } from "@/components/train/traditional-gtm-client";
+import { readBrowserSessionUser } from "@/lib/browser-auth-session";
 import { useChessgroundLayoutSync } from "@/lib/chessground-layout-sync";
 import { chessBoardLayout } from "@/lib/chess-board-layout";
 import { toDests } from "@/lib/chess-engine-helpers";
@@ -79,6 +80,14 @@ import { useQuickPlayStockfish } from "@/lib/quick-play-stockfish";
 
 type SourceMode = "lichess" | "pgn" | "board";
 type TrainingMode = "your-line" | "find-the-move";
+type SetupStep = 1 | 2 | 3;
+
+type LinkedLichessAccount = {
+  lichess_id: string;
+  username: string;
+  profile_url: string | null;
+  connected_at: string | null;
+};
 
 type LichessRecentGame = {
   id: string;
@@ -198,6 +207,17 @@ function isLichessRecentGame(value: unknown): value is LichessRecentGame {
   );
 }
 
+function isLinkedLichessAccount(value: unknown): value is LinkedLichessAccount {
+  if (typeof value !== "object" || value === null) return false;
+  const account = value as Record<string, unknown>;
+  return (
+    typeof account.lichess_id === "string" &&
+    typeof account.username === "string" &&
+    isNullableString(account.profile_url) &&
+    isNullableString(account.connected_at)
+  );
+}
+
 function formatGameDate(date: string | null): string {
   if (!date) return "Unknown date";
   return date.replaceAll(".", "-");
@@ -234,6 +254,38 @@ function resultLabel(result: string | null): string {
 }
 
 // ─── ManualBoardBuilder ───────────────────────────────────────────────────────
+
+function trainingModeLabel(mode: TrainingMode): string {
+  return mode === "your-line" ? "Your Line" : "Find the Move";
+}
+
+function sourceModeLabel(mode: SourceMode): string {
+  if (mode === "lichess") return "Lichess";
+  if (mode === "pgn") return "PGN";
+  return "Board";
+}
+
+function getUserSideForGame(game: LichessRecentGame, username: string): "white" | "black" | null {
+  const normalizedUsername = username.trim().toLowerCase();
+  if (!normalizedUsername) return null;
+  if (game.white.trim().toLowerCase() === normalizedUsername) return "white";
+  if (game.black.trim().toLowerCase() === normalizedUsername) return "black";
+  return null;
+}
+
+function userResultWord(result: string | null, side: "white" | "black" | null): string {
+  if (!result || !side) return "game";
+  if (result === "1/2-1/2") return "draw";
+  const won = (result === "1-0" && side === "white") || (result === "0-1" && side === "black");
+  return won ? "win" : "loss";
+}
+
+function gameReviewLabel(game: LichessRecentGame, username: string): string {
+  const userSide = getUserSideForGame(game, username);
+  const resultWord = userResultWord(game.result, userSide);
+  if (!userSide) return "Review this Lichess game";
+  return `Review your ${resultWord} as ${userSide === "white" ? "White" : "Black"}`;
+}
 
 function ManualBoardBuilder({
   disabled,
@@ -517,7 +569,7 @@ function TrainingModeSelector({
       label: "Your Line",
       tag: "Yourline mode",
       description:
-        "Play your own 4-move plan from real positions in your game. Then compare your line's accuracy vs what actually happened.",
+        "Play your own 4-move plan from real positions in your game. Then compare it with the game continuation and engine feedback.",
       accentClass: "text-indigo-300",
       activeClass: "border-indigo-400/55 bg-indigo-500/10",
     },
@@ -607,6 +659,7 @@ export function PgnTrainingClient({
   titleRestoreBubble?: ReactNode;
 } = {}) {
   const { analyze } = useQuickPlayStockfish();
+  const [setupStep, setSetupStep] = useState<SetupStep>(1);
   const [trainingMode, setTrainingMode] = useState<TrainingMode>("your-line");
   const [sourceMode, setSourceMode] = useState<SourceMode>("lichess");
   const [pgnText, setPgnText] = useState(INITIAL_PGN);
@@ -621,10 +674,13 @@ export function PgnTrainingClient({
   const [lichessImportError, setLichessImportError] = useState<string | null>(null);
   const [lichessGames, setLichessGames] = useState<LichessRecentGame[]>([]);
   const [selectedLichessGameId, setSelectedLichessGameId] = useState<string | null>(null);
+  const [linkedLichessAccount, setLinkedLichessAccount] = useState<LinkedLichessAccount | null>(null);
+  const [linkedLichessChecked, setLinkedLichessChecked] = useState(false);
   const [gtmCandidateGame, setGtmCandidateGame] = useState<GuessTheMoveCandidateGame | null>(null);
   const [gtmMode, setGtmMode] = useState<GuessTheMoveMode>("training");
   const [gtmBuildError, setGtmBuildError] = useState<string | null>(null);
   const generationTokenRef = useRef(0);
+  const linkedLichessAutoLoadRef = useRef(false);
 
   const generating = progress.status === "running";
 
@@ -640,6 +696,37 @@ export function PgnTrainingClient({
   }, []);
 
   useEffect(() => { void loadRecentSets(); }, [loadRecentSets]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadLinkedLichessAccount = async () => {
+      try {
+        const user = await readBrowserSessionUser();
+        if (!user) {
+          if (!cancelled) setLinkedLichessAccount(null);
+          return;
+        }
+        const response = await fetch("/api/auth/lichess/account", { cache: "no-store" });
+        if (response.status === 401) return;
+        const payload = (await response.json()) as { account?: unknown };
+        const account = isLinkedLichessAccount(payload.account) ? payload.account : null;
+        if (cancelled) return;
+        setLinkedLichessAccount(account);
+        if (account?.username) setLichessUsername(account.username);
+      } catch {
+        if (!cancelled) setLinkedLichessAccount(null);
+      } finally {
+        if (!cancelled) setLinkedLichessChecked(true);
+      }
+    };
+
+    void loadLinkedLichessAccount();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const generateTrainingSet = useCallback(
     async (rawPgn: string, source: SourceMode) => {
@@ -777,6 +864,8 @@ export function PgnTrainingClient({
     if (!file) return;
     const text = await file.text();
     setPgnText(text);
+    setSourceMode("pgn");
+    setSetupStep(3);
   }, []);
 
   const startFromPaste = useCallback(() => {
@@ -803,6 +892,7 @@ export function PgnTrainingClient({
       setSelectedLichessGameId(game.id);
       setPgnText(game.pgn);
       setSourceMode("lichess");
+      setSetupStep(3);
       if (resolvedSide) setSide(resolvedSide);
       setProgress({
         status: "ready",
@@ -821,6 +911,8 @@ export function PgnTrainingClient({
       setLichessImportError("Enter your Lichess username first.");
       return;
     }
+    setSourceMode("lichess");
+    setSetupStep(2);
     setLichessImportPending(true);
     setLichessImportError(null);
     setLichessGames([]);
@@ -852,6 +944,15 @@ export function PgnTrainingClient({
       setLichessImportPending(false);
     }
   }, [lichessUsername, selectLichessGame]);
+
+  useEffect(() => {
+    if (!linkedLichessAccount?.username || linkedLichessAutoLoadRef.current) return;
+    if (lichessUsername.trim().toLowerCase() !== linkedLichessAccount.username.trim().toLowerCase()) return;
+    linkedLichessAutoLoadRef.current = true;
+    setSourceMode("lichess");
+    setSetupStep(2);
+    void loadLichessGames();
+  }, [linkedLichessAccount, lichessUsername, loadLichessGames]);
 
   const startFromLichess = useCallback(() => {
     if (!selectedLichessGame) {
@@ -943,93 +1044,210 @@ export function PgnTrainingClient({
   }
 
   // ─── Main setup UI ────────────────────────────────────────────────────────
+  const sourceSummary =
+    sourceMode === "lichess" && selectedLichessGame
+      ? gameReviewLabel(selectedLichessGame, lichessUsername)
+      : sourceMode === "pgn" && pgnText.trim()
+        ? "PGN loaded"
+        : sourceMode === "board" && pgnText.trim()
+          ? "Board line loaded"
+          : "Choose a source";
+  const canStartFromCurrentSource =
+    sourceMode === "lichess" ? selectedLichessGame !== null : sourceMode === "pgn" ? pgnText.trim().length > 0 : false;
+  const setupStepLabels = [
+    { step: 1 as const, label: "Mode" },
+    { step: 2 as const, label: "Game" },
+    { step: 3 as const, label: "Start" },
+  ];
+
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 text-white">
 
-      {/* Header */}
-      <header className="relative overflow-hidden rounded-2xl border border-white/8 bg-[#0d1118] px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.24)]">
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-96 bg-[url('/train-your-games-hero.png')] bg-[length:120%_auto] bg-[position:right_30%] bg-no-repeat opacity-45 md:block" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[28rem] bg-[linear-gradient(90deg,#0d1118_0%,#0d1118_16%,rgba(13,17,24,0.74)_42%,rgba(13,17,24,0.12)_100%)] md:block" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_80%_0%,rgba(99,102,241,0.1),transparent_55%)]" />
-        <div className="relative z-10">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">Your Games</h1>
-                {titleRestoreBubble}
-              </div>
-              <p className="mt-2 max-w-lg text-sm font-semibold leading-6 text-white/50">
-                Pick a game from your Lichess history, paste a PGN, or build a line — then train from it.
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-[11px] font-black uppercase tracking-[0.22em] text-emerald-300/70">
+                Train from your own games
               </p>
+              {titleRestoreBubble}
             </div>
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">Your Games</h1>
+          </div>
 
-            {/* Progress pill */}
-            {(progress.status === "running" || progress.status === "error") && (
-              <div className={`rounded-xl border px-4 py-3 text-sm ${
-                progress.status === "error"
-                  ? "border-rose-400/25 bg-rose-500/10 text-rose-100"
-                  : "border-indigo-300/20 bg-indigo-500/10 text-indigo-50"
-              }`}>
-                {progressLabel && <p className="font-black">{progressLabel}</p>}
-                {progress.message && (
-                  <p className={`text-xs font-semibold ${progressLabel ? "mt-1 opacity-65" : ""}`}>
-                    {progress.message}
-                  </p>
-                )}
-              </div>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            {setupStepLabels.map((item) => {
+              const isActive = setupStep === item.step;
+              const isDone = setupStep > item.step;
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  onClick={() => setSetupStep(item.step)}
+                  disabled={item.step === 3 && !canStartFromCurrentSource}
+                  className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                    isActive
+                      ? "border-emerald-300/35 bg-emerald-400/12 text-emerald-100"
+                      : isDone
+                        ? "border-white/10 bg-white/[0.05] text-white/70 hover:bg-white/[0.08]"
+                        : "border-white/8 bg-white/[0.025] text-white/35 hover:text-white/60"
+                  }`}
+                >
+                  <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${
+                    isActive || isDone ? "bg-emerald-400 text-[#07110d]" : "bg-white/10 text-white/45"
+                  }`}>
+                    {isDone ? <CheckCircle2 size={12} /> : item.step}
+                  </span>
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
-      </header>
+
+        {(progress.status === "running" || progress.status === "error") && (
+          <div className={`rounded-xl border px-4 py-3 text-sm ${
+            progress.status === "error"
+              ? "border-rose-400/25 bg-rose-500/10 text-rose-100"
+              : "border-indigo-300/20 bg-indigo-500/10 text-indigo-50"
+          }`}>
+            {progressLabel && <p className="font-black">{progressLabel}</p>}
+            {progress.message && (
+              <p className={`text-xs font-semibold ${progressLabel ? "mt-1 opacity-65" : ""}`}>
+                {progress.message}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-5">
 
           {/* Step 1: Mode */}
-          <section className="rounded-2xl border border-white/8 bg-[#0d1118] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)]">
-            <div className="mb-4 flex items-center gap-3">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-indigo-500/80 text-xs font-black text-white">1</span>
-              <h2 className="text-sm font-black text-white">Choose training mode</h2>
+          <section className={`rounded-2xl border p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)] transition ${
+            setupStep === 1 ? "border-indigo-300/20 bg-[#0d1118]" : "border-white/8 bg-[#0d1118]/80"
+          }`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-indigo-500/80 text-xs font-black text-white">
+                  {setupStep > 1 ? <CheckCircle2 size={15} /> : "1"}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-white">Choose training mode</h2>
+                  {setupStep > 1 && (
+                    <p className="mt-0.5 truncate text-xs font-semibold text-white/45">
+                      {trainingModeLabel(trainingMode)}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {setupStep > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setSetupStep(1)}
+                  className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-white/55 transition hover:bg-white/5 hover:text-white"
+                >
+                  Change
+                </button>
+              )}
             </div>
-            <TrainingModeSelector value={trainingMode} onChange={setTrainingMode} />
+            {setupStep === 1 && (
+              <div className="mt-4">
+                <TrainingModeSelector
+                  value={trainingMode}
+                  onChange={(mode) => {
+                    setTrainingMode(mode);
+                    setSetupStep(2);
+                  }}
+                />
+              </div>
+            )}
           </section>
 
-          {/* Step 2: Source */}
-          <section className="rounded-2xl border border-white/8 bg-[#0d1118] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)]">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-sky-500/80 text-xs font-black text-white">2</span>
-                <h2 className="text-sm font-black text-white">Load a game</h2>
+          {setupStep >= 2 && (
+          /* Step 2: Source */
+          <section className={`rounded-2xl border p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)] transition ${
+            setupStep === 2 ? "border-sky-300/20 bg-[#0d1118]" : "border-white/8 bg-[#0d1118]/80"
+          }`}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sky-500/80 text-xs font-black text-white">
+                  {setupStep > 2 ? <CheckCircle2 size={15} /> : "2"}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-white">Load a game</h2>
+                  {setupStep !== 2 && (
+                    <p className="mt-0.5 truncate text-xs font-semibold text-white/45">
+                      {sourceModeLabel(sourceMode)} · {sourceSummary}
+                    </p>
+                  )}
+                </div>
               </div>
-              {/* Source tabs */}
-              <div className="flex w-full items-center gap-1 rounded-xl border border-white/8 bg-white/[0.03] p-1 sm:w-auto">
-                <SourceTab
-                  active={sourceMode === "lichess"}
-                  disabled={generating}
-                  icon={<User size={13} />}
-                  label="Lichess"
-                  onClick={() => setSourceMode("lichess")}
-                />
-                <SourceTab
-                  active={sourceMode === "pgn"}
-                  disabled={generating}
-                  icon={<Upload size={13} />}
-                  label="PGN"
-                  onClick={() => setSourceMode("pgn")}
-                />
-                <SourceTab
-                  active={sourceMode === "board"}
-                  disabled={generating}
-                  icon={<Layers size={13} />}
-                  label="Board"
-                  onClick={() => setSourceMode("board")}
-                />
-              </div>
+              {setupStep !== 2 ? (
+                <button
+                  type="button"
+                  onClick={() => setSetupStep(2)}
+                  className="w-fit rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-white/55 transition hover:bg-white/5 hover:text-white"
+                >
+                  Change
+                </button>
+              ) : (
+                <div className="flex w-full items-center gap-1 rounded-xl border border-white/8 bg-white/[0.03] p-1 sm:w-auto">
+                  <SourceTab
+                    active={sourceMode === "lichess"}
+                    disabled={generating}
+                    icon={<User size={13} />}
+                    label="Lichess"
+                    onClick={() => setSourceMode("lichess")}
+                  />
+                  <SourceTab
+                    active={sourceMode === "pgn"}
+                    disabled={generating}
+                    icon={<Upload size={13} />}
+                    label="PGN"
+                    onClick={() => setSourceMode("pgn")}
+                  />
+                  <SourceTab
+                    active={sourceMode === "board"}
+                    disabled={generating}
+                    icon={<Layers size={13} />}
+                    label="Board"
+                    onClick={() => setSourceMode("board")}
+                  />
+                </div>
+              )}
             </div>
 
+            {setupStep === 2 && (
+            <div className="mt-4">
             {/* Lichess source */}
             {sourceMode === "lichess" && (
               <div className="flex flex-col gap-4">
+                {linkedLichessAccount && (
+                  <div className="flex flex-col gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/8 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-200/70">
+                        Connected Lichess
+                      </p>
+                      <p className="mt-1 truncate text-sm font-black text-white">
+                        {linkedLichessAccount.username}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLichessUsername(linkedLichessAccount.username);
+                        void loadLichessGames();
+                      }}
+                      disabled={generating || lichessImportPending}
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-black text-[#04140e] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <CloudDownload size={14} />
+                      Use latest games
+                    </button>
+                  </div>
+                )}
                 <form
                   className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end"
                   onSubmit={(e) => { e.preventDefault(); void loadLichessGames(); }}
@@ -1113,7 +1331,10 @@ export function PgnTrainingClient({
                 </div>
                 <textarea
                   value={pgnText}
-                  onChange={(e) => setPgnText(e.target.value)}
+                  onChange={(e) => {
+                    setPgnText(e.target.value);
+                    if (e.target.value.trim()) setSetupStep(3);
+                  }}
                   disabled={generating}
                   placeholder="Or paste a PGN here…"
                   className="min-h-[220px] w-full resize-y rounded-xl border border-white/10 bg-white/[0.03] p-4 font-mono text-sm leading-6 text-white/80 outline-none placeholder:text-white/20 focus:border-indigo-400/50 focus:bg-white/[0.05] transition"
@@ -1125,15 +1346,40 @@ export function PgnTrainingClient({
             {sourceMode === "board" && (
               <ManualBoardBuilder disabled={generating} onUseLine={startFromBoard} />
             )}
+            </div>
+            )}
           </section>
+          )}
 
-          {/* Step 3: Configure + Start */}
-          <section className="rounded-2xl border border-white/8 bg-[#0d1118] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)]">
-            <div className="mb-4 flex items-center gap-3">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500/80 text-xs font-black text-white">3</span>
-              <h2 className="text-sm font-black text-white">Configure & start</h2>
+          {setupStep >= 3 && (
+          /* Step 3: Configure + Start */
+          <section className={`rounded-2xl border p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)] transition ${
+            setupStep === 3 ? "border-emerald-300/20 bg-[#0d1118]" : "border-white/8 bg-[#0d1118]/60"
+          }`}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500/80 text-xs font-black text-white">3</span>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-white">Configure & start</h2>
+                  {setupStep !== 3 && (
+                    <p className="mt-0.5 truncate text-xs font-semibold text-white/35">
+                      {canStartFromCurrentSource ? "Ready when you are" : "Load a game first"}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {setupStep !== 3 && canStartFromCurrentSource && (
+                <button
+                  type="button"
+                  onClick={() => setSetupStep(3)}
+                  className="w-fit rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-white/55 transition hover:bg-white/5 hover:text-white"
+                >
+                  Configure
+                </button>
+              )}
             </div>
 
+            {setupStep === 3 && (
             <div className="grid gap-4">
               {/* Side selector */}
               <div className="grid gap-2 sm:grid-cols-[120px_1fr] sm:items-center">
@@ -1278,11 +1524,58 @@ export function PgnTrainingClient({
                 </>
               )}
             </div>
+            )}
           </section>
+          )}
         </div>
 
         {/* Sidebar: Recent sets */}
         <aside className="flex flex-col gap-4">
+          <div className="rounded-2xl border border-white/8 bg-[#0d1118] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)]">
+            <div className="flex items-center gap-2.5">
+              <User size={16} className="text-emerald-300/65" />
+              <div>
+                <p className="text-sm font-black text-white">Lichess account</p>
+                <p className="text-[10px] font-semibold text-white/35">Used to load recent standard games</p>
+              </div>
+            </div>
+            {!linkedLichessChecked ? (
+              <p className="mt-4 text-xs font-semibold text-white/35">Checking connection...</p>
+            ) : linkedLichessAccount ? (
+              <div className="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-400/8 p-3">
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-200/70">
+                  Connected as
+                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="truncate text-sm font-black text-white">{linkedLichessAccount.username}</p>
+                  {linkedLichessAccount.profile_url && (
+                    <a
+                      href={linkedLichessAccount.profile_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 rounded-lg p-1.5 text-emerald-200/60 transition hover:bg-emerald-300/10 hover:text-emerald-100"
+                      aria-label="Open Lichess profile"
+                    >
+                      <ExternalLink size={14} />
+                    </a>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-3">
+                <p className="text-xs font-semibold leading-5 text-white/45">
+                  Link Lichess in Settings to skip username entry here.
+                </p>
+                <a
+                  href="/settings?tab=accounts"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-black text-emerald-300/75 transition hover:text-emerald-200"
+                >
+                  Open settings <ChevronRight size={13} />
+                </a>
+              </div>
+            )}
+          </div>
+
           <div className="rounded-2xl border border-white/8 bg-[#0d1118] p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)]">
             <div className="mb-4 flex items-center gap-2.5">
               <FolderOpen size={16} className="text-white/40" />
