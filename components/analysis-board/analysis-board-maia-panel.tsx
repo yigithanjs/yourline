@@ -46,6 +46,7 @@ type AnalysisBoardMaiaPanelProps = {
     | "error";
   installProgressLabel: string | null;
   errorMessage: string | null;
+  installAvailable?: boolean;
   onInstall: () => void;
   onRefresh: () => void;
   onTogglePlacement?: () => void;
@@ -65,6 +66,7 @@ export function AnalysisBoardMaiaPanel({
   status,
   installProgressLabel,
   errorMessage,
+  installAvailable = true,
   onInstall,
   onRefresh,
   onTogglePlacement,
@@ -134,17 +136,29 @@ export function AnalysisBoardMaiaPanel({
       </div>
 
       {needsInstall ? (
-        <div className="mt-4 rounded-md border border-amber-300/25 bg-amber-500/10 p-3">
-          <div className="text-xs leading-5 text-amber-50/85">
-            {labels.maiaInstallRequired}
-          </div>
-          <button
-            type="button"
-            onClick={onInstall}
-            className="mt-3 rounded-md border border-amber-200/35 bg-amber-300/15 px-3 py-1.5 text-xs font-semibold text-amber-50 hover:bg-amber-300/22"
+        <div
+          className={`mt-4 rounded-md border p-3 ${
+            installAvailable
+              ? "border-amber-300/25 bg-amber-500/10"
+              : "border-white/10 bg-black/20"
+          }`}
+        >
+          <div
+            className={`text-xs leading-5 ${
+              installAvailable ? "text-amber-50/85" : "text-white/60"
+            }`}
           >
-            {labels.maiaInstall}
-          </button>
+            {installAvailable ? labels.maiaInstallRequired : labels.maiaUnavailable}
+          </div>
+          {installAvailable ? (
+            <button
+              type="button"
+              onClick={onInstall}
+              className="mt-3 rounded-md border border-amber-200/35 bg-amber-300/15 px-3 py-1.5 text-xs font-semibold text-amber-50 hover:bg-amber-300/22"
+            >
+              {labels.maiaInstall}
+            </button>
+          ) : null}
         </div>
       ) : null}
 

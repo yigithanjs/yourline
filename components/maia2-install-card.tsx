@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Brain, CheckCircle2, Download, X } from "lucide-react";
 
 import {
+  areMaia2BrowserAssetsAvailable,
   installMaia2BrowserAssets,
   isMaia2BrowserModelCached,
   type Maia2InstallProgress,
@@ -97,10 +98,19 @@ export function Maia2InstallCard({
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const assetsAvailable = areMaia2BrowserAssetsAvailable();
 
   useEffect(() => {
     let cancelled = false;
     const checkCached = async () => {
+      if (!assetsAvailable) {
+        if (!cancelled) {
+          setReady(false);
+          setHydrated(true);
+        }
+        return;
+      }
+
       const installedDismissed = readStorageFlag(MAIA2_INSTALL_CARD_DISMISSED_KEY);
       const promptDismissed = readStorageFlag(MAIA2_INSTALL_PROMPT_DISMISSED_KEY);
       let cached = false;
@@ -129,7 +139,7 @@ export function Maia2InstallCard({
     return () => {
       cancelled = true;
     };
-  }, [respectDismissal]);
+  }, [assetsAvailable, respectDismissal]);
 
   const progressPercent = useMemo(() => {
     return resolveMaiaInstallProgressPercent(progress, pending, ready);
@@ -154,7 +164,7 @@ export function Maia2InstallCard({
     }
   }, [onInstalled]);
 
-  if (!visible || !hydrated || dismissed) return null;
+  if (!visible || !hydrated || dismissed || !assetsAvailable) return null;
 
   const dismiss = () => {
     if (ready) {

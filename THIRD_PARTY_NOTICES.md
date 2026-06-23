@@ -61,14 +61,34 @@ This project uses third-party open-source software.
 - Local usage:
   - `lib/variants/fairy-stockfish-runtime.ts`
 
-## Omitted Browser Model Assets
+## Browser Model Assets
 
 ### Maia-2
 
-Maia-2 browser model assets are not included in this public repository because the local
-license file available during export was a placeholder template, not verified upstream
-license text. Do not publish Maia-2 model weights from this repository until the exact
-source, license, and required copyright notice are verified.
+- Upstream source: `https://github.com/CSSLab/maia2`
+- License: MIT, as declared by the upstream repository and package metadata.
+- Local distributed assets:
+  - `public/maia2/models/maia2_rapid_policy_value.onnx`
+  - `public/maia2/LICENSE-Maia-2.txt`
+- Local usage:
+  - `lib/maia2/maia2-browser-engine.ts`
+  - `components/analysis-board/analysis-board-maia-panel.tsx`
+  - `components/quick-play/quick-play-client.tsx`
+
+Note: the upstream Maia-2 `LICENSE` file currently contains placeholder copyright text
+(`Copyright (c) [year] [fullname]`). It is included as provided upstream.
+
+### ONNX Runtime Web browser runtime
+
+- Package: `onnxruntime-web`
+- Version currently installed: `1.26.0`
+- License: MIT
+- Local distributed assets:
+  - `public/maia2/ort/ort-wasm-simd-threaded.mjs`
+  - `public/maia2/ort/ort-wasm-simd-threaded.wasm`
+  - related `asyncify`, `jsep`, and `jspi` runtime variants under `public/maia2/ort/`
+- Local usage:
+  - `lib/maia2/maia2-browser-engine.ts`
 
 ## Current Compliance Direction
 

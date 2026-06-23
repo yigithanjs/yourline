@@ -153,6 +153,7 @@ import {
   toDests,
 } from "@/lib/chess-engine-helpers";
 import {
+  areMaia2BrowserAssetsAvailable,
   getMaia2BrowserEngine,
   installMaia2BrowserAssets,
   isMaia2BrowserModelCached,
@@ -3867,6 +3868,7 @@ export function AnalysisBoardClient() {
       status={maiaPredictionStatus}
       installProgressLabel={formatMaiaInstallProgress(maiaInstallProgress)}
       errorMessage={maiaPredictionError}
+      installAvailable={areMaia2BrowserAssetsAvailable()}
       onInstall={() => void handleInstallMaia()}
       onRefresh={() => setMaiaRefreshNonce((previous) => previous + 1)}
       onTogglePlacement={() => setMaiaPanelPromoted((previous) => !previous)}

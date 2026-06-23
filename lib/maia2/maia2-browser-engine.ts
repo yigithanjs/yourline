@@ -25,11 +25,15 @@ const PRIMARY_WASM_URL = "/maia2/ort/ort-wasm-simd-threaded.wasm";
 const MODEL_CACHE_DB = "yourline-maia2-model-cache";
 const MODEL_CACHE_STORE = "models";
 const MODEL_CACHE_KEY = "maia2-rapid-policy-value-v1";
-const MAIA2_PUBLIC_ASSETS_AVAILABLE = false;
+const MAIA2_PUBLIC_ASSETS_AVAILABLE = true;
 const MAIA2_ASSETS_UNAVAILABLE_MESSAGE =
   "Maia-2 browser assets are not included in this public build.";
 
 let singleton: Maia2BrowserEngine | null = null;
+
+export function areMaia2BrowserAssetsAvailable(): boolean {
+  return MAIA2_PUBLIC_ASSETS_AVAILABLE;
+}
 
 export type Maia2InstallProgress = {
   phase: "checking" | "downloading-model" | "caching-model" | "warming-runtime" | "verifying" | "ready";

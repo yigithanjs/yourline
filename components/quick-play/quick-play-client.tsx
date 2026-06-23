@@ -276,6 +276,7 @@ import {
   type QuickPlaySessionSource,
 } from "@/lib/quick-play-session-source";
 import {
+  areMaia2BrowserAssetsAvailable,
   getMaia2BrowserEngine,
   installMaia2BrowserAssets,
   isMaia2BrowserModelCached,
@@ -7253,6 +7254,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       status={maiaPredictionStatus}
       installProgressLabel={formatMaiaInstallProgress(maiaInstallProgress)}
       errorMessage={maiaPredictionError}
+      installAvailable={areMaia2BrowserAssetsAvailable()}
       onInstall={() => void handleInstallMaiaForReveal()}
       onRefresh={() => setMaiaRefreshNonce((previous) => previous + 1)}
     />
