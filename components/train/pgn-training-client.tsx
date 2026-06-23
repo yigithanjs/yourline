@@ -865,7 +865,6 @@ export function PgnTrainingClient({
     const text = await file.text();
     setPgnText(text);
     setSourceMode("pgn");
-    setSetupStep(3);
   }, []);
 
   const startFromPaste = useCallback(() => {
@@ -892,7 +891,6 @@ export function PgnTrainingClient({
       setSelectedLichessGameId(game.id);
       setPgnText(game.pgn);
       setSourceMode("lichess");
-      setSetupStep(3);
       if (resolvedSide) setSide(resolvedSide);
       setProgress({
         status: "ready",
@@ -1079,12 +1077,15 @@ export function PgnTrainingClient({
             {setupStepLabels.map((item) => {
               const isActive = setupStep === item.step;
               const isDone = setupStep > item.step;
+              const isReachable = item.step <= setupStep || (item.step === 3 && canStartFromCurrentSource);
               return (
                 <button
                   key={item.step}
                   type="button"
-                  onClick={() => setSetupStep(item.step)}
-                  disabled={item.step === 3 && !canStartFromCurrentSource}
+                  onClick={() => {
+                    if (isReachable) setSetupStep(item.step);
+                  }}
+                  disabled={!isReachable}
                   className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-35 ${
                     isActive
                       ? "border-emerald-300/35 bg-emerald-400/12 text-emerald-100"
@@ -1156,11 +1157,18 @@ export function PgnTrainingClient({
               <div className="mt-4">
                 <TrainingModeSelector
                   value={trainingMode}
-                  onChange={(mode) => {
-                    setTrainingMode(mode);
-                    setSetupStep(2);
-                  }}
+                  onChange={setTrainingMode}
                 />
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setSetupStep(2)}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-black text-[#04140e] shadow-[0_4px_0_rgba(4,120,87,0.35)] transition hover:bg-emerald-400"
+                  >
+                    Continue
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </div>
             )}
           </section>
@@ -1333,7 +1341,6 @@ export function PgnTrainingClient({
                   value={pgnText}
                   onChange={(e) => {
                     setPgnText(e.target.value);
-                    if (e.target.value.trim()) setSetupStep(3);
                   }}
                   disabled={generating}
                   placeholder="Or paste a PGN here…"
@@ -1345,6 +1352,19 @@ export function PgnTrainingClient({
             {/* Board source */}
             {sourceMode === "board" && (
               <ManualBoardBuilder disabled={generating} onUseLine={startFromBoard} />
+            )}
+            {sourceMode !== "board" && (
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSetupStep(3)}
+                  disabled={!canStartFromCurrentSource}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-black text-[#04140e] shadow-[0_4px_0_rgba(4,120,87,0.35)] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
+                >
+                  Continue
+                  <ArrowRight size={16} />
+                </button>
+              </div>
             )}
             </div>
             )}
