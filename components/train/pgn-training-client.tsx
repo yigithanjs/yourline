@@ -661,7 +661,6 @@ export function PgnTrainingClient({
   const { analyze } = useQuickPlayStockfish();
   const [setupStep, setSetupStep] = useState<SetupStep>(1);
   const [trainingMode, setTrainingMode] = useState<TrainingMode>("your-line");
-  const [hasChosenTrainingMode, setHasChosenTrainingMode] = useState(false);
   const [sourceMode, setSourceMode] = useState<SourceMode>("lichess");
   const [pgnText, setPgnText] = useState(INITIAL_PGN);
   const [side, setSide] = useState<PgnTrainingSide>("white");
@@ -945,13 +944,13 @@ export function PgnTrainingClient({
   }, [lichessUsername, selectLichessGame]);
 
   useEffect(() => {
+    if (setupStep !== 2) return;
     if (!linkedLichessAccount?.username || linkedLichessAutoLoadRef.current) return;
     if (lichessUsername.trim().toLowerCase() !== linkedLichessAccount.username.trim().toLowerCase()) return;
     linkedLichessAutoLoadRef.current = true;
     setSourceMode("lichess");
-    setSetupStep(2);
     void loadLichessGames();
-  }, [linkedLichessAccount, lichessUsername, loadLichessGames]);
+  }, [linkedLichessAccount, lichessUsername, loadLichessGames, setupStep]);
 
   const startFromLichess = useCallback(() => {
     if (!selectedLichessGame) {
@@ -1158,17 +1157,13 @@ export function PgnTrainingClient({
               <div className="mt-4">
                 <TrainingModeSelector
                   value={trainingMode}
-                  onChange={(mode) => {
-                    setTrainingMode(mode);
-                    setHasChosenTrainingMode(true);
-                  }}
+                  onChange={setTrainingMode}
                 />
                 <div className="mt-4 flex justify-end">
                   <button
                     type="button"
                     onClick={() => setSetupStep(2)}
-                    disabled={!hasChosenTrainingMode}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-black text-[#04140e] shadow-[0_4px_0_rgba(4,120,87,0.35)] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-black text-[#04140e] shadow-[0_4px_0_rgba(4,120,87,0.35)] transition hover:bg-emerald-400"
                   >
                     Continue
                     <ArrowRight size={16} />
