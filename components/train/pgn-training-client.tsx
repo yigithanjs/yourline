@@ -485,7 +485,7 @@ function GameCard({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`w-full rounded-xl border p-4 text-left transition-all duration-150 ${
+      className={`w-full min-w-0 rounded-xl border p-3 text-left transition-all duration-150 sm:p-4 ${
         selected
           ? "border-indigo-400/60 bg-indigo-500/10 shadow-[0_0_0_1px_rgba(99,102,241,0.25)]"
           : "border-white/8 bg-white/[0.03] hover:border-white/18 hover:bg-white/[0.055]"
@@ -493,9 +493,9 @@ function GameCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             {selected && <CheckCircle2 size={14} className="shrink-0 text-indigo-400" />}
-            <p className="truncate text-sm font-bold text-white">
+            <p className="min-w-0 truncate text-sm font-bold text-white">
               vs {opponentName}
               {opponentRating !== null && (
                 <span className="ml-1.5 text-xs font-semibold text-white/45">({opponentRating})</span>
@@ -637,7 +637,7 @@ function SourceTab({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex h-10 flex-1 justify-center items-center gap-2 rounded-lg px-3 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 ${
+      className={`inline-flex h-10 min-w-0 flex-1 justify-center items-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 sm:gap-2 sm:px-4 ${
         active
           ? "bg-white/12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
           : "text-white/50 hover:bg-white/5 hover:text-white/80"
@@ -1175,7 +1175,7 @@ export function PgnTrainingClient({
 
           {setupStep >= 2 && (
           /* Step 2: Source */
-          <section className={`rounded-2xl border p-5 shadow-[0_8px_40px_rgba(0,0,0,0.2)] transition ${
+          <section className={`rounded-2xl border p-3 shadow-[0_8px_40px_rgba(0,0,0,0.2)] transition min-[470px]:p-5 ${
             setupStep === 2 ? "border-sky-300/20 bg-[#0d1118]" : "border-white/8 bg-[#0d1118]/80"
           }`}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1201,7 +1201,7 @@ export function PgnTrainingClient({
                   Change
                 </button>
               ) : (
-                <div className="flex w-full items-center gap-1 rounded-xl border border-white/8 bg-white/[0.03] p-1 sm:w-auto">
+                <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-white/8 bg-white/[0.03] p-1 min-[470px]:flex min-[470px]:w-auto">
                   <SourceTab
                     active={sourceMode === "lichess"}
                     disabled={generating}
@@ -1228,12 +1228,12 @@ export function PgnTrainingClient({
             </div>
 
             {setupStep === 2 && (
-            <div className="mt-4">
+            <div className="mt-4 min-w-0">
             {/* Lichess source */}
             {sourceMode === "lichess" && (
               <div className="flex flex-col gap-4">
                 {linkedLichessAccount && (
-                  <div className="flex flex-col gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/8 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/8 px-3 py-3 min-[470px]:px-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-200/70">
                         Connected Lichess
@@ -1249,7 +1249,7 @@ export function PgnTrainingClient({
                         void loadLichessGames();
                       }}
                       disabled={generating || lichessImportPending}
-                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-black text-[#04140e] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 text-xs font-black text-[#04140e] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 min-[470px]:w-auto min-[470px]:px-4"
                     >
                       <CloudDownload size={14} />
                       Use latest games
@@ -1276,7 +1276,7 @@ export function PgnTrainingClient({
                   <button
                     type="submit"
                     disabled={generating || lichessImportPending}
-                    className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-black text-white shadow-[0_4px_0_rgba(67,56,202,0.4)] transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-white/8 disabled:text-white/30 disabled:shadow-none"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-black text-white shadow-[0_4px_0_rgba(67,56,202,0.4)] transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-white/8 disabled:text-white/30 disabled:shadow-none sm:w-auto sm:px-5"
                   >
                     <Search size={15} />
                     {lichessImportPending ? "Loading…" : "Load games"}
@@ -1310,7 +1310,7 @@ export function PgnTrainingClient({
                         {lichessGames.length} recent games
                       </p>
                     </div>
-                    <div className="grid max-h-[340px] gap-2 overflow-y-auto pr-0.5">
+                    <div className="grid max-h-[340px] min-w-0 gap-2 overflow-y-auto pr-0.5">
                       {lichessGames.map((game) => (
                         <GameCard
                           key={game.id}
@@ -1359,7 +1359,7 @@ export function PgnTrainingClient({
                   type="button"
                   onClick={() => setSetupStep(3)}
                   disabled={!canStartFromCurrentSource}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-black text-[#04140e] shadow-[0_4px_0_rgba(4,120,87,0.35)] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-black text-[#04140e] shadow-[0_4px_0_rgba(4,120,87,0.35)] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none min-[470px]:w-auto min-[470px]:px-5"
                 >
                   Continue
                   <ArrowRight size={16} />
