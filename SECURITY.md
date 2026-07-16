@@ -1,27 +1,27 @@
 # Security Policy
 
-## Current Status
+## Supported Version
 
-This repository is currently a private/local open-source-readiness workspace. It is not the production deployment.
+Security fixes are applied to the current production version and the `main`
+branch. Historical commits and private forks are not supported.
 
-## Reporting Issues
+## Reporting a Vulnerability
 
-For now, report security issues privately to the repository owner. Do not open public issues for secrets, database access, payment flows, or auth bypasses.
+Email `support@yourline.app` with the subject `Security report`. Do not open a
+public issue for a vulnerability that could expose accounts, private data,
+credentials, or production infrastructure.
 
-## Secrets
+Include the affected URL or component, reproduction steps, expected and actual
+behavior, and the practical impact. Remove access tokens, passwords, private
+game data, and other personal information from screenshots and logs.
 
-Never commit:
+Reports are handled on a best-effort basis and do not currently have a formal
+response-time SLA. Please allow time to reproduce and assess the report before
+publishing details.
 
-- `.env`
-- `.env.local`
-- Supabase service-role keys
-- payment provider secrets
-- production database exports
-- private PGNs or curated datasets
-- `data/lichess-rating-pools-2026-03-500k.json`
+## Scope
 
-## Supabase
-
-The production data model depends on RLS and server-side access boundaries.
-
-Do not apply Supabase migrations to a shared or production project unless the deployment order in `docs/local-only-workflow.md` is satisfied.
+The preferred scope is the production application at
+`https://www.yourline.app` and code maintained in this repository. Denial-of-
+service testing, automated high-volume scanning, social engineering, and access
+to data belonging to another person are not authorized.

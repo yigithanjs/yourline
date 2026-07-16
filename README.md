@@ -74,3 +74,8 @@ See `THIRD_PARTY_NOTICES.md`.
 ## License
 
 No open-source license has been selected yet. Unless a license is added, the code is source-available but not licensed for reuse.
+
+Before inviting outside contributions or describing the repository as open source,
+the owner must select a top-level license that is compatible with the distributed
+GPL-covered runtime dependencies. `THIRD_PARTY_NOTICES.md` inventories those
+dependencies, but their licenses do not automatically license yourline's original code.

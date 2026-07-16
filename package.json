@@ -17,6 +17,7 @@
     "capture:atomic-fixture": "node scripts/playwright/capture-atomic-fixture.mjs",
     "capture:rating-sparring-fixture": "node scripts/playwright/capture-rating-sparring-fixture.mjs",
     "capture:landing-assets": "node scripts/playwright/capture-landing-assets.mjs",
+    "verify:production": "node scripts/verify-production.mjs",
     "verify:reliability": "npm run lint && npm run typecheck && npm run test && npm run build",
     "gen:positions": "node scripts/generate-positions-from-pgn.mjs"
   },

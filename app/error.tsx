@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { reportClientError } from "@/lib/client-error-reporting";
 
 function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
@@ -28,7 +29,9 @@ export default function GlobalErrorBoundary({
   useEffect(() => {
     if (isChunkLoadError(error)) {
       window.location.reload();
+      return;
     }
+    reportClientError("route", error);
   }, [error]);
 
   if (isChunkLoadError(error)) {

@@ -10,6 +10,7 @@ This project uses third-party open-source software.
 - Version currently locked: `9.2.1`
 - License: `GPL-3.0-or-later`
 - Upstream source: `https://github.com/lichess-org/chessground`
+- Bundled license text: `public/licenses/GPL-3.0.txt`
 - Local usage:
   - `components/chessboard/chessground-runtime.ts`
   - `components/quick-play/quick-play-client.tsx`
@@ -24,6 +25,7 @@ This project uses third-party open-source software.
 - License: `GPLv3`
 - Stockfish.js source: `https://github.com/nmrugg/stockfish.js`
 - Stockfish engine source: `https://github.com/official-stockfish/Stockfish`
+- Bundled license text: `public/licenses/GPL-3.0.txt`
 - Local distributed assets:
   - `public/stockfish/stockfish.js`
   - `public/stockfish/stockfish.wasm`
@@ -41,6 +43,7 @@ This project uses third-party open-source software.
 - Version currently locked: `0.7.9`
 - License: `GPL-3.0`
 - Upstream source: `https://github.com/ianfab/Fairy-Stockfish`
+- Bundled license text: `public/licenses/GPL-3.0.txt`
 - Local distributed asset:
   - `public/variant-runtime/ffish.wasm`
 - Local usage:
@@ -52,6 +55,7 @@ This project uses third-party open-source software.
 - Version currently locked: `1.1.11`
 - License: `GPL-3.0`
 - Upstream source: `https://github.com/fairy-stockfish/fairy-stockfish.wasm`
+- Bundled license text: `public/licenses/GPL-3.0.txt`
 - Local distributed assets:
   - `public/fairy-stockfish/stockfish.js`
   - `public/fairy-stockfish/stockfish.wasm`
@@ -67,6 +71,7 @@ This project uses third-party open-source software.
 
 - Upstream source: `https://github.com/CSSLab/maia2`
 - License: MIT, as declared by the upstream repository and package metadata.
+- Model SHA-256: `7217027d0fbfd8073b8883cfddb5036d8e30ab422b453498010eefacdf1089b4`
 - Local distributed assets:
   - `public/maia2/models/maia2_rapid_policy_value.onnx`
   - `public/maia2/LICENSE-Maia-2.txt`
@@ -75,14 +80,18 @@ This project uses third-party open-source software.
   - `components/analysis-board/analysis-board-maia-panel.tsx`
   - `components/quick-play/quick-play-client.tsx`
 
-Note: the upstream Maia-2 `LICENSE` file currently contains placeholder copyright text
-(`Copyright (c) [year] [fullname]`). It is included as provided upstream.
+The upstream Maia-2 `LICENSE` file currently contains placeholder copyright text
+(`Copyright (c) [year] [fullname]`). The local copy is included verbatim. Do not
+replace that placeholder with a guessed owner; confirm provenance with the
+upstream maintainers before treating the Maia-2 redistribution review as complete.
 
 ### ONNX Runtime Web browser runtime
 
 - Package: `onnxruntime-web`
-- Version currently installed: `1.26.0`
+- Version currently installed: `1.24.3`
 - License: MIT
+- Upstream source: `https://github.com/microsoft/onnxruntime`
+- Bundled license text: `public/licenses/MIT-ONNX-Runtime.txt`
 - Local distributed assets:
   - `public/maia2/ort/ort-wasm-simd-threaded.mjs`
   - `public/maia2/ort/ort-wasm-simd-threaded.wasm`
@@ -101,5 +110,10 @@ Maintenance notes:
 - Keep source/build references for the exact Stockfish.js and Stockfish versions used.
 - Consider centralizing Chessground usage behind internal board wrapper components.
 - Consider centralizing Stockfish usage behind a small runtime API.
+
+These notices do not license yourline's original application code and do not
+replace any corresponding-source obligations created by distributed GPL-covered
+artifacts. A GPL-compatible top-level project license still requires an explicit
+owner decision.
 
 This file is not legal advice. It is an engineering inventory for open-source readiness.
