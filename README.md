@@ -52,6 +52,16 @@ Supabase migrations are stored in `supabase/migrations`, but they must be applie
 
 Do not apply `20260523_lock_positions_server_side.sql` to a shared/production Supabase project until the deployed app has `SUPABASE_SERVICE_ROLE_KEY` configured server-side.
 
+For cookie-based email confirmation, update the **Confirm signup** template in
+Supabase Authentication > Email Templates so its confirmation link points to:
+
+```text
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+```
+
+Set the production Site URL to `https://www.yourline.app`. Keep localhost callback
+URLs in the redirect allow list for local development.
+
 ## GPL Runtime Notice
 
 yourline currently uses:

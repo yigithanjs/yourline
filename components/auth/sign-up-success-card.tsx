@@ -11,21 +11,28 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { sanitizeNextPath } from "@/lib/auth-next-path";
+import {
+  getRemainingResendCooldownSeconds,
+  SIGNUP_RESEND_COOLDOWN_MS,
+} from "@/lib/auth-resend-cooldown";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const PENDING_SIGNUP_EMAIL_KEY = "yourline.pending-signup-email.v1";
-const RESEND_COOLDOWN_SECONDS = 60;
+const RESEND_AVAILABLE_AT_KEY = "yourline.signup-resend-available-at.v1";
 
 export function SignUpSuccessCard() {
   const searchParams = useSearchParams();
   const nextPath = sanitizeNextPath(searchParams.get("next"), "/dashboard");
   const [email, setEmail] = useState("");
-  const [cooldown, setCooldown] = useState(0);
+  const [cooldownAvailableAt, setCooldownAvailableAt] = useState(0);
+  const [clock, setClock] = useState(0);
+  const [hasLoadedCooldown, setHasLoadedCooldown] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const cooldown = getRemainingResendCooldownSeconds(cooldownAvailableAt, clock);
 
   useEffect(() => {
     try {
@@ -33,19 +40,65 @@ export function SignUpSuccessCard() {
     } catch {
       // The field remains editable when browser storage is unavailable.
     }
+
+    const now = Date.now();
+    let availableAt = 0;
+    try {
+      const storedValue = Number(window.localStorage.getItem(RESEND_AVAILABLE_AT_KEY));
+      if (Number.isFinite(storedValue) && storedValue > now) {
+        availableAt = storedValue;
+      } else {
+        window.localStorage.removeItem(RESEND_AVAILABLE_AT_KEY);
+      }
+    } catch {
+      // Supabase still enforces its server-side email limits without storage.
+    }
+
+    setClock(now);
+    setCooldownAvailableAt(availableAt);
+    setHasLoadedCooldown(true);
   }, []);
 
   useEffect(() => {
-    if (cooldown <= 0) return undefined;
+    if (!hasLoadedCooldown || cooldownAvailableAt <= 0) return undefined;
+
+    const updateClock = () => {
+      const now = Date.now();
+      setClock(now);
+
+      if (now >= cooldownAvailableAt) {
+        setCooldownAvailableAt(0);
+        try {
+          window.localStorage.removeItem(RESEND_AVAILABLE_AT_KEY);
+        } catch {
+          // Storage is optional; the in-memory timer can still finish.
+        }
+      }
+    };
+
     const timer = window.setInterval(() => {
-      setCooldown((value) => Math.max(0, value - 1));
+      updateClock();
     }, 1_000);
+
     return () => window.clearInterval(timer);
-  }, [cooldown]);
+  }, [cooldownAvailableAt, hasLoadedCooldown]);
+
+  function startCooldown() {
+    const now = Date.now();
+    const availableAt = now + SIGNUP_RESEND_COOLDOWN_MS;
+    setClock(now);
+    setCooldownAvailableAt(availableAt);
+    try {
+      window.localStorage.setItem(RESEND_AVAILABLE_AT_KEY, String(availableAt));
+    } catch {
+      // Storage is optional; the in-memory timer still prevents rapid retries.
+    }
+  }
 
   async function resendConfirmation() {
     const normalizedEmail = email.trim();
     if (!normalizedEmail || cooldown > 0 || isSending) return;
+    startCooldown();
     setIsSending(true);
     setStatus(null);
 
@@ -58,14 +111,22 @@ export function SignUpSuccessCard() {
           emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(nextPath)}`,
         },
       });
-      if (error) throw error;
-      setStatus("If that address has a pending signup, a new confirmation email is on its way.");
-      setCooldown(RESEND_COOLDOWN_SECONDS);
+      if (error) {
+        setStatus(
+          error.message.toLowerCase().includes("rate")
+            ? "A request was made recently. Check your inbox, then try again when the timer ends."
+            : "Check your inbox. If no email arrives, try again when the timer ends.",
+        );
+      } else {
+        setStatus(
+          "If that address has a pending signup, a new confirmation email is on its way.",
+        );
+      }
     } catch (error) {
       setStatus(
         error instanceof Error && error.message.toLowerCase().includes("rate")
-          ? "Please wait before requesting another email."
-          : "The email could not be sent right now. Please try again shortly.",
+          ? "A request was made recently. Check your inbox, then try again when the timer ends."
+          : "Check your inbox. If no email arrives, try again when the timer ends.",
       );
     } finally {
       setIsSending(false);
@@ -107,7 +168,9 @@ export function SignUpSuccessCard() {
                   type="button"
                   variant="outline"
                   onClick={() => void resendConfirmation()}
-                  disabled={!email.trim() || isSending || cooldown > 0}
+                  disabled={
+                    !hasLoadedCooldown || !email.trim() || isSending || cooldown > 0
+                  }
                   className="shrink-0 border-white/20 bg-white/5 text-white hover:bg-white/10"
                 >
                   {isSending
@@ -117,7 +180,14 @@ export function SignUpSuccessCard() {
                       : "Resend email"}
                 </Button>
               </div>
-              {status ? <p className="text-xs leading-5 text-white/60">{status}</p> : null}
+              {status ? (
+                <p aria-live="polite" className="text-xs leading-5 text-white/60">
+                  {status}
+                </p>
+              ) : null}
+              <p className="text-xs leading-5 text-white/45">
+                Use the newest email. Older confirmation links may no longer be valid.
+              </p>
             </div>
             <Link
               href={`/auth/login?next=${encodeURIComponent(nextPath)}`}

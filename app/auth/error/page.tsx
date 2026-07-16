@@ -1,49 +1,35 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Suspense } from "react";
+import { AuthErrorCard } from "@/components/auth/auth-error-card";
+import { sanitizeNextPath } from "@/lib/auth-next-path";
 
-async function ErrorContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  const params = await searchParams;
+type AuthErrorSearchParams = {
+  error?: string | string[];
+  error_code?: string | string[];
+  error_description?: string | string[];
+  next?: string | string[];
+};
 
-  return (
-    <>
-      {params?.error ? (
-        <p className="text-sm text-muted-foreground">
-          Code error: {params.error}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          An unspecified error occurred.
-        </p>
-      )}
-    </>
-  );
+function firstValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
 }
 
-export default function Page({
+export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ error: string }>;
+  searchParams: Promise<AuthErrorSearchParams>;
 }) {
+  const params = await searchParams;
+  const nextPath = sanitizeNextPath(firstValue(params.next), "/dashboard");
+
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Suspense>
-                <ErrorContent searchParams={searchParams} />
-              </Suspense>
-            </CardContent>
-          </Card>
+    <div className="min-h-svh bg-[#07090d]">
+      <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
+        <div className="w-full max-w-md">
+          <AuthErrorCard
+            initialError={firstValue(params.error)}
+            initialErrorCode={firstValue(params.error_code)}
+            initialErrorDescription={firstValue(params.error_description)}
+            nextPath={nextPath}
+          />
         </div>
       </div>
     </div>
