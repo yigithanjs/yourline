@@ -5,6 +5,8 @@ import {
 } from "@/lib/guess-the-move";
 import { fetchServerPositionsByFilters } from "@/lib/server/position-access";
 import { findTrainingPathLesson } from "@/lib/training-path-lessons";
+import { logServerError } from "@/lib/server/logging";
+import { enforceRequestRateLimit } from "@/lib/server/request-security";
 
 const GTM_LESSON_TARGET_COUNT = 48;
 const GTM_LESSON_GAME_LIMIT = 24;
@@ -16,8 +18,18 @@ function parseSeed(value: string | null): number {
 }
 
 export async function GET(request: Request) {
+  const limited = enforceRequestRateLimit(request, {
+    limit: 20,
+    scope: "guess-the-move-lesson",
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   const url = new URL(request.url);
   const lessonId = url.searchParams.get("lessonId")?.trim() ?? "";
+  if (lessonId.length > 100) {
+    return NextResponse.json({ error: "Unknown lesson." }, { status: 404 });
+  }
   const resolved = findTrainingPathLesson(lessonId);
 
   if (!resolved) {
@@ -29,7 +41,7 @@ export async function GET(request: Request) {
       filters: resolved.lesson.filters,
       targetCount: GTM_LESSON_TARGET_COUNT,
       seed: parseSeed(url.searchParams.get("seed")),
-    });
+    }, { includeFullGamePgn: true });
     const candidateGames = buildGuessTheMoveCandidateGames(positions);
     const games =
       resolved.unit.id === "facing-the-champion"
@@ -39,16 +51,20 @@ export async function GET(request: Request) {
           ).slice(0, GTM_LESSON_GAME_LIMIT)
         : candidateGames.slice(0, GTM_LESSON_GAME_LIMIT);
 
-    return NextResponse.json({
-      lesson: {
-        id: resolved.lesson.id,
-        title: resolved.lesson.title,
-        unitId: resolved.unit.id,
-        unitTitle: resolved.unit.title,
+    return NextResponse.json(
+      {
+        lesson: {
+          id: resolved.lesson.id,
+          title: resolved.lesson.title,
+          unitId: resolved.unit.id,
+          unitTitle: resolved.unit.title,
+        },
+        games,
       },
-      games,
-    });
-  } catch {
+      { headers: { "Cache-Control": "private, max-age=60" } },
+    );
+  } catch (error) {
+    logServerError("guess_the_move.lesson", error, { lessonId });
     return NextResponse.json(
       { error: "Could not load Guess The Move games right now." },
       { status: 500 },

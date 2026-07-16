@@ -54,7 +54,7 @@ export function StorageBackupCard() {
   };
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#151515] p-5 sm:p-6">
+    <section className="rounded-md border border-white/10 bg-[#151515] p-5 sm:p-6">
       <p className="text-[11px] uppercase tracking-[0.12em] text-white/60">Data safety</p>
       <h3 className="mt-1 text-white text-lg font-semibold">Backup and restore local progress</h3>
       <p className="mt-2 text-sm text-white/70">

@@ -4,6 +4,8 @@ import { TraditionalGtmClient } from "@/components/train/traditional-gtm-client"
 
 export const metadata: Metadata = {
   title: "Traditional Guess The Move",
+  description: "Replay complete games and find each move that was played.",
+  alternates: { canonical: "/train/guess-the-move" },
 };
 
 export default function TraditionalGuessTheMovePage() {

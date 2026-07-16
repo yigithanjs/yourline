@@ -7,6 +7,8 @@ import {
   normalizeLichessUsername,
   splitPgnGames,
 } from "@/lib/lichess-latest-game";
+import { fetchLichessPgn, isLichessApiError } from "@/lib/server/lichess-api";
+import { enforceRequestRateLimit } from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
 
@@ -71,6 +73,13 @@ function summarizeGame(pgn: string, index: number): LichessRecentGame {
 }
 
 export async function GET(request: Request) {
+  const limited = enforceRequestRateLimit(request, {
+    limit: 8,
+    scope: "lichess-recent-games",
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const username = normalizeLichessUsername(searchParams.get("username") ?? "");
   const maxGames = clampLichessRecentGameLimit(Number(searchParams.get("max") ?? 10));
@@ -81,36 +90,37 @@ export async function GET(request: Request) {
     );
   }
 
-  const response = await fetch(buildLichessRecentGamesUrl(username, maxGames), {
-    headers: {
-      Accept: "application/x-chess-pgn",
-      "User-Agent": "Yourline PGN Training",
-    },
-    next: { revalidate: 0 },
-  });
-
-  if (response.status === 404) {
-    return NextResponse.json(
-      { error: "Could not find that Lichess user." },
-      { status: 404 },
-    );
-  }
-
-  if (response.status === 429) {
-    return NextResponse.json(
-      { error: "Lichess is rate limiting requests right now. Try again in a bit." },
-      { status: 429 },
-    );
-  }
-
-  if (!response.ok) {
+  let pgnBatch = "";
+  try {
+    pgnBatch = await fetchLichessPgn(buildLichessRecentGamesUrl(username, maxGames), {
+      cacheSeconds: 60,
+      userAgent: "yourline PGN Training",
+    });
+  } catch (error) {
+    if (isLichessApiError(error)) {
+      const message =
+        error.status === 404
+          ? "Could not find that Lichess user."
+          : error.status === 429
+            ? "Lichess is rate limiting requests right now. Try again in a minute."
+            : "Could not import recent Lichess games.";
+      return NextResponse.json(
+        { error: message },
+        {
+          status: error.status,
+          headers: error.retryAfterSeconds
+            ? { "Retry-After": String(error.retryAfterSeconds) }
+            : undefined,
+        },
+      );
+    }
     return NextResponse.json(
       { error: "Could not import recent Lichess games." },
       { status: 502 },
     );
   }
 
-  const games = splitPgnGames(await response.text())
+  const games = splitPgnGames(pgnBatch)
     .filter(isStandardChessPgn)
     .slice(0, maxGames)
     .map(summarizeGame);
@@ -122,5 +132,8 @@ export async function GET(request: Request) {
     );
   }
 
-  return NextResponse.json({ username, games });
+  return NextResponse.json(
+    { username, games },
+    { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
+  );
 }

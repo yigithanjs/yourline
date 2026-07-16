@@ -4,6 +4,7 @@ import { BoardThemeProvider } from "@/components/board-theme-provider";
 import { NavigationLoadingIndicator } from "@/components/navigation-loading-indicator";
 import { ThemeBootstrap } from "@/components/theme-bootstrap";
 import { UiLocaleProvider } from "@/components/ui-locale-provider";
+import { ActivationSync } from "@/components/activation-sync";
 
 export default function Layout({
   children,
@@ -15,6 +16,7 @@ export default function Layout({
       <UiLocaleProvider>
         <ThemeBootstrap />
         <BoardThemeProvider />
+        <ActivationSync />
         <Suspense fallback={null}>
           <NavigationLoadingIndicator />
         </Suspense>

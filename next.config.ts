@@ -65,6 +65,14 @@ const immutableVariantNetworkHeaders = [
   },
 ];
 
+const cacheableEngineAssetHeaders = [
+  ...sameOriginResourceHeaders,
+  {
+    key: "Cache-Control",
+    value: "public, max-age=86400, stale-while-revalidate=604800",
+  },
+];
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   turbopack: {
@@ -98,15 +106,23 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/fairy-stockfish/:path*",
-        headers: sameOriginResourceHeaders,
+        headers: cacheableEngineAssetHeaders,
+      },
+      {
+        source: "/maia2/:path*",
+        headers: cacheableEngineAssetHeaders,
+      },
+      {
+        source: "/stockfish/:path*",
+        headers: cacheableEngineAssetHeaders,
+      },
+      {
+        source: "/variant-runtime/:path*",
+        headers: cacheableEngineAssetHeaders,
       },
       {
         source: "/variant-runtime/networks/:path*.nnue",
         headers: immutableVariantNetworkHeaders,
-      },
-      {
-        source: "/variant-runtime/:path*",
-        headers: sameOriginResourceHeaders,
       },
       {
         source: "/:path*",

@@ -9,6 +9,8 @@ export type PositionRevealContextRow = {
   result: string | null;
   master_name: string | null;
   opponent_name: string | null;
+  position_context: string | null;
+  conclusion: string | null;
 };
 
 export type PositionSearchRequest = {

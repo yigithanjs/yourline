@@ -42,7 +42,7 @@ export default function GlobalErrorBoundary({
             Reloading page
           </h1>
           <p className="mt-3 text-sm text-white/70">
-            A newer version of yourline is available. Reloading now…
+            A newer version of yourline is available. Reloading now...
           </p>
         </div>
       </div>

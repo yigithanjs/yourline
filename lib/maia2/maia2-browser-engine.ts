@@ -2,6 +2,11 @@
 
 import type * as Ort from "onnxruntime-web";
 
+import {
+  assetDirectoryUrl,
+  joinAssetUrl,
+  MAIA2_ASSET_BASE_URL,
+} from "@/lib/asset-urls";
 import { MAIA2_MOVE_SPACE, mirrorMaia2Move } from "@/lib/maia2/maia2-move-space";
 import { toMaia2RatingCategory } from "@/lib/maia2/maia2-ratings";
 import { sampleMaia2Move, type Maia2Move, type Maia2SamplingOptions } from "@/lib/maia2/maia2-sampling";
@@ -20,8 +25,9 @@ export type Maia2PredictOptions = {
 
 export type Maia2PlayOptions = Maia2PredictOptions & Maia2SamplingOptions;
 
-const MODEL_URL = "/maia2/models/maia2_rapid_policy_value.onnx";
-const PRIMARY_WASM_URL = "/maia2/ort/ort-wasm-simd-threaded.wasm";
+const MODEL_URL = joinAssetUrl(MAIA2_ASSET_BASE_URL, "models/maia2_rapid_policy_value.onnx");
+const ORT_WASM_BASE_URL = assetDirectoryUrl(MAIA2_ASSET_BASE_URL, "ort");
+const PRIMARY_WASM_URL = joinAssetUrl(ORT_WASM_BASE_URL, "ort-wasm-simd-threaded.wasm");
 const MODEL_CACHE_DB = "yourline-maia2-model-cache";
 const MODEL_CACHE_STORE = "models";
 const MODEL_CACHE_KEY = "maia2-rapid-policy-value-v1";
@@ -269,7 +275,7 @@ export class Maia2BrowserEngine {
   private async loadOrt(): Promise<typeof Ort> {
     if (!this.ortPromise) {
       this.ortPromise = import("onnxruntime-web").then((ort) => {
-        ort.env.wasm.wasmPaths = "/maia2/ort/";
+        ort.env.wasm.wasmPaths = ORT_WASM_BASE_URL;
         ort.env.wasm.numThreads = 1;
         return ort;
       });

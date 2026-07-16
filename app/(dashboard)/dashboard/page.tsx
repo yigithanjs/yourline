@@ -4,8 +4,11 @@ import { HowItWorksFloat } from "@/components/dashboard/how-it-works-float";
 import { UnitPathContainer } from "@/components/dashboard/unit-path";
 import { ModeBrief } from "@/components/mode-brief";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Mastery Path",
+  description:
+    "Train chess decisions from real master games, then compare your line with the game continuation.",
+  alternates: { canonical: "/dashboard" },
 };
 
 export default function DashboardPage() {
@@ -30,3 +33,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+import type { Metadata } from "next";

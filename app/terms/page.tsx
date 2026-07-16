@@ -1,7 +1,9 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Terms of Service",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {
@@ -11,7 +13,7 @@ export default function TermsPage() {
         <div className="rounded-[28px] border border-white/10 bg-[linear-gradient(145deg,rgba(42,29,18,0.92),rgba(9,18,24,0.98)_50%,rgba(9,10,14,0.98))] p-8 shadow-[0_22px_70px_rgba(0,0,0,0.3)]">
           <p className="text-[11px] uppercase tracking-[0.18em] text-[#dcb36d]">Legal</p>
           <h1 className="mt-3 text-3xl font-black">Terms of Service</h1>
-          <p className="mt-2 text-sm text-white/60">Last updated: June 16, 2026</p>
+          <p className="mt-2 text-sm text-white/60">Last updated: July 16, 2026</p>
 
           <section className="mt-8 space-y-6 text-sm leading-7 text-white/85">
             <section>

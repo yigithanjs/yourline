@@ -1,6 +1,13 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 
 import { RatingSparringClient } from "@/components/train/rating-sparring-client";
+
+export const metadata: Metadata = {
+  title: "Rating Sparring",
+  description: "Train against real game positions selected from a practical rating band.",
+  alternates: { canonical: "/train/rating-sparring" },
+};
 
 export default function RatingSparringPage() {
   return (

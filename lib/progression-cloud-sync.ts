@@ -1,6 +1,5 @@
 "use client";
 
-import { trackProgressionSyncEvent } from "@/lib/analytics-events";
 import { readBrowserSessionUserId } from "@/lib/browser-auth-session";
 import {
   applyMergedStateToLocal,
@@ -29,7 +28,6 @@ import {
   SYNC_PULL_DELTA_SKEW_MS,
   type ApplyLocalOutcome,
   type CloudProgressCounters,
-  type MergeDiagnostics,
   type MergeOutcome,
   type ProgressionCloudPullResult,
   type SyncDomain,
@@ -117,43 +115,6 @@ async function mergeCloudIntoLocal(
   };
 }
 
-function trackPullAndConflictEvents(params: {
-  localApply: ApplyLocalOutcome;
-  diagnostics: MergeDiagnostics;
-  durationMs: number;
-}) {
-  if (params.localApply.changedDomains.length > 0) {
-    void trackProgressionSyncEvent({
-      eventName: "progress_sync_pull_applied",
-      changedDomains: params.localApply.changedDomains,
-      affectedRows: params.localApply.changedRows,
-      durationMs: params.durationMs,
-    });
-  }
-  if (params.diagnostics.conflictRows > 0) {
-    void trackProgressionSyncEvent({
-      eventName: "progress_sync_conflict_resolved",
-      changedDomains: params.diagnostics.conflictDomains,
-      affectedRows: params.diagnostics.conflictRows,
-      durationMs: params.durationMs,
-    });
-  }
-}
-
-function trackPushEvent(params: {
-  changedDomains: SyncDomain[];
-  affectedRows: number;
-  durationMs: number;
-}) {
-  if (params.affectedRows <= 0) return;
-  void trackProgressionSyncEvent({
-    eventName: "progress_sync_push_applied",
-    changedDomains: params.changedDomains,
-    affectedRows: params.affectedRows,
-    durationMs: params.durationMs,
-  });
-}
-
 async function runProgressionCloudSync(): Promise<void> {
   if (!canSyncInThisRuntime()) return;
   const userId = await resolveCurrentUserId();
@@ -161,9 +122,7 @@ async function runProgressionCloudSync(): Promise<void> {
   ensureLocalProgressionScope(userId);
   const metadataBeforeSync = readSyncMetadata();
 
-  const pullStartedAt = Date.now();
-  const pullResult = await mergeCloudIntoLocal(userId, pullStartedAt);
-  const pullDurationMs = Date.now() - pullStartedAt;
+  const pullResult = await mergeCloudIntoLocal(userId, Date.now());
   const pullSyncedAt = Date.now();
   updateSyncMetadata((previous) => ({
     ...previous,
@@ -178,13 +137,6 @@ async function runProgressionCloudSync(): Promise<void> {
     })(),
     syncVersion: previous.syncVersion + 1,
   }));
-  trackPullAndConflictEvents({
-    localApply: pullResult.localApply,
-    diagnostics: pullResult.merged.diagnostics,
-    durationMs: pullDurationMs,
-  });
-
-  const pushStartedAt = Date.now();
   const pushResult = await pushMergedSnapshotToCloud(
     userId,
     pullResult.merged,
@@ -193,7 +145,6 @@ async function runProgressionCloudSync(): Promise<void> {
       sincePushAtByDomain: metadataBeforeSync.lastPushAtByDomain,
     },
   );
-  const pushDurationMs = Date.now() - pushStartedAt;
   const pushSyncedAt = Date.now();
   updateSyncMetadata((previous) => ({
     ...previous,
@@ -208,11 +159,6 @@ async function runProgressionCloudSync(): Promise<void> {
     })(),
     syncVersion: previous.syncVersion + 1,
   }));
-  trackPushEvent({
-    changedDomains: pushResult.changedDomains,
-    affectedRows: pushResult.affectedRows,
-    durationMs: pushDurationMs,
-  });
 }
 
 function startSyncIfIdle(): void {
@@ -274,7 +220,6 @@ export async function pullProgressionCloudToLocal(): Promise<ProgressionCloudPul
 
   const startedAt = Date.now();
   const result = await mergeCloudIntoLocal(userId, startedAt);
-  const durationMs = Date.now() - startedAt;
   const pulledAt = Date.now();
   updateSyncMetadata((previous) => ({
     ...previous,
@@ -289,12 +234,6 @@ export async function pullProgressionCloudToLocal(): Promise<ProgressionCloudPul
     })(),
     syncVersion: previous.syncVersion + 1,
   }));
-  trackPullAndConflictEvents({
-    localApply: result.localApply,
-    diagnostics: result.merged.diagnostics,
-    durationMs,
-  });
-
   return {
     progressCounters: result.progressCounters,
     appliedAnyCloudState: result.localApply.changedDomains.length > 0,

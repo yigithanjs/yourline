@@ -12,12 +12,20 @@ import {
   resolveLichessClientId,
   resolveLichessRedirectUri,
 } from "@/lib/lichess-oauth";
+import { enforceRequestRateLimit } from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
 
 const COOKIE_MAX_AGE_SECONDS = 10 * 60;
 
 export async function GET(request: NextRequest) {
+  const limited = enforceRequestRateLimit(request, {
+    limit: 10,
+    scope: "lichess-oauth-start",
+    windowMs: 10 * 60_000,
+  });
+  if (limited) return limited;
+
   const nextPath = sanitizeNextPath(request.nextUrl.searchParams.get("next"), "/settings");
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();

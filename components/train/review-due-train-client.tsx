@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QuickPlayClient } from "@/components/quick-play/quick-play-client";
 import type { PositionsByIdsResponse } from "@/lib/position-api-types";
@@ -12,7 +12,6 @@ import {
   pullProgressionCloudToLocal,
   requestProgressionCloudSync,
 } from "@/lib/progression-cloud-sync";
-import { trackCleanupStartedEvent } from "@/lib/analytics-events";
 import {
   getActiveDueWeakPositionsCount,
   getFixedDueWeakPositionsCount,
@@ -117,10 +116,9 @@ function EmptyShell({
 
 export function ReviewDueTrainClient() {
   const searchParams = useSearchParams();
-  const { limit, mode, source } = parseReviewDueRouteParams(searchParams);
+  const { limit, mode } = parseReviewDueRouteParams(searchParams);
   const reviewSessionSource = resolveReviewDueSessionSource(mode);
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const cleanupStartTrackedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -177,17 +175,6 @@ export function ReviewDueTrainClient() {
 
         const limited = ordered.slice(0, limit);
 
-        if (!cleanupStartTrackedRef.current) {
-          cleanupStartTrackedRef.current = true;
-          void trackCleanupStartedEvent({
-            mode: reviewSessionSource.setId ?? "srs-review-active",
-            requestedLimit: limit,
-            dueCountAtStart: queueSnapshot.dueCount,
-            queueCountAtStart: queuedIds.length,
-            source: source ?? "review_lab",
-          });
-        }
-
         setState({
           status: "ready",
           dueCount: queueSnapshot.dueCount,
@@ -208,7 +195,7 @@ export function ReviewDueTrainClient() {
     return () => {
       cancelled = true;
     };
-  }, [limit, mode, reviewSessionSource, source]);
+  }, [limit, mode, reviewSessionSource]);
 
   if (state.status === "loading") {
     return (

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { createPrivateDataClient } from "@/lib/supabase/private-data";
+import { fetchLichessPgn, isLichessApiError } from "@/lib/server/lichess-api";
 import type { SupportedVariant } from "@/lib/variants/variant-runtime-types";
 
 export const VARIANT_RATING_SPARRING_MIN_BUCKET = 700;
@@ -75,7 +76,6 @@ const VARIANT_CONFIGS: Record<SupportedVariant, VariantFetchConfig> = {
 
 const MAX_USERNAME_ATTEMPTS = 3;
 const MAX_GAMES_PER_USERNAME = 20;
-const LICHESS_REQUEST_TIMEOUT_MS = 5000;
 const MIN_GAME_PLIES = 20;
 const bucketPoolCache = new Map<string, string[]>();
 const localPoolCache = new Map<SupportedVariant, Record<string, string[]>>();
@@ -244,16 +244,12 @@ async function fetchRecentGames(
   url.searchParams.set("finished", "true");
   url.searchParams.set("ongoing", "false");
   url.searchParams.set("sort", "dateDesc");
-  const response = await fetch(url, {
-    headers: {
-      Accept: "application/x-chess-pgn",
-      "User-Agent": `yourline ${config.label} Rating Sparring`,
-    },
-    next: { revalidate: 0 },
-    signal: AbortSignal.timeout(LICHESS_REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok) return null;
-  const pgn = (await response.text()).trim();
+  const pgn = (
+    await fetchLichessPgn(url, {
+      cacheSeconds: 300,
+      userAgent: `yourline ${config.label} Rating Sparring`,
+    })
+  ).trim();
   return pgn.includes(`[Variant "${config.pgnVariantTag}"]`) ? pgn : null;
 }
 
@@ -353,7 +349,13 @@ export async function selectVariantRatingSparringGame<V extends SupportedVariant
 
   try {
     return await Promise.any(lookups);
-  } catch {
+  } catch (error) {
+    if (error instanceof AggregateError) {
+      const rateLimitError = error.errors.find(
+        (candidate) => isLichessApiError(candidate) && candidate.status === 429,
+      );
+      if (rateLimitError) throw rateLimitError;
+    }
     return null;
   }
 }

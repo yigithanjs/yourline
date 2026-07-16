@@ -1,6 +1,11 @@
 import { parseDepth } from "@/lib/chess-analysis-primitives";
 import { parseBestMove } from "@/lib/chess-engine-helpers";
 import { parseEngineScoreLine } from "@/lib/engine-score";
+import {
+  FAIRY_STOCKFISH_ASSET_BASE_URL,
+  joinAssetUrl,
+  VARIANT_ASSET_BASE_URL,
+} from "@/lib/asset-urls";
 import type {
   SupportedVariant,
   VariantAnalysisEngine,
@@ -10,11 +15,17 @@ import type {
 
 export const FAIRY_STOCKFISH_HOST_URL = "/variant-runtime/fairy-stockfish-host.js";
 export const FAIRY_STOCKFISH_SCRIPT_URL = "/fairy-stockfish/stockfish.js";
-export const FAIRY_STOCKFISH_WASM_URL = "/fairy-stockfish/stockfish.wasm";
+export const FAIRY_STOCKFISH_WASM_URL = joinAssetUrl(
+  FAIRY_STOCKFISH_ASSET_BASE_URL,
+  "stockfish.wasm",
+);
 export const FAIRY_STOCKFISH_THREAD_WORKER_URL = "/fairy-stockfish/stockfish.worker.js";
 export const FAIRY_STOCKFISH_NETWORK_URLS: Record<SupportedVariant, string> = {
-  atomic: "/variant-runtime/networks/atomic-2cf13ff256cc.nnue",
-  crazyhouse: "/variant-runtime/networks/crazyhouse-8ebf84784ad2.nnue",
+  atomic: joinAssetUrl(VARIANT_ASSET_BASE_URL, "networks/atomic-2cf13ff256cc.nnue"),
+  crazyhouse: joinAssetUrl(
+    VARIANT_ASSET_BASE_URL,
+    "networks/crazyhouse-8ebf84784ad2.nnue",
+  ),
 };
 
 const CACHE_LIMIT = 96;
@@ -342,7 +353,16 @@ class FairyStockfishManager {
       worker.addEventListener("error", () => {
         this.handleWorkerError(new Error("Fairy-Stockfish worker failed to load."));
       });
-      worker.postMessage({ type: "init", variant: this.variant });
+      worker.postMessage({
+        type: "init",
+        variant: this.variant,
+        assets: {
+          networkUrl: FAIRY_STOCKFISH_NETWORK_URLS[this.variant],
+          scriptUrl: FAIRY_STOCKFISH_SCRIPT_URL,
+          threadWorkerUrl: FAIRY_STOCKFISH_THREAD_WORKER_URL,
+          wasmUrl: FAIRY_STOCKFISH_WASM_URL,
+        },
+      });
       window.setTimeout(() => {
         if (!this.initResolve) return;
         this.handleWorkerError(new Error("Fairy-Stockfish did not become ready."));

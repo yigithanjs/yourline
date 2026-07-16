@@ -40,6 +40,7 @@ import { resetBoardResizePreference } from "@/lib/board-resize";
 import { StorageBackupCard } from "@/components/dashboard/storage-backup-card";
 import { Maia2InstallCard } from "@/components/maia2-install-card";
 import { LichessAccountCard } from "@/components/settings/lichess-account-card";
+import { AccountDataControls } from "@/components/settings/account-data-controls";
 
 type SettingsTab = "engine" | "board" | "training" | "accounts" | "data";
 type OpponentThinkingPresetId = "instant" | "quick" | "steady" | "deep";
@@ -953,7 +954,12 @@ export default function SettingsPage() {
 
           {activeTab === "accounts" && <LichessAccountCard />}
 
-          {activeTab === "data" && <StorageBackupCard />}
+          {activeTab === "data" && (
+            <div className="grid gap-4">
+              <StorageBackupCard />
+              <AccountDataControls />
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,7 +1,11 @@
 import "server-only";
 
 import type { PositionFilters } from "@/lib/position-filters";
-import { POSITION_GAMEPLAY_COLUMNS, POSITION_REVEAL_COLUMNS } from "@/lib/position-projections";
+import {
+  POSITION_GAMEPLAY_COLUMNS,
+  POSITION_GUESS_THE_MOVE_COLUMNS,
+  POSITION_REVEAL_COLUMNS,
+} from "@/lib/position-projections";
 import {
   applyPositionFiltersToQuery,
   normalizePositions,
@@ -64,7 +68,9 @@ export async function fetchServerPositionsByFilters(params: {
   filters: PositionFilters;
   targetCount: number;
   seed: number;
-}): Promise<PositionRow[]> {
+}, options: {
+  includeFullGamePgn?: boolean;
+} = {}): Promise<PositionRow[]> {
   const targetCount = normalizeTargetCount(params.targetCount);
   if (targetCount <= 0) return [];
 
@@ -111,10 +117,13 @@ export async function fetchServerPositionsByFilters(params: {
 
   const shuffledIds = seededShuffle(ids, seed ^ 0x9e3779b9);
   const cap = Math.min(shuffledIds.length, Math.max(targetCount * 7, 56));
-  return fetchServerPositionsByOrderedIds(shuffledIds.slice(0, cap));
+  return fetchServerPositionsByOrderedIds(shuffledIds.slice(0, cap), options);
 }
 
-export async function fetchServerPositionsByOrderedIds(ids: string[]): Promise<PositionRow[]> {
+export async function fetchServerPositionsByOrderedIds(
+  ids: string[],
+  options: { includeFullGamePgn?: boolean } = {},
+): Promise<PositionRow[]> {
   const requestedIds = ids
     .map((id) => id.trim())
     .filter((id) => id.length > 0 && isUuid(id))
@@ -129,7 +138,11 @@ export async function fetchServerPositionsByOrderedIds(ids: string[]): Promise<P
     const batchIds = requestedIds.slice(offset, offset + ADAPTIVE_FETCH_BATCH_SIZE);
     const { data, error } = await supabase
       .from("positions")
-      .select(POSITION_GAMEPLAY_COLUMNS)
+      .select(
+        options.includeFullGamePgn
+          ? POSITION_GUESS_THE_MOVE_COLUMNS
+          : POSITION_GAMEPLAY_COLUMNS,
+      )
       .in("id", batchIds);
     if (error) {
       throw new Error(error.message);
@@ -181,5 +194,8 @@ export async function fetchServerPositionRevealContext(
     result: typeof row.result === "string" ? row.result : null,
     master_name: typeof row.master_name === "string" ? row.master_name : null,
     opponent_name: typeof row.opponent_name === "string" ? row.opponent_name : null,
+    position_context:
+      typeof row.position_context === "string" ? row.position_context : null,
+    conclusion: typeof row.conclusion === "string" ? row.conclusion : null,
   };
 }

@@ -13,6 +13,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  MARKETING_CONSENT_VERSION,
+  recordActivationMilestone,
+  recordLocalMarketingConsent,
+} from "@/lib/activation-milestones";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -24,6 +30,7 @@ export function SignUpForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -42,15 +49,30 @@ export function SignUpForm({
       return;
     }
 
+    recordActivationMilestone("signup_started");
+    recordLocalMarketingConsent(marketingConsent, "email_signup");
+
     try {
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(nextPath)}`,
+          data: marketingConsent
+            ? {
+                marketing_consent: true,
+                marketing_consent_at: new Date().toISOString(),
+                marketing_consent_version: MARKETING_CONSENT_VERSION,
+              }
+            : undefined,
         },
       });
       if (error) throw error;
+      try {
+        window.sessionStorage.setItem("yourline.pending-signup-email.v1", email.trim());
+      } catch {
+        // The success screen also accepts the address manually.
+      }
       router.push(`/auth/sign-up-success?next=${encodeURIComponent(nextPath)}`);
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
@@ -63,6 +85,8 @@ export function SignUpForm({
     const supabase = createClient();
     setIsLoading(true);
     setError(null);
+    recordActivationMilestone("signup_started");
+    recordLocalMarketingConsent(marketingConsent, "google_signup");
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -136,6 +160,18 @@ export function SignUpForm({
                   className="border-white/15 bg-[#0d0d0d] text-white"
                 />
               </div>
+              <label className="flex cursor-pointer items-start gap-3 rounded-md border border-white/10 bg-white/[0.03] px-3 py-3 text-sm text-white/75">
+                <Checkbox
+                  checked={marketingConsent}
+                  onCheckedChange={(checked) => setMarketingConsent(checked === true)}
+                  className="mt-0.5 border-white/30 data-[state=checked]:border-emerald-400 data-[state=checked]:bg-emerald-400 data-[state=checked]:text-black"
+                  aria-label="Receive occasional product updates"
+                />
+                <span>
+                  Email me occasional Yourline product updates. Optional, and I can
+                  unsubscribe at any time.
+                </span>
+              </label>
               {error && <p className="text-sm text-red-300">{error}</p>}
               <Button
                 type="submit"
@@ -154,6 +190,17 @@ export function SignUpForm({
                 Login
               </Link>
             </div>
+            <p className="mt-4 text-center text-xs leading-5 text-white/45">
+              By creating an account, you agree to the{" "}
+              <Link href="/terms" className="text-white/65 underline underline-offset-4">
+                Terms
+              </Link>{" "}
+              and acknowledge the{" "}
+              <Link href="/privacy" className="text-white/65 underline underline-offset-4">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
         </CardContent>
       </Card>

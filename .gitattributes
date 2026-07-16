@@ -20,3 +20,5 @@
 *.mp4 binary
 *.pdf binary
 *.wasm binary
+*.onnx binary
+*.nnue binary

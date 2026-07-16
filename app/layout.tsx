@@ -3,24 +3,45 @@ import { Nunito } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Analytics } from "@vercel/analytics/next";
 import { UiLocaleProvider } from "@/components/ui-locale-provider";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site-config";
 import "./globals.css";
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
     default: "yourline | Decision Training from Master Games",
     template: "%s | yourline",
   },
-  description:
-    "Play the critical moments of master games and train practical decision-making move by move.",
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "chess training",
+    "guess the move",
+    "chess analysis",
+    "chess decision training",
+    "Lichess game training",
+  ],
+  creator: SITE_NAME,
+  openGraph: {
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
+    title: "yourline | Decision Training from Master Games",
+    type: "website",
+    url: "/dashboard",
+  },
+  twitter: {
+    card: "summary_large_image",
+    description: SITE_DESCRIPTION,
+    title: "yourline | Decision Training from Master Games",
+  },
   icons: {
     icon: "/icon.png",
     shortcut: "/icon.png",
     apple: "/icon.png",
+  },
+  robots: {
+    follow: true,
+    index: true,
   },
 };
 

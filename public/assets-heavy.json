@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "path": "maia2/models/maia2_rapid_policy_value.onnx",
+      "bytes": 84964502,
+      "sha256": "7217027d0fbfd8073b8883cfddb5036d8e30ab422b453498010eefacdf1089b4",
+      "baseEnv": "NEXT_PUBLIC_MAIA2_ASSET_BASE_URL"
+    },
+    {
+      "path": "maia2/ort/ort-wasm-simd-threaded.asyncify.wasm",
+      "bytes": 27190919,
+      "sha256": "f33595b9f7ea51aa6f646dd5a2bde6fbb1c7bcde0b9d2b5f240011a09c1830d0",
+      "baseEnv": "NEXT_PUBLIC_MAIA2_ASSET_BASE_URL"
+    },
+    {
+      "path": "maia2/ort/ort-wasm-simd-threaded.jsep.wasm",
+      "bytes": 25014754,
+      "sha256": "2e0a3d0e3f6b7c13ecfaba38c13691fd19c9ed470e72f9d7d8416ca59ab6dbcd",
+      "baseEnv": "NEXT_PUBLIC_MAIA2_ASSET_BASE_URL"
+    },
+    {
+      "path": "maia2/ort/ort-wasm-simd-threaded.jspi.wasm",
+      "bytes": 16894865,
+      "sha256": "47989653e231e7184f580c42199463bd6b77470e89d8241e27446193eadeb98b",
+      "baseEnv": "NEXT_PUBLIC_MAIA2_ASSET_BASE_URL"
+    },
+    {
+      "path": "maia2/ort/ort-wasm-simd-threaded.wasm",
+      "bytes": 12361745,
+      "sha256": "be0e129949062ad50290ef94683fac8be5bb6156f709e030b7a5f1661a2f6c17",
+      "baseEnv": "NEXT_PUBLIC_MAIA2_ASSET_BASE_URL"
+    },
+    {
+      "path": "stockfish/stockfish.wasm",
+      "bytes": 7280741,
+      "sha256": "7ca31bedd166148931a1cc84dbd8dd9cf001744e9994caf23a3c6ff4988d7086",
+      "baseEnv": null
+    },
+    {
+      "path": "fairy-stockfish/stockfish.wasm",
+      "bytes": 1636483,
+      "sha256": "91f78f226169ae0e08be3854e0b4de8f5461844d38f08eaae8e3f8ee0833831d",
+      "baseEnv": "NEXT_PUBLIC_FAIRY_STOCKFISH_ASSET_BASE_URL"
+    },
+    {
+      "path": "variant-runtime/ffish.wasm",
+      "bytes": 920681,
+      "sha256": "f524da0ccba29b5cc6e8c9bd0ec0fa1ec6fd887fe019dfc05bc209edb2e34882",
+      "baseEnv": "NEXT_PUBLIC_VARIANT_ASSET_BASE_URL"
+    },
+    {
+      "path": "variant-runtime/networks/atomic-2cf13ff256cc.nnue",
+      "bytes": 47721371,
+      "sha256": "2cf13ff256cc591bea08e18b228533e60dc58af539e57ae7aa20c9050eec2297",
+      "baseEnv": "NEXT_PUBLIC_VARIANT_ASSET_BASE_URL"
+    },
+    {
+      "path": "variant-runtime/networks/crazyhouse-8ebf84784ad2.nnue",
+      "bytes": 58534811,
+      "sha256": "8ebf84784ad20fa33df403e60211818a7486db7cb8c3decfc86a80238d254f43",
+      "baseEnv": "NEXT_PUBLIC_VARIANT_ASSET_BASE_URL"
+    }
+  ]
+}

@@ -129,7 +129,6 @@ import {
   syncQuickPlayLessonRevealPayload,
 } from "@/lib/quick-play-lesson-persistence";
 import {
-  LEGACY_REVIEW_SET_ID,
   resolveReviewQueueMode,
   resolveReviewRestartHref,
 } from "@/lib/quick-play-review";
@@ -143,10 +142,9 @@ import {
   type MasterReferenceStatus,
 } from "@/lib/quick-play-summary-display";
 import {
-  trackCleanupCompletedEvent,
-  trackLessonCompletedEvent,
-  trackLessonStartedEvent,
-} from "@/lib/analytics-events";
+  recordActivationMilestone,
+  syncActivationMilestones,
+} from "@/lib/activation-milestones";
 import {
   isEditableWheelTarget,
   resolveWheelDirection,
@@ -171,7 +169,6 @@ import {
   computeLessonStarsFromAccuracy,
   recordTrainingPathLessonResult,
 } from "@/lib/training-path-progress";
-import { findTrainingPathLesson } from "@/lib/training-path-lessons";
 import {
   summarizeSessionTiming,
   type PuzzleTimingRecord,
@@ -1507,7 +1504,6 @@ goDeeperAria: "Increase target analysis depth by 4",
   const revealLoadTokenRef = useRef(0);
   const analysisScoreDisplayRef = useRef<AnalysisDisplayScoreSnapshot | null>(null);
   const evalBarLastPercentRef = useRef(50);
-  const lessonStartTrackedRef = useRef<string | null>(null);
   const lessonResumeHydratedRef = useRef<string | null>(null);
   const lessonAttemptHydratedRef = useRef<string | null>(null);
   const pendingHydratedResetsRemainingRef = useRef<number | null>(null);
@@ -1656,20 +1652,6 @@ goDeeperAria: "Increase target analysis depth by 4",
       setShowSummaryScoreGuide(false);
     }
   }, [phase]);
-
-  useEffect(() => {
-    const lessonId = sessionSource?.lessonId ?? null;
-    if (!lessonId) return;
-    if (lessonStartTrackedRef.current === lessonId) return;
-    lessonStartTrackedRef.current = lessonId;
-    const lesson = findTrainingPathLesson(lessonId);
-    void trackLessonStartedEvent({
-      lessonId,
-      unitId: lesson?.unit.id ?? null,
-      entrySurface: "training_path",
-      source: "training_path",
-    });
-  }, [sessionSource?.lessonId]);
 
   useEffect(() => {
     const lessonId = sessionSource?.lessonId ?? null;
@@ -4594,6 +4576,9 @@ goDeeperAria: "Increase target analysis depth by 4",
           result: revealContext?.result ?? revealPosition.result ?? null,
           master_name: revealContext?.master_name ?? revealPosition.master_name ?? null,
           opponent_name: revealContext?.opponent_name ?? revealPosition.opponent_name ?? null,
+          position_context:
+            revealContext?.position_context ?? revealPosition.position_context ?? null,
+          conclusion: revealContext?.conclusion ?? revealPosition.conclusion ?? null,
         };
 
         const rawPgn = resolvedPosition.full_game_pgn?.trim() ?? "";
@@ -4817,6 +4802,9 @@ goDeeperAria: "Increase target analysis depth by 4",
   ]);
 
   const handleNextPosition = useCallback(() => {
+    if (recordActivationMilestone("position_completed")) {
+      void syncActivationMilestones().catch(() => undefined);
+    }
     revealLoadTokenRef.current += 1;
     setRevealContextLoading(false);
     setAutoReveal(false);
@@ -4836,10 +4824,6 @@ goDeeperAria: "Increase target analysis depth by 4",
       const completedRecords = puzzleRecordsRef.current;
       const nextSetSummary = buildQuickPlaySetSummary(completedRecords, positions.length);
       setSetSummary(nextSetSummary);
-      const lessonMeta = sessionSource?.lessonId
-        ? findTrainingPathLesson(sessionSource.lessonId)
-        : null;
-      const completedPuzzles = nextSetSummary.completedPuzzles;
       if (sessionSource?.ratingSparring) {
         const sparringProgress = recordRatingSparringResult({
           sampledRating: sessionSource.ratingSparring.sampledRating,
@@ -4872,14 +4856,6 @@ goDeeperAria: "Increase target analysis depth by 4",
           earned: starsEarned,
           best: progressEntry.bestStars,
         });
-        void trackLessonCompletedEvent({
-          lessonId: sessionSource.lessonId,
-          unitId: lessonMeta?.unit.id ?? null,
-          setAccuracy: nextSetSummary.setAccuracy,
-          stars: starsEarned,
-          completedPuzzles,
-          source: "training_path",
-        });
       } else {
         setLessonCompletionStars(null);
       }
@@ -4911,14 +4887,6 @@ goDeeperAria: "Increase target analysis depth by 4",
           negative: Math.max(0, completedRecords.length - positive),
           queueMode: reviewQueueMode,
         };
-        void trackCleanupCompletedEvent({
-          mode: sessionSource?.setId ?? LEGACY_REVIEW_SET_ID,
-          attempted: cleanupSummary.attempted,
-          removed: cleanupSummary.positive,
-          kept: cleanupSummary.negative,
-          setAccuracy: nextSetSummary.setAccuracy,
-          source: "cleanup",
-        });
         setQueueCleanupSummary(cleanupSummary);
       } else {
         setQueueCleanupSummary(null);

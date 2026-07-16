@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import {
+  enforceRequestRateLimit,
+  isSameOriginMutation,
+} from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const limited = enforceRequestRateLimit(request, {
+    limit: 60,
+    scope: "lichess-linked-account-read",
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
 
@@ -24,10 +35,23 @@ export async function GET() {
     );
   }
 
-  return NextResponse.json({ account: data ?? null });
+  return NextResponse.json(
+    { account: data ?? null },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const limited = enforceRequestRateLimit(request, {
+    limit: 10,
+    scope: "lichess-linked-account-delete",
+    windowMs: 60 * 60_000,
+  });
+  if (limited) return limited;
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
 
@@ -47,5 +71,8 @@ export async function DELETE() {
     );
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json(
+    { ok: true },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

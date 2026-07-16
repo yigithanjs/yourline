@@ -1,5 +1,12 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { YourGamesTrainingContent } from "@/components/train/your-games-training-content";
+
+export const metadata: Metadata = {
+  title: "Your Games",
+  description: "Turn your own PGN or recent Lichess games into focused chess training.",
+  alternates: { canonical: "/train/your-games" },
+};
 
 export default function YourGamesTrainingPage() {
   return (

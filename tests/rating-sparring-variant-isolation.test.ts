@@ -81,7 +81,8 @@ describe("Standard Rating Sparring variant isolation", () => {
     expect(runtime).toContain("FairyTimeoutError");
     expect(runtime).not.toContain("document.createElement");
     expect(runtime).not.toContain("document.head");
-    expect(host).toContain("importScripts(FAIRY_SCRIPT_URL)");
+    expect(host).toContain("importScripts(fairyAssets.scriptUrl)");
+    expect(runtime).toContain("networkUrl: FAIRY_STOCKFISH_NETWORK_URLS[this.variant]");
     expect(host).toContain("engine.FS.writeFile");
     expect(host).toContain("setoption name EvalFile value");
     expect(host).toContain("setoption name Use NNUE value true");

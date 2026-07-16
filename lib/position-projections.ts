@@ -17,9 +17,11 @@ export const POSITION_GAMEPLAY_COLUMNS = [
   "player_color",
   "tags",
   "master_line",
+].join(",");
+
+export const POSITION_GUESS_THE_MOVE_COLUMNS = [
+  POSITION_GAMEPLAY_COLUMNS,
   "full_game_pgn",
-  "position_context",
-  "conclusion",
 ].join(",");
 
 export const POSITION_REVEAL_COLUMNS = [
@@ -30,4 +32,6 @@ export const POSITION_REVEAL_COLUMNS = [
   "result",
   "master_name",
   "opponent_name",
+  "position_context",
+  "conclusion",
 ].join(",");

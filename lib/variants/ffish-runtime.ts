@@ -17,9 +17,10 @@ import type {
   VariantSide,
   VariantSquare,
 } from "@/lib/variants/variant-runtime-types";
+import { joinAssetUrl, VARIANT_ASSET_BASE_URL } from "@/lib/asset-urls";
 import { parseVariantMove } from "@/lib/variants/variant-move";
 
-export const FFISH_WASM_URL = "/variant-runtime/ffish.wasm";
+export const FFISH_WASM_URL = joinAssetUrl(VARIANT_ASSET_BASE_URL, "ffish.wasm");
 
 type FfishModuleOptions = ModuleOptions & {
   wasmBinary?: Uint8Array;

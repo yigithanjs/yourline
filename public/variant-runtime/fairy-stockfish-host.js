@@ -1,9 +1,11 @@
 "use strict";
 
-const FAIRY_SCRIPT_URL = "/fairy-stockfish/stockfish.js";
-const FAIRY_WASM_URL = "/fairy-stockfish/stockfish.wasm";
-const FAIRY_THREAD_WORKER_URL = "/fairy-stockfish/stockfish.worker.js";
-const FAIRY_NETWORKS = {
+const DEFAULT_FAIRY_ASSETS = {
+  scriptUrl: "/fairy-stockfish/stockfish.js",
+  wasmUrl: "/fairy-stockfish/stockfish.wasm",
+  threadWorkerUrl: "/fairy-stockfish/stockfish.worker.js",
+};
+const DEFAULT_FAIRY_NETWORKS = {
   atomic: "/variant-runtime/networks/atomic-2cf13ff256cc.nnue",
   crazyhouse: "/variant-runtime/networks/crazyhouse-8ebf84784ad2.nnue",
 };
@@ -14,11 +16,17 @@ let initializing = false;
 let initializationPhase = "idle";
 let networkFilename = null;
 let nnueConfirmed = false;
+let fairyAssets = DEFAULT_FAIRY_ASSETS;
+
+function configuredUrl(value, fallback) {
+  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
 
 function locateFairyAsset(file) {
-  if (file === "stockfish.wasm") return FAIRY_WASM_URL;
-  if (file === "stockfish.worker.js") return FAIRY_THREAD_WORKER_URL;
-  return `/fairy-stockfish/${file}`;
+  if (file === "stockfish.wasm") return fairyAssets.wasmUrl;
+  if (file === "stockfish.worker.js") return fairyAssets.threadWorkerUrl;
+  const scriptUrl = new URL(fairyAssets.scriptUrl, self.location.origin);
+  return new URL(file, scriptUrl).toString();
 }
 
 function reportError(error) {
@@ -28,19 +36,27 @@ function reportError(error) {
   });
 }
 
-async function initialize(variant) {
+async function initialize(variant, assets) {
   if (engine || initializing) return;
   initializing = true;
   try {
-    importScripts(FAIRY_SCRIPT_URL);
+    fairyAssets = {
+      scriptUrl: configuredUrl(assets?.scriptUrl, DEFAULT_FAIRY_ASSETS.scriptUrl),
+      wasmUrl: configuredUrl(assets?.wasmUrl, DEFAULT_FAIRY_ASSETS.wasmUrl),
+      threadWorkerUrl: configuredUrl(
+        assets?.threadWorkerUrl,
+        DEFAULT_FAIRY_ASSETS.threadWorkerUrl,
+      ),
+    };
+    importScripts(fairyAssets.scriptUrl);
     if (typeof Stockfish !== "function") {
       throw new Error("Fairy-Stockfish worker host could not find the engine factory.");
     }
     engine = await Stockfish({
       locateFile: locateFairyAsset,
-      mainScriptUrlOrBlob: FAIRY_SCRIPT_URL,
+      mainScriptUrlOrBlob: fairyAssets.scriptUrl,
     });
-    const networkUrl = FAIRY_NETWORKS[variant];
+    const networkUrl = configuredUrl(assets?.networkUrl, DEFAULT_FAIRY_NETWORKS[variant]);
     if (!networkUrl) {
       throw new Error(`Fairy-Stockfish has no configured NNUE network for ${variant}.`);
     }
@@ -50,7 +66,8 @@ async function initialize(variant) {
         `Fairy-Stockfish could not load the ${variant} NNUE network (${networkResponse.status}).`,
       );
     }
-    networkFilename = `/${networkUrl.split("/").at(-1)}`;
+    const networkPath = new URL(networkUrl, self.location.origin).pathname;
+    networkFilename = `/${networkPath.split("/").at(-1)}`;
     engine.FS.writeFile(networkFilename, new Uint8Array(await networkResponse.arrayBuffer()));
     engine.addMessageListener((line) => {
       self.postMessage({ type: "line", line, ownerId: currentOwnerId });
@@ -102,7 +119,7 @@ self.onmessage = (event) => {
   const message = event.data;
   if (!message || typeof message !== "object") return;
   if (message.type === "init" && typeof message.variant === "string") {
-    void initialize(message.variant);
+    void initialize(message.variant, message.assets);
     return;
   }
   if (message.type === "command" && typeof message.command === "string") {

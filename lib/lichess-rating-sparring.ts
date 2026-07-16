@@ -2,6 +2,7 @@ import { Chess } from "chess.js";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isStandardLichessVariant, looksLikePgn } from "@/lib/lichess-latest-game";
+import { fetchLichessPgn, isLichessApiError } from "@/lib/server/lichess-api";
 import { createPrivateDataClient } from "@/lib/supabase/private-data";
 
 export const RATING_SPARRING_MIN_BUCKET = 700;
@@ -60,7 +61,6 @@ export type RatingSparringSelectionDependencies = {
 
 const MIN_GAME_PLIES = 35;
 const MAX_GAMES_PER_USERNAME = 20;
-const LICHESS_REQUEST_TIMEOUT_MS = 5_000;
 const RATING_POOL_PATH = path.join(
   process.cwd(),
   "data",
@@ -167,7 +167,8 @@ export async function selectRatingSparringPlayerGames({
   let pgnBatch: string | null = null;
   try {
     pgnBatch = await fetchGames(username, speeds);
-  } catch {
+  } catch (error) {
+    if (isLichessApiError(error) && error.status === 429) throw error;
     return { candidates: [], sampledUsername: username };
   }
   if (!pgnBatch) return { candidates: [], sampledUsername: username };
@@ -255,17 +256,12 @@ async function fetchRecentLichessGames(
   url.searchParams.set("ongoing", "false");
   url.searchParams.set("sort", "dateDesc");
 
-  const response = await fetch(url, {
-    headers: {
-      Accept: "application/x-chess-pgn",
-      "User-Agent": "yourline Rating Sparring",
-    },
-    next: { revalidate: 0 },
-    signal: AbortSignal.timeout(LICHESS_REQUEST_TIMEOUT_MS),
-  });
-
-  if (!response.ok) return null;
-  const pgn = (await response.text()).trim();
+  const pgn = (
+    await fetchLichessPgn(url, {
+      cacheSeconds: 300,
+      userAgent: "yourline Rating Sparring",
+    })
+  ).trim();
   return looksLikePgn(pgn) ? pgn : null;
 }
 
