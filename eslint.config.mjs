@@ -1,29 +1,33 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import { FlatCompat } from "@eslint/eslintrc";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
-const eslintConfig = [
+export default defineConfig([
+  ...nextVitals,
+  ...nextTypescript,
   {
-    ignores: [
-      ".next/**",
-      "node_modules/**",
-      "dist/**",
-      "out/**",
-      "coverage/**",
-      "public/fairy-stockfish/**",
-      "public/maia2/ort/**",
-      "public/stockfish/**",
-      "tmp_*.js",
-    ],
+    // Next.js 16's React Hooks plugin enables compiler-oriented rules that
+    // require a broad UI state/refactor. Keep the pre-upgrade lint contract for
+    // this security patch and address these rules in the architecture phase.
+    rules: {
+      "react-hooks/immutability": "off",
+      "react-hooks/purity": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
+    },
   },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
-];
-
-export default eslintConfig;
+  globalIgnores([
+    ".next/**",
+    "node_modules/**",
+    "dist/**",
+    "out/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "public/fairy-stockfish/**",
+    "public/maia2/ort/**",
+    "public/stockfish/**",
+    "tmp_*.js",
+    "next-env.d.ts",
+  ]),
+]);
