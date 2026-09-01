@@ -4,17 +4,20 @@ Audit date: 2026-09-01
 
 Repository: `yigithanjs/yourline`
 
-Audited branch base: `main` at `052271f`
+Architecture verification base: `main` at `cc22061`
 
 ## Repository and History
 
 - GitHub visibility is still private; the visibility setting was not changed.
-- The only live remote branch is `main`; there are no open pull requests.
-- `main` contains 15 linear commits and no merge commits.
+- The only live remote branch is `main`; there were no open pull requests at
+  the verification point.
+- `main` contains 22 linear commits and no merge commits.
 - The root is the deliberate `Initial yourline public snapshot`; older private
   project history is not part of this repository.
-- All 15 closed pull requests were Dependabot updates. Their changed files were
-  limited to dependency manifests/locks and the two Actions workflow files.
+- The seven public-readiness and architecture changes after the initial audit
+  were reviewed in focused pull requests, passed CI and Vercel, and were squash
+  merged. Earlier closed pull requests were Dependabot updates limited to
+  dependency manifests/locks and the Actions workflow files.
 - The existing personal author email is retained by explicit owner decision.
 - The Git object pack was approximately 160 MiB at audit time. The largest
   tracked file is the 84,964,502-byte Maia ONNX model, below GitHub's 100 MiB
@@ -30,16 +33,16 @@ Audited branch base: `main` at `052271f`
 - Current-tree and reachable-patch Secretlint scans returned zero findings.
 - A separate assignment audit found no historical hard-coded Supabase
   service-role value.
-- The automated public-path audit passed for 599 tracked files and 602
-  historical paths.
+- The automated public-path audit passed for 649 tracked files and 653
+  historical paths at the architecture verification base.
 
 ## GitHub Exposure Review
 
 - Vulnerability alerts were enabled during this audit.
 - Merge policy is squash-only; merge commits and rebase merges are disabled;
   merged head branches are deleted automatically.
-- All 216 retained GitHub Actions run logs were available and passed a combined
-  masked Secretlint scan.
+- All 249 retained GitHub Actions run logs were reviewed and passed a masked
+  Secretlint scan during the refreshed verification.
 - GitHub reports zero retained Actions artifacts.
 - Default workflow token permissions are read-only and workflows cannot approve
   pull-request reviews.
@@ -66,8 +69,8 @@ Audited branch base: `main` at `052271f`
   removal of the obsolete PostCSS override, and safe transitive updates.
 - After remediation: production and full dependency audits report zero known
   vulnerabilities.
-- The final clean-install gate passed 509 tests in 124 files; enforced coverage
-  was 59.99% statements, 50.70% branches, 70.24% functions, and 64.39% lines.
+- The final architecture gate passed 549 tests in 138 files; enforced coverage
+  was 61.38% statements, 51.88% branches, 72.23% functions, and 66.07% lines.
 - Five Chromium E2E checks cover health/security headers, guest navigation and
   login, anonymous export denial, cross-origin report rejection, public
   discovery files, and the custom 404 response.
@@ -79,6 +82,28 @@ Audited branch base: `main` at `052271f`
 - npm reports `chessground@9.2.1` as deprecated. The package remains deliberate
   for this release and its GPL source/provenance is recorded; replacement or
   direct source maintenance is a post-release architecture task.
+
+## Architecture Boundary Verification
+
+- Browser HTTP uses native `fetch` through one transport and feature clients;
+  Axios is not installed.
+- Progression, activation/marketing preferences, and standard/atomic/crazyhouse
+  rating progress cross a Next.js BFF and explicit service/repository layers.
+  The server derives user ownership from verified Supabase identity.
+- Browser application-data modules no longer query Supabase directly. The one
+  remaining browser Supabase import is the centralized authentication facade,
+  enforced by the architecture ratchet.
+- Supabase remains the query/persistence abstraction; no ORM or separately
+  deployed backend was added.
+- Mutation routes use the shared same-origin guard and bounded JSON reader. The
+  architecture audit rejects missing guards and direct `request.json()` calls.
+- Access and refresh tokens remain in browser-readable Supabase SSR cookies by
+  explicit decision. ADR 0005 documents the XSS exposure and the complete
+  server-owned auth work required before an HttpOnly migration is safe.
+- The in-memory rate limiter is defense in depth only. Edge or shared-store
+  protection remains necessary for strong distributed abuse controls.
+- The current request, auth, RBAC/ownership, middleware, and persistence map is
+  maintained in `docs/architecture/README.md`.
 
 ## Remaining Visibility-Switch Actions
 
