@@ -4,14 +4,17 @@ yourline is a chess training app for real-game decision practice. Users play a s
 
 ## Repository Status
 
-This repository contains the public application source for yourline.
+This repository contains the GPL-3.0-or-later application source for yourline.
 
 ## Architecture Direction
 
 The intended open-source model is:
 
 - Public: app code, UI, migrations, GPL notices, and local setup notes.
-- Private: production Supabase rows, curated training data, rating pools, user data, secrets, admin/import workflows, and production infrastructure.
+- Public runtime assets: the browser chess engines, neural-network files, and
+  license/provenance records listed in `THIRD_PARTY_NOTICES.md`.
+- Private: production Supabase rows, curated training data, rating pools, user
+  data, secrets, admin/import workflows, and production infrastructure.
 
 Production position data should be accessed through the Next.js server layer, not directly from browser Supabase clients.
 
@@ -62,7 +65,7 @@ Supabase Authentication > Email Templates so its confirmation link points to:
 Set the production Site URL to `https://www.yourline.app`. Keep localhost callback
 URLs in the redirect allow list for local development.
 
-## GPL Runtime Notice
+## Open-Source License and Runtime Notices
 
 yourline currently uses:
 
@@ -73,9 +76,9 @@ See `THIRD_PARTY_NOTICES.md`.
 
 ## License
 
-No open-source license has been selected yet. Unless a license is added, the code is source-available but not licensed for reuse.
+yourline's original source code is licensed under the GNU General Public
+License version 3 or, at your option, any later version. See `LICENSE`.
 
-Before inviting outside contributions or describing the repository as open source,
-the owner must select a top-level license that is compatible with the distributed
-GPL-covered runtime dependencies. `THIRD_PARTY_NOTICES.md` inventories those
-dependencies, but their licenses do not automatically license yourline's original code.
+Third-party components and model/runtime assets remain under their respective
+licenses. Their versions, source revisions, checksums, and attribution are
+recorded in `THIRD_PARTY_NOTICES.md`.

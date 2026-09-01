@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "path": "public/stockfish/stockfish.js",
+      "sha256": "1c8265e52fdaef797684b4979b42c5dcfe0350df3e11a87e48e4ec5f86e0ca5c",
+      "source": "https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f"
+    },
+    {
+      "path": "public/stockfish/stockfish.wasm",
+      "sha256": "7ca31bedd166148931a1cc84dbd8dd9cf001744e9994caf23a3c6ff4988d7086",
+      "source": "https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f"
+    },
+    {
+      "path": "public/fairy-stockfish/stockfish.js",
+      "sha256": "86f07a252c46e02760562d8bf6d32beb5f4fc5746c5f8233566a7ca3db6a8af4",
+      "source": "https://github.com/fairy-stockfish/fairy-stockfish.wasm/tree/5589ea54f322e8e76c199440e55ae39fe5d3b09c"
+    },
+    {
+      "path": "public/fairy-stockfish/stockfish.wasm",
+      "sha256": "91f78f226169ae0e08be3854e0b4de8f5461844d38f08eaae8e3f8ee0833831d",
+      "source": "https://github.com/fairy-stockfish/fairy-stockfish.wasm/tree/5589ea54f322e8e76c199440e55ae39fe5d3b09c"
+    },
+    {
+      "path": "public/fairy-stockfish/stockfish.worker.js",
+      "sha256": "067be484ac62f728b0dad28496997e5862f3c61f9091f59bb35d9d1b1ed14573",
+      "source": "https://github.com/fairy-stockfish/fairy-stockfish.wasm/tree/5589ea54f322e8e76c199440e55ae39fe5d3b09c"
+    },
+    {
+      "path": "public/variant-runtime/ffish.wasm",
+      "sha256": "f524da0ccba29b5cc6e8c9bd0ec0fa1ec6fd887fe019dfc05bc209edb2e34882",
+      "source": "https://github.com/ianfab/Fairy-Stockfish/tree/efb3193d0029c4d125a1b19964667f6ba7454bbc"
+    },
+    {
+      "path": "public/variant-runtime/networks/atomic-2cf13ff256cc.nnue",
+      "sha256": "2cf13ff256cc591bea08e18b228533e60dc58af539e57ae7aa20c9050eec2297",
+      "source": "https://fairy-stockfish.github.io/nnue/"
+    },
+    {
+      "path": "public/variant-runtime/networks/crazyhouse-8ebf84784ad2.nnue",
+      "sha256": "8ebf84784ad20fa33df403e60211818a7486db7cb8c3decfc86a80238d254f43",
+      "source": "https://fairy-stockfish.github.io/nnue/"
+    },
+    {
+      "path": "public/maia2/models/maia2_rapid_policy_value.onnx",
+      "sha256": "7217027d0fbfd8073b8883cfddb5036d8e30ab422b453498010eefacdf1089b4",
+      "source": "https://github.com/CSSLab/maia2/blob/67bee6ce7e2f264344fe6d2026a2e18c76a82efa/maia2/model.py"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.asyncify.mjs",
+      "sha256": "dee69056fbfedf946ba0d9026e191c1361c5455895355e03f4346bf9308e58eb",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.asyncify.wasm",
+      "sha256": "f33595b9f7ea51aa6f646dd5a2bde6fbb1c7bcde0b9d2b5f240011a09c1830d0",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.jsep.mjs",
+      "sha256": "9a99acd12acc495184c9ea4d458ac9424f8180aacfbc7b8371ed64f9351e4a81",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.jsep.wasm",
+      "sha256": "2e0a3d0e3f6b7c13ecfaba38c13691fd19c9ed470e72f9d7d8416ca59ab6dbcd",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.jspi.mjs",
+      "sha256": "1622f02ae35e41f8df9db21f750ae1d494c1b0df3cb3f9d669ea2be8a69a0417",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.jspi.wasm",
+      "sha256": "47989653e231e7184f580c42199463bd6b77470e89d8241e27446193eadeb98b",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.mjs",
+      "sha256": "5687566b1bc1c8cf628d76c2ddb16b2a3b81a7997273d4666564880495088e57",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    },
+    {
+      "path": "public/maia2/ort/ort-wasm-simd-threaded.wasm",
+      "sha256": "be0e129949062ad50290ef94683fac8be5bb6156f709e030b7a5f1661a2f6c17",
+      "source": "https://github.com/microsoft/onnxruntime/tree/v1.24.3"
+    }
+  ]
+}

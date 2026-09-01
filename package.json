@@ -1,5 +1,6 @@
 {
   "private": true,
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
@@ -8,6 +9,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage --coverage.reporter=text-summary",
+    "test:e2e": "playwright test",
+    "audit:public": "node scripts/audit-public-repo.mjs",
+    "audit:secrets": "node scripts/audit-secrets.mjs",
+    "audit:github-actions": "node scripts/audit-github-actions.mjs",
+    "verify:public-assets": "node scripts/verify-public-assets.mjs",
     "benchmark:crazyhouse-scoring": "vitest run tests/crazyhouse-scoring-benchmark-report.test.ts",
     "test:product-flows": "node scripts/playwright/product-flow-smoke.mjs",
     "test:atomic-rating-sparring-ui": "node scripts/playwright/verify-atomic-rating-sparring-ui.mjs",
@@ -19,6 +26,7 @@
     "capture:landing-assets": "node scripts/playwright/capture-landing-assets.mjs",
     "verify:production": "node scripts/verify-production.mjs",
     "verify:reliability": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "verify:public-readiness": "npm run audit:public && npm run audit:secrets && npm run verify:public-assets && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run test:e2e && npm audit --omit=dev --audit-level=high",
     "gen:positions": "node scripts/generate-positions-from-pgn.mjs"
   },
   "dependencies": {
@@ -36,23 +44,24 @@
     "fairy-stockfish-nnue.wasm": "^1.1.11",
     "ffish-es6": "^0.7.9",
     "lucide-react": "^0.511.0",
-    "next": "16.2.6",
+    "next": "16.3.4",
     "next-themes": "^0.4.6",
     "onnxruntime-web": "1.24.3",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
     "stockfish": "^17.1.0",
     "tailwind-merge": "^3.3.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
+    "@playwright/test": "1.58.2",
+    "@secretlint/quick-start": "13.0.5",
     "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.5",
     "@vitest/coverage-v8": "4.1.7",
     "autoprefixer": "^10.4.20",
     "eslint": "^9",
-    "eslint-config-next": "15.3.1",
+    "eslint-config-next": "16.3.4",
     "jsdom": "^26.0.0",
     "playwright": "^1.58.2",
     "postcss": "^8",
@@ -62,9 +71,6 @@
     "vitest": "4.1.7"
   },
   "overrides": {
-    "protobufjs": "7.6.5",
-    "next@16.2.6": {
-      "postcss": "8.5.15"
-    }
+    "protobufjs": "7.6.5"
   }
 }

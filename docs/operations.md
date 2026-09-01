@@ -73,8 +73,6 @@ record the rehearsal.
 
 ## Release Gates Still Requiring an Owner
 
-- Select a GPL-compatible top-level license before calling the repository open source.
-- Resolve the placeholder copyright in the upstream Maia-2 license/provenance review.
 - Complete and record a Supabase restore rehearsal.
 - Configure external error alerting and uptime notifications if required.
 - Decide the CDN, bot protection, onboarding/trial, and production-email work separately.
