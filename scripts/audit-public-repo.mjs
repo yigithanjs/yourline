@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const repositoryRoot = process.cwd();
@@ -15,6 +15,33 @@ function git(args, options = {}) {
 
 function normalize(filePath) {
   return filePath.replaceAll("\\", "/").replace(/^\.\//, "");
+}
+
+function commitExists(ref) {
+  try {
+    git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveMainAuditRef() {
+  if (process.env.GITHUB_EVENT_PATH) {
+    try {
+      const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+      const pullRequestBase = event.pull_request?.base?.sha;
+      if (pullRequestBase && commitExists(pullRequestBase)) return pullRequestBase;
+    } catch {
+      // Fall through to Git references when the event file is unavailable or malformed.
+    }
+  }
+
+  for (const candidate of ["refs/heads/main", "refs/remotes/origin/main"]) {
+    if (commitExists(candidate)) return candidate;
+  }
+
+  return "HEAD";
 }
 
 function isForbidden(filePath) {
@@ -80,7 +107,7 @@ for (const filePath of new Set(historicalPaths)) {
   if (isForbidden(filePath)) failures.push(`forbidden path appears in reachable history: ${filePath}`);
 }
 
-const mergeCommits = git(["rev-list", "--min-parents=2", "main"]).trim();
+const mergeCommits = git(["rev-list", "--min-parents=2", resolveMainAuditRef()]).trim();
 if (mergeCommits) failures.push("main contains merge commits; use focused squash merges");
 
 const envExample = git(["show", "HEAD:.env.example"]);
