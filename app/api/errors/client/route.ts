@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { parseClientErrorReport } from "@/lib/client-error-report";
-import { logClientError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logClientError } from "@/lib/server/logging";
 import {
   enforceRequestRateLimit,
   isSameOriginMutation,
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid client error report." }, { status: 400 });
   }
 
-  logClientError(report);
+  logClientError(report, getRequestLogMetadata(request));
   return NextResponse.json(
     { accepted: true },
     { status: 202, headers: { "Cache-Control": "no-store" } },

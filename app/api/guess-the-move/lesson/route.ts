@@ -5,7 +5,7 @@ import {
 } from "@/lib/guess-the-move";
 import { fetchServerPositionsByFilters } from "@/lib/server/position-access";
 import { findTrainingPathLesson } from "@/lib/training-path-lessons";
-import { logServerError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import { enforceRequestRateLimit } from "@/lib/server/request-security";
 import type { GuessTheMoveLessonResponse } from "@/lib/api/contracts/guess-the-move";
 
@@ -71,7 +71,10 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "private, max-age=60" } },
     );
   } catch (error) {
-    logServerError("guess_the_move.lesson", error, { lessonId });
+    logServerError("guess_the_move.lesson", error, {
+      ...getRequestLogMetadata(request),
+      lessonId,
+    });
     return NextResponse.json<GuessTheMoveLessonResponse>(
       { error: "Could not load Guess The Move games right now." },
       { status: 500 },

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import {
   enforceRequestRateLimit,
   isSameOriginMutation,
@@ -25,6 +26,13 @@ export async function GET(request: Request) {
   if (!userData.user) {
     return NextResponse.json<LichessAccountResponse>({ account: null }, { status: 401 });
   }
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: userData.user.id,
+    limit: 120,
+    scope: "lichess-linked-account-read-account",
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
 
   const { data, error } = await supabase
     .from("user_lichess_accounts")
@@ -33,6 +41,10 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (error) {
+    logServerError("lichess.account.read", error, {
+      ...getRequestLogMetadata(request),
+      userId: userData.user.id,
+    });
     return NextResponse.json<LichessAccountResponse>(
       { error: "Could not load linked Lichess account." },
       { status: 500 },
@@ -68,6 +80,13 @@ export async function DELETE(request: Request) {
       { status: 401 },
     );
   }
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: userData.user.id,
+    limit: 5,
+    scope: "lichess-linked-account-delete-account",
+    windowMs: 60 * 60_000,
+  });
+  if (accountLimited) return accountLimited;
 
   const { error } = await supabase
     .from("user_lichess_accounts")
@@ -75,6 +94,10 @@ export async function DELETE(request: Request) {
     .eq("user_id", userData.user.id);
 
   if (error) {
+    logServerError("lichess.account.disconnect", error, {
+      ...getRequestLogMetadata(request),
+      userId: userData.user.id,
+    });
     return NextResponse.json<DisconnectLichessAccountResponse>(
       { error: "Could not disconnect Lichess account." },
       { status: 500 },

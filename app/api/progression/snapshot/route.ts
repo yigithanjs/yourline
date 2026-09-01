@@ -4,7 +4,7 @@ import type {
   ProgressionPushResponse,
   ProgressionSnapshotResponse,
 } from "@/lib/api/contracts/progression";
-import { logServerError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import { createProgressionRepository } from "@/lib/server/progression/repository";
 import {
   loadProgressionSnapshot,
@@ -56,6 +56,13 @@ export async function GET(request: Request) {
       { status: 401 },
     );
   }
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: context.user.id,
+    limit: 120,
+    scope: "progression-snapshot-read-account",
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
 
   try {
     const result = await loadProgressionSnapshot(
@@ -67,7 +74,10 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
-    logServerError("progression.snapshot", error, { userId: context.user.id });
+    logServerError("progression.snapshot", error, {
+      ...getRequestLogMetadata(request),
+      userId: context.user.id,
+    });
     return NextResponse.json<ProgressionSnapshotResponse>(
       { error: "Could not load progression data." },
       { status: 500 },
@@ -111,6 +121,13 @@ export async function PUT(request: Request) {
       { status: 401 },
     );
   }
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: context.user.id,
+    limit: 80,
+    scope: "progression-snapshot-write-account",
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
 
   try {
     const result = await pushProgressionSnapshot(
@@ -122,7 +139,10 @@ export async function PUT(request: Request) {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
-    logServerError("progression.snapshot", error, { userId: context.user.id });
+    logServerError("progression.snapshot", error, {
+      ...getRequestLogMetadata(request),
+      userId: context.user.id,
+    });
     return NextResponse.json<ProgressionPushResponse>(
       { error: "Could not save progression data." },
       { status: 500 },

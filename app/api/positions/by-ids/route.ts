@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import type { PositionsByIdsRequest, PositionsByIdsResponse } from "@/lib/position-api-types";
 import { fetchServerPositionsByOrderedIds } from "@/lib/server/position-access";
-import { logServerError } from "@/lib/server/logging";
-import { enforceRequestRateLimit, readJsonBody } from "@/lib/server/request-security";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
+import {
+  enforceRequestRateLimit,
+  isSameOriginMutation,
+  readJsonBody,
+} from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
 
@@ -28,6 +32,12 @@ export async function POST(request: Request) {
     windowMs: 60_000,
   });
   if (limited) return limited;
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json<PositionsByIdsResponse>(
+      { error: "Invalid request origin." },
+      { status: 403 },
+    );
+  }
 
   const body = await readJsonBody<unknown>(request);
   if (!body.ok) {
@@ -52,7 +62,7 @@ export async function POST(request: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    logServerError("positions.by_ids", error);
+    logServerError("positions.by_ids", error, getRequestLogMetadata(request));
     return NextResponse.json<PositionsByIdsResponse>(
       { error: "Could not load positions." },
       { status: 500 },

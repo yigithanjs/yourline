@@ -46,6 +46,16 @@ describe("request security", () => {
     ).toBe(true);
   });
 
+  it("resets a bucket when a reused scope changes policy", () => {
+    const request = new Request("https://www.yourline.app/api/test");
+    expect(
+      checkRequestRateLimit(request, { limit: 1, scope: "reconfigured", windowMs: 60_000 }, 1_000).allowed,
+    ).toBe(true);
+    expect(
+      checkRequestRateLimit(request, { limit: 5, scope: "reconfigured", windowMs: 60_000 }, 2_000),
+    ).toMatchObject({ allowed: true, remaining: 4 });
+  });
+
   it("parses bounded JSON and rejects unsupported or oversized bodies", async () => {
     const valid = await readJsonBody<{ value: number }>(
       new Request("https://www.yourline.app/api/test", {
@@ -65,6 +75,14 @@ describe("request security", () => {
       }),
     );
     expect(unsupported).toMatchObject({ ok: false, status: 415 });
+
+    const missingMediaType = await readJsonBody(
+      new Request("https://www.yourline.app/api/test", {
+        body: JSON.stringify({ value: 4 }),
+        method: "POST",
+      }),
+    );
+    expect(missingMediaType).toMatchObject({ ok: false, status: 415 });
 
     const oversized = await readJsonBody(
       new Request("https://www.yourline.app/api/test", {
@@ -89,6 +107,53 @@ describe("request security", () => {
       isSameOriginMutation(
         new Request("https://www.yourline.app/api/account/delete", {
           headers: { Origin: "https://www.yourline.app" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isSameOriginMutation(
+        new Request("https://www.yourline.app/api/account/delete"),
+      ),
+    ).toBe(false);
+    expect(
+      isSameOriginMutation(
+        new Request("https://www.yourline.app/api/account/delete", {
+          headers: { "Sec-Fetch-Site": "same-origin" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isSameOriginMutation(
+        new Request("https://www.yourline.app/api/account/delete", {
+          headers: { Referer: "https://www.yourline.app/settings" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isSameOriginMutation(
+        new Request("https://www.yourline.app/api/account/delete", {
+          headers: { Referer: "https://attacker.example/form" },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isSameOriginMutation(
+        new Request("https://www.yourline.app/api/account/delete", {
+          headers: {
+            Origin: "https://www.yourline.app",
+            "Sec-Fetch-Site": "cross-site",
+          },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isSameOriginMutation(
+        new Request("http://localhost:3000/api/account/delete", {
+          headers: {
+            Host: "127.0.0.1:3000",
+            Origin: "http://127.0.0.1:3000",
+            "Sec-Fetch-Site": "same-origin",
+          },
         }),
       ),
     ).toBe(true);
