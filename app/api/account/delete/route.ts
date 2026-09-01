@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createPrivateDataClient } from "@/lib/supabase/private-data";
-import { logServerError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import {
   enforceRequestRateLimit,
   isSameOriginMutation,
@@ -78,7 +78,10 @@ export async function POST(request: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    logServerError("account.delete", error, { userId: user.id });
+    logServerError("account.delete", error, {
+      ...getRequestLogMetadata(request),
+      userId: user.id,
+    });
     return NextResponse.json<DeleteAccountResponse>(
       { error: "Could not delete the account right now." },
       { status: 500 },

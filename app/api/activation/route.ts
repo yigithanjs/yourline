@@ -10,7 +10,7 @@ import {
   parseActivationSyncRequest,
   parseMarketingConsentRequest,
 } from "@/lib/server/activation/validation";
-import { logServerError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import {
   enforceRequestRateLimit,
   isSameOriginMutation,
@@ -43,13 +43,23 @@ export async function GET(request: Request) {
   if (limited) return limited;
   const context = await authenticatedContext();
   if (!context) return unauthorized();
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: context.user.id,
+    limit: 120,
+    scope: "activation-read-account",
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
   try {
     const result = await readActivationPreference(context.repository, context.user.id);
     return NextResponse.json<ActivationPreferenceResponse>(result, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
-    logServerError("activation.read", error, { userId: context.user.id });
+    logServerError("activation.read", error, {
+      ...getRequestLogMetadata(request),
+      userId: context.user.id,
+    });
     return NextResponse.json<ActivationPreferenceResponse>(
       { error: "Could not load email preferences." },
       { status: 500 },
@@ -91,6 +101,13 @@ async function mutate(request: Request, method: "sync" | "consent") {
   }
   const context = await authenticatedContext();
   if (!context) return unauthorized();
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: context.user.id,
+    limit: 80,
+    scope: `activation-${method}-account`,
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
   try {
     const result = await syncActivationState(
       context.repository,
@@ -102,7 +119,10 @@ async function mutate(request: Request, method: "sync" | "consent") {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
-    logServerError(`activation.${method}`, error, { userId: context.user.id });
+    logServerError(`activation.${method}`, error, {
+      ...getRequestLogMetadata(request),
+      userId: context.user.id,
+    });
     return NextResponse.json<ActivationPreferenceResponse>(
       { error: method === "consent" ? "Could not update email preferences." : "Could not synchronize activation milestones." },
       { status: 500 },

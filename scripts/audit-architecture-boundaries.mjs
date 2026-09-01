@@ -33,6 +33,9 @@ const failures = [];
 const directApiFetchPattern = /\bfetch\s*\(\s*(?:["']\/api(?:\/|\?)|`\/api(?:\/|\?))/s;
 const browserSupabaseImport = /from\s+["']@\/lib\/supabase\/client["']/;
 const genericApiClientImport = /from\s+["']@\/lib\/api\/client["']/;
+const mutationRouteExport = /export\s+async\s+function\s+(?:POST|PUT|PATCH|DELETE)\b/;
+const sameOriginMutationGuard = /\bisSameOriginMutation\s*\(/;
+const unboundedInboundJsonRead = /\brequest\.json\s*\(/;
 
 for (const filePath of listSourceFiles()) {
   const source = readFileSync(filePath, "utf8");
@@ -60,6 +63,18 @@ for (const filePath of listSourceFiles()) {
     !/^import\s+["']client-only["'];/m.test(source)
   ) {
     failures.push(`${filePath}: feature API clients must declare the client-only boundary`);
+  }
+
+  if (
+    filePath.startsWith("app/api/") &&
+    mutationRouteExport.test(source) &&
+    !sameOriginMutationGuard.test(source)
+  ) {
+    failures.push(`${filePath}: mutation routes must verify same-origin provenance`);
+  }
+
+  if (filePath.startsWith("app/api/") && unboundedInboundJsonRead.test(source)) {
+    failures.push(`${filePath}: use readJsonBody for bounded inbound JSON`);
   }
 }
 

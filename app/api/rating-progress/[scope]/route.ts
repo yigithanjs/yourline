@@ -5,7 +5,7 @@ import type {
   RatingProgressResponse,
   RatingProgressScope,
 } from "@/lib/api/contracts/rating-progress";
-import { logServerError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import { createRatingProgressRepository } from "@/lib/server/rating-progress/repository";
 import {
   incrementRatingProgress,
@@ -53,13 +53,24 @@ export async function GET(request: Request, context: RouteContext) {
   if (!scope) return errorResponse("Unknown rating progress scope.", 404);
   const auth = await authenticatedContext();
   if (!auth) return errorResponse("Sign in first.", 401);
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: auth.userId,
+    limit: 180,
+    scope: "rating-progress-read-account",
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
   try {
     return NextResponse.json<RatingProgressResponse>(
       { entries: await loadRatingProgress(auth.repository, auth.userId, scope) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    logServerError("rating-progress.read", error, { scope, userId: auth.userId });
+    logServerError("rating-progress.read", error, {
+      ...getRequestLogMetadata(request),
+      scope,
+      userId: auth.userId,
+    });
     return errorResponse("Could not load rating progress.", 500);
   }
 }
@@ -93,13 +104,24 @@ export async function PUT(request: Request, context: RouteContext) {
   if (!entries) return errorResponse("Invalid rating progress snapshot.", 400);
   const auth = await authenticatedContext();
   if (!auth) return errorResponse("Sign in first.", 401);
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: auth.userId,
+    limit: 80,
+    scope: "rating-progress-save-account",
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
   try {
     return NextResponse.json<RatingProgressResponse>(
       { entries: await saveRatingProgress(auth.repository, auth.userId, mutation.scope, entries) },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    logServerError("rating-progress.save", error, { scope: mutation.scope, userId: auth.userId });
+    logServerError("rating-progress.save", error, {
+      ...getRequestLogMetadata(request),
+      scope: mutation.scope,
+      userId: auth.userId,
+    });
     return errorResponse("Could not save rating progress.", 500);
   }
 }
@@ -128,6 +150,13 @@ export async function POST(request: Request, context: RouteContext) {
       { status: 401 },
     );
   }
+  const accountLimited = enforceRequestRateLimit(request, {
+    identifier: auth.userId,
+    limit: 240,
+    scope: "rating-progress-increment-account",
+    windowMs: 60_000,
+  });
+  if (accountLimited) return accountLimited;
   try {
     return NextResponse.json<RatingProgressIncrementResponse>(
       { entry: await incrementRatingProgress(auth.repository, auth.userId, mutation.scope, increment) },
@@ -135,6 +164,7 @@ export async function POST(request: Request, context: RouteContext) {
     );
   } catch (error) {
     logServerError("rating-progress.increment", error, {
+      ...getRequestLogMetadata(request),
       scope: mutation.scope,
       userId: auth.userId,
     });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { PositionRevealResponse } from "@/lib/position-api-types";
 import { fetchServerPositionRevealContext } from "@/lib/server/position-access";
-import { logServerError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import { enforceRequestRateLimit } from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
@@ -34,7 +34,10 @@ export async function GET(request: Request) {
       },
     );
   } catch (error) {
-    logServerError("positions.reveal", error, { positionId: id.slice(0, 64) });
+    logServerError("positions.reveal", error, {
+      ...getRequestLogMetadata(request),
+      positionId: id.slice(0, 64),
+    });
     return NextResponse.json<PositionRevealResponse>(
       { error: "Could not load reveal context." },
       { status: 500 },

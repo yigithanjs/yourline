@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createPrivateDataClient } from "@/lib/supabase/private-data";
-import { logServerError } from "@/lib/server/logging";
+import { getRequestLogMetadata, logServerError } from "@/lib/server/logging";
 import { enforceRequestRateLimit } from "@/lib/server/request-security";
 
 export const runtime = "nodejs";
@@ -93,7 +93,10 @@ export async function GET(request: Request) {
       },
     );
   } catch (error) {
-    logServerError("account.export", error, { userId: user.id });
+    logServerError("account.export", error, {
+      ...getRequestLogMetadata(request),
+      userId: user.id,
+    });
     return NextResponse.json(
       { error: "Could not prepare your cloud data export." },
       { status: 500 },

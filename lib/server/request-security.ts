@@ -1,9 +1,12 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 
 type RateLimitBucket = {
   count: number;
+  policyFingerprint: string;
   resetAt: number;
 };
 
@@ -71,7 +74,11 @@ function cleanupExpiredBuckets(store: RateLimitStore, now: number): void {
 function normalizeClientAddress(value: string | null): string | null {
   const candidate = value?.split(",")[0]?.trim();
   if (!candidate) return null;
-  return candidate.slice(0, 128);
+  return isIP(candidate) ? candidate : null;
+}
+
+function hashRateLimitIdentifier(value: string): string {
+  return createHash("sha256").update(value).digest("base64url").slice(0, 22);
 }
 
 export function resolveRequestClientAddress(request: Request): string {
@@ -95,11 +102,12 @@ export function checkRequestRateLimit(
   cleanupExpiredBuckets(store, now);
 
   const identifier = policy.identifier?.trim() || resolveRequestClientAddress(request);
-  const key = `${policy.scope}:${identifier.slice(0, 256)}`;
+  const key = `${policy.scope}:${hashRateLimitIdentifier(identifier.slice(0, 256))}`;
+  const policyFingerprint = `${limit}:${windowMs}`;
   const current = store.buckets.get(key);
   const bucket =
-    !current || current.resetAt <= now
-      ? { count: 0, resetAt: now + windowMs }
+    !current || current.resetAt <= now || current.policyFingerprint !== policyFingerprint
+      ? { count: 0, policyFingerprint, resetAt: now + windowMs }
       : current;
 
   bucket.count += 1;
@@ -145,10 +153,26 @@ export function enforceRequestRateLimit(
 
 export function isSameOriginMutation(request: Request): boolean {
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  const fetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin") return false;
+  const provenance = origin ?? request.headers.get("referer");
+  if (!provenance) return fetchSite === "same-origin";
 
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    const requestUrl = new URL(request.url);
+    const expectedOrigins = new Set([requestUrl.origin]);
+    const host = request.headers.get("host")?.trim();
+    if (host) {
+      const forwardedProtocol = request.headers
+        .get("x-forwarded-proto")
+        ?.split(",")[0]
+        ?.trim();
+      const protocol = forwardedProtocol === "http" || forwardedProtocol === "https"
+        ? `${forwardedProtocol}:`
+        : requestUrl.protocol;
+      expectedOrigins.add(new URL(`${protocol}//${host}`).origin);
+    }
+    return expectedOrigins.has(new URL(provenance).origin);
   } catch {
     return false;
   }
@@ -159,7 +183,8 @@ export async function readJsonBody<T>(
   maxBytes = DEFAULT_JSON_BODY_LIMIT_BYTES,
 ): Promise<JsonBodyResult<T>> {
   const contentType = request.headers.get("content-type");
-  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+  const mediaType = contentType?.split(";", 1)[0]?.trim().toLowerCase();
+  if (mediaType !== "application/json") {
     return { ok: false, error: "Expected a JSON request body.", status: 415 };
   }
 
