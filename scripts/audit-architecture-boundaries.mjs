@@ -13,10 +13,7 @@ const BROWSER_SUPABASE_ALLOWLIST = new Set([
   "components/settings/account-data-controls.tsx",
   "components/sign-up-form.tsx",
   "components/update-password-form.tsx",
-  "lib/activation-milestones.ts",
   "lib/browser-auth-session.ts",
-  "lib/rating-sparring-cloud-progress.ts",
-  "lib/variants/variant-rating-sparring-cloud-progress.ts",
 ]);
 
 function listSourceFiles() {
