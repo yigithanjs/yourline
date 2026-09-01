@@ -2,17 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Loader2, Unlink } from "lucide-react";
-
-type LichessLinkedAccount = {
-  connected_at: string;
-  lichess_id: string;
-  profile_url: string;
-  username: string;
-};
-
-type LichessAccountResponse =
-  | { account: LichessLinkedAccount | null }
-  | { error: string };
+import {
+  buildLichessConnectHref,
+  disconnectLinkedLichessAccount,
+  loadLinkedLichessAccount,
+} from "@/lib/api/lichess-client";
+import type { LichessLinkedAccount } from "@/lib/api/contracts/lichess";
 
 function messageForStatus(status: string | null): { tone: "success" | "error"; text: string } | null {
   if (!status) return null;
@@ -48,14 +43,8 @@ export function LichessAccountCard() {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch("/api/auth/lichess/account", {
-          cache: "no-store",
-        });
-        const payload = (await response.json()) as LichessAccountResponse;
-        if (!response.ok || "error" in payload) {
-          throw new Error("error" in payload ? payload.error : "Could not load Lichess account.");
-        }
-        if (!cancelled) setAccount(payload.account);
+        const linkedAccount = await loadLinkedLichessAccount();
+        if (!cancelled) setAccount(linkedAccount);
       } catch (loadError) {
         if (!cancelled) {
           setError(loadError instanceof Error ? loadError.message : "Could not load Lichess account.");
@@ -71,17 +60,13 @@ export function LichessAccountCard() {
     };
   }, []);
 
-  const connectHref = `/api/auth/lichess/start?next=${encodeURIComponent("/settings")}`;
+  const connectHref = buildLichessConnectHref("/settings");
 
   async function disconnect() {
     setDisconnecting(true);
     setError(null);
     try {
-      const response = await fetch("/api/auth/lichess/account", {
-        method: "DELETE",
-      });
-      const payload = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(payload.error ?? "Could not disconnect Lichess account.");
+      await disconnectLinkedLichessAccount();
       setAccount(null);
     } catch (disconnectError) {
       setError(

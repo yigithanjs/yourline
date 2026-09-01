@@ -7,6 +7,7 @@ import { fetchServerPositionsByFilters } from "@/lib/server/position-access";
 import { findTrainingPathLesson } from "@/lib/training-path-lessons";
 import { logServerError } from "@/lib/server/logging";
 import { enforceRequestRateLimit } from "@/lib/server/request-security";
+import type { GuessTheMoveLessonResponse } from "@/lib/api/contracts/guess-the-move";
 
 const GTM_LESSON_TARGET_COUNT = 48;
 const GTM_LESSON_GAME_LIMIT = 24;
@@ -28,12 +29,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const lessonId = url.searchParams.get("lessonId")?.trim() ?? "";
   if (lessonId.length > 100) {
-    return NextResponse.json({ error: "Unknown lesson." }, { status: 404 });
+    return NextResponse.json<GuessTheMoveLessonResponse>(
+      { error: "Unknown lesson." },
+      { status: 404 },
+    );
   }
   const resolved = findTrainingPathLesson(lessonId);
 
   if (!resolved) {
-    return NextResponse.json({ error: "Unknown lesson." }, { status: 404 });
+    return NextResponse.json<GuessTheMoveLessonResponse>(
+      { error: "Unknown lesson." },
+      { status: 404 },
+    );
   }
 
   try {
@@ -51,7 +58,7 @@ export async function GET(request: Request) {
           ).slice(0, GTM_LESSON_GAME_LIMIT)
         : candidateGames.slice(0, GTM_LESSON_GAME_LIMIT);
 
-    return NextResponse.json(
+    return NextResponse.json<GuessTheMoveLessonResponse>(
       {
         lesson: {
           id: resolved.lesson.id,
@@ -65,7 +72,7 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     logServerError("guess_the_move.lesson", error, { lessonId });
-    return NextResponse.json(
+    return NextResponse.json<GuessTheMoveLessonResponse>(
       { error: "Could not load Guess The Move games right now." },
       { status: 500 },
     );

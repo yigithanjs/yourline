@@ -18,6 +18,10 @@ The intended open-source model is:
 
 Production position data should be accessed through the Next.js server layer, not directly from browser Supabase clients.
 
+The incremental client/BFF/database dependency direction and its enforcement
+rules are recorded in
+[`docs/architecture/0001-client-server-data-boundary.md`](docs/architecture/0001-client-server-data-boundary.md).
+
 ## Local Development
 
 1. Install dependencies:

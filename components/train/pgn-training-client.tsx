@@ -43,6 +43,14 @@ import {
   type GuessTheMoveMode,
 } from "@/components/train/traditional-gtm-client";
 import { readBrowserSessionUser } from "@/lib/browser-auth-session";
+import {
+  loadLinkedLichessAccount as requestLinkedLichessAccount,
+  loadRecentLichessGames,
+} from "@/lib/api/lichess-client";
+import type {
+  LichessLinkedAccount as LinkedLichessAccount,
+  LichessRecentGame,
+} from "@/lib/api/contracts/lichess";
 import { useChessgroundLayoutSync } from "@/lib/chessground-layout-sync";
 import { chessBoardLayout } from "@/lib/chess-board-layout";
 import { toDests } from "@/lib/chess-engine-helpers";
@@ -81,29 +89,6 @@ import { useQuickPlayStockfish } from "@/lib/quick-play-stockfish";
 type SourceMode = "lichess" | "pgn" | "board";
 type TrainingMode = "your-line" | "find-the-move";
 type SetupStep = 1 | 2 | 3;
-
-type LinkedLichessAccount = {
-  lichess_id: string;
-  username: string;
-  profile_url: string | null;
-  connected_at: string | null;
-};
-
-type LichessRecentGame = {
-  id: string;
-  pgn: string;
-  event: string | null;
-  site: string | null;
-  date: string | null;
-  white: string;
-  black: string;
-  whiteRating: number | null;
-  blackRating: number | null;
-  result: string | null;
-  opening: string | null;
-  eco: string | null;
-  timeControl: string | null;
-};
 
 type GenerationProgress = {
   status: "idle" | "running" | "ready" | "error";
@@ -707,10 +692,8 @@ export function PgnTrainingClient({
           if (!cancelled) setLinkedLichessAccount(null);
           return;
         }
-        const response = await fetch("/api/auth/lichess/account", { cache: "no-store" });
-        if (response.status === 401) return;
-        const payload = (await response.json()) as { account?: unknown };
-        const account = isLinkedLichessAccount(payload.account) ? payload.account : null;
+        const payload = await requestLinkedLichessAccount();
+        const account = isLinkedLichessAccount(payload) ? payload : null;
         if (cancelled) return;
         setLinkedLichessAccount(account);
         if (account?.username) setLichessUsername(account.username);
@@ -916,17 +899,11 @@ export function PgnTrainingClient({
     setLichessGames([]);
     setSelectedLichessGameId(null);
     try {
-      const response = await fetch(
-        `/api/lichess/recent-games?username=${encodeURIComponent(username)}&max=10`,
-      );
-      const payload = (await response.json()) as { games?: unknown; username?: unknown; error?: unknown };
-      if (!response.ok) {
-        throw new Error(typeof payload.error === "string" ? payload.error : "Could not import recent games.");
-      }
+      const payload = await loadRecentLichessGames(username, 10);
       if (!Array.isArray(payload.games)) throw new Error("Lichess did not return games for this user.");
       const games = payload.games.filter(isLichessRecentGame);
       if (games.length === 0) throw new Error("No finished standard games found for this user.");
-      const resolvedUsername = typeof payload.username === "string" ? payload.username : username;
+      const resolvedUsername = payload.username;
       setLichessGames(games);
       selectLichessGame(games[0]!, resolvedUsername);
       setProgress({

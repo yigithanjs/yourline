@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QuickPlayClient } from "@/components/quick-play/quick-play-client";
-import type { PositionsByIdsResponse } from "@/lib/position-api-types";
+import { loadPositionsByIds } from "@/lib/api/positions-client";
 import type { PositionRow } from "@/lib/position-row";
 import { getPgnTrainingPositionsByIds } from "@/lib/pgn-training-storage";
 import { isUuid } from "@/lib/progression-cloud-sync-utils";
@@ -36,20 +36,7 @@ async function fetchOrderedPositionsByIds(ids: string[]): Promise<PositionRow[]>
   const databaseIds = ids.filter(isUuid);
   const localIds = ids.filter((id) => !isUuid(id));
   const databasePositions = databaseIds.length
-    ? await (async () => {
-        const response = await fetch("/api/positions/by-ids", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids: databaseIds }),
-        });
-        const payload = (await response.json().catch(() => null)) as PositionsByIdsResponse | null;
-        if (!response.ok || !payload || "error" in payload) {
-          throw new Error(
-            payload && "error" in payload ? payload.error : "Could not load review positions.",
-          );
-        }
-        return payload.positions;
-      })()
+    ? await loadPositionsByIds(databaseIds)
     : [];
   const localPositions = localIds.length
     ? await getPgnTrainingPositionsByIds(localIds).catch((error) => {

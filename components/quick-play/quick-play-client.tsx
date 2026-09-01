@@ -152,10 +152,8 @@ import {
 } from "@/lib/quick-play-wheel-navigation";
 import { safeLoadFen } from "@/lib/fen-validation";
 import { requestProgressionCloudSync } from "@/lib/progression-cloud-sync";
-import type {
-  PositionRevealContextRow,
-  PositionRevealResponse,
-} from "@/lib/position-api-types";
+import { ApiClientError, loadPositionReveal } from "@/lib/api/positions-client";
+import type { PositionRevealContextRow } from "@/lib/position-api-types";
 import {
   buildQuickPlayLegendEntries,
   buildQuickPlayPromptSegments,
@@ -2356,18 +2354,17 @@ goDeeperAria: "Increase target analysis depth by 4",
 
       const task = (async () => {
         try {
-          const response = await fetch(
-            `/api/positions/reveal?id=${encodeURIComponent(normalizedId)}`,
-          );
-          const payload = (await response.json().catch(() => null)) as PositionRevealResponse | null;
-          if (!response.ok || !payload || "error" in payload) {
+          let context: PositionRevealContextRow | null;
+          try {
+            context = await loadPositionReveal(normalizedId);
+          } catch (error) {
+            if (!(error instanceof ApiClientError)) throw error;
             console.warn(
               "[quick-play] failed to fetch reveal context",
-              payload && "error" in payload ? payload.error : response.statusText,
+              error.message,
             );
             return null;
           }
-          const context = payload.position;
           if (!context) return null;
 
           revealContextCacheRef.current.set(normalizedId, context);

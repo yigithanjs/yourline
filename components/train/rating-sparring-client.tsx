@@ -30,6 +30,7 @@ import { syncRatingSparringProgressWithCloud } from "@/lib/rating-sparring-cloud
 import { useQuickPlayStockfish } from "@/lib/quick-play-stockfish";
 import { readBrowserSessionUser } from "@/lib/browser-auth-session";
 import { resolvePreferredRatingSparringSide } from "@/lib/rating-sparring-train-side";
+import { requestStandardRatingSparring } from "@/lib/api/lichess-client";
 
 type RatingSparringSpeed = "rapid" | "blitz" | "classical";
 
@@ -252,13 +253,8 @@ export function RatingSparringClient() {
         if (excludedPlayers.size > 0) {
           params.set("exclude", [...excludedPlayers].join(","));
         }
-        const response = await fetch(`/api/lichess/rating-sparring?${params.toString()}`);
-        const payload = (await response.json()) as {
-          candidates?: unknown;
-          error?: unknown;
-          sampledUsername?: unknown;
-        };
-        if (!response.ok) break;
+        const { payload, response } = await requestStandardRatingSparring(params);
+        if (!response.ok || !payload) break;
         if (typeof payload.sampledUsername !== "string" || !payload.sampledUsername.trim()) break;
         excludedPlayers.add(payload.sampledUsername.toLowerCase());
         if (!Array.isArray(payload.candidates)) continue;

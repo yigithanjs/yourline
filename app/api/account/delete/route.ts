@@ -7,12 +7,14 @@ import {
   isSameOriginMutation,
   readJsonBody,
 } from "@/lib/server/request-security";
+import type {
+  DeleteAccountRequest,
+  DeleteAccountResponse,
+} from "@/lib/api/contracts/account";
 
 export const runtime = "nodejs";
 
-type DeleteAccountRequest = {
-  confirmation?: unknown;
-};
+type DeleteAccountBody = Partial<Record<keyof DeleteAccountRequest, unknown>>;
 
 export async function POST(request: Request) {
   const preliminaryLimit = enforceRequestRateLimit(request, {
@@ -22,12 +24,18 @@ export async function POST(request: Request) {
   });
   if (preliminaryLimit) return preliminaryLimit;
   if (!isSameOriginMutation(request)) {
-    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+    return NextResponse.json<DeleteAccountResponse>(
+      { error: "Invalid request origin." },
+      { status: 403 },
+    );
   }
 
-  const body = await readJsonBody<DeleteAccountRequest>(request, 1_024);
+  const body = await readJsonBody<DeleteAccountBody>(request, 1_024);
   if (!body.ok) {
-    return NextResponse.json({ error: body.error }, { status: body.status });
+    return NextResponse.json<DeleteAccountResponse>(
+      { error: body.error },
+      { status: body.status },
+    );
   }
 
   const authClient = await createClient();
@@ -35,7 +43,10 @@ export async function POST(request: Request) {
     data: { user },
   } = await authClient.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    return NextResponse.json<DeleteAccountResponse>(
+      { error: "Sign in first." },
+      { status: 401 },
+    );
   }
 
   const accountLimit = enforceRequestRateLimit(request, {
@@ -52,7 +63,7 @@ export async function POST(request: Request) {
       ? body.value.confirmation.trim().toLowerCase()
       : "";
   if (providedConfirmation !== expectedConfirmation) {
-    return NextResponse.json(
+    return NextResponse.json<DeleteAccountResponse>(
       { error: user.email ? "Enter your full email address to confirm." : "Enter DELETE to confirm." },
       { status: 400 },
     );
@@ -62,13 +73,13 @@ export async function POST(request: Request) {
     const adminClient = createPrivateDataClient();
     const { error } = await adminClient.auth.admin.deleteUser(user.id);
     if (error) throw error;
-    return NextResponse.json(
+    return NextResponse.json<DeleteAccountResponse>(
       { ok: true },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
     logServerError("account.delete", error, { userId: user.id });
-    return NextResponse.json(
+    return NextResponse.json<DeleteAccountResponse>(
       { error: "Could not delete the account right now." },
       { status: 500 },
     );

@@ -1,0 +1,87 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+const repositoryRoot = process.cwd();
+const SOURCE_ROOTS = ["app/", "components/", "lib/"];
+const BROWSER_SUPABASE_ALLOWLIST = new Set([
+  "components/auth/sign-up-success-card.tsx",
+  "components/dashboard/training-data-provider.tsx",
+  "components/forgot-password-form.tsx",
+  "components/login-form.tsx",
+  "components/logout-button.tsx",
+  "components/profile-dropdown.tsx",
+  "components/settings/account-data-controls.tsx",
+  "components/sign-up-form.tsx",
+  "components/update-password-form.tsx",
+  "lib/activation-milestones.ts",
+  "lib/browser-auth-session.ts",
+  "lib/progression-cloud-sync-transport.ts",
+  "lib/rating-sparring-cloud-progress.ts",
+  "lib/variants/variant-rating-sparring-cloud-progress.ts",
+]);
+
+function listSourceFiles() {
+  return execFileSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+    { cwd: repositoryRoot, encoding: "utf8" },
+  )
+    .split("\0")
+    .filter(Boolean)
+    .map((filePath) => filePath.replaceAll("\\", "/"))
+    .filter((filePath) => SOURCE_ROOTS.some((root) => filePath.startsWith(root)))
+    .filter((filePath) => /\.[cm]?[jt]sx?$/.test(filePath));
+}
+
+const failures = [];
+const directApiFetchPattern = /\bfetch\s*\(\s*(?:["']\/api(?:\/|\?)|`\/api(?:\/|\?))/s;
+const browserSupabaseImport = /from\s+["']@\/lib\/supabase\/client["']/;
+const genericApiClientImport = /from\s+["']@\/lib\/api\/client["']/;
+
+for (const filePath of listSourceFiles()) {
+  const source = readFileSync(filePath, "utf8");
+
+  if (!filePath.startsWith("lib/api/") && directApiFetchPattern.test(source)) {
+    failures.push(`${filePath}: call a feature API client instead of fetch(\"/api/...\")`);
+  }
+
+  if (
+    filePath.startsWith("components/") &&
+    genericApiClientImport.test(source)
+  ) {
+    failures.push(`${filePath}: components must import a feature client, not the transport client`);
+  }
+
+  if (
+    browserSupabaseImport.test(source) &&
+    !BROWSER_SUPABASE_ALLOWLIST.has(filePath)
+  ) {
+    failures.push(`${filePath}: new browser Supabase access is forbidden; use the BFF boundary`);
+  }
+
+  if (
+    /^lib\/api\/(?!client\.ts$|contracts\/).+-client\.ts$/.test(filePath) &&
+    !/^import\s+["']client-only["'];/m.test(source)
+  ) {
+    failures.push(`${filePath}: feature API clients must declare the client-only boundary`);
+  }
+}
+
+for (const allowedPath of BROWSER_SUPABASE_ALLOWLIST) {
+  const source = readFileSync(allowedPath, "utf8");
+  if (!browserSupabaseImport.test(source)) {
+    failures.push(
+      `${allowedPath}: remove this resolved exception from BROWSER_SUPABASE_ALLOWLIST`,
+    );
+  }
+}
+
+if (failures.length > 0) {
+  console.error("Architecture boundary audit failed:");
+  for (const failure of failures) console.error(`- ${failure}`);
+  process.exitCode = 1;
+} else {
+  console.log(
+    `Architecture boundary audit passed (${BROWSER_SUPABASE_ALLOWLIST.size} temporary browser Supabase exceptions).`,
+  );
+}
