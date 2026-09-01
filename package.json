@@ -14,6 +14,7 @@
     "audit:public": "node scripts/audit-public-repo.mjs",
     "audit:secrets": "node scripts/audit-secrets.mjs",
     "audit:github-actions": "node scripts/audit-github-actions.mjs",
+    "audit:architecture": "node scripts/audit-architecture-boundaries.mjs",
     "verify:public-assets": "node scripts/verify-public-assets.mjs",
     "benchmark:crazyhouse-scoring": "vitest run tests/crazyhouse-scoring-benchmark-report.test.ts",
     "test:product-flows": "node scripts/playwright/product-flow-smoke.mjs",
@@ -26,7 +27,7 @@
     "capture:landing-assets": "node scripts/playwright/capture-landing-assets.mjs",
     "verify:production": "node scripts/verify-production.mjs",
     "verify:reliability": "npm run lint && npm run typecheck && npm run test && npm run build",
-    "verify:public-readiness": "npm run audit:public && npm run audit:secrets && npm run verify:public-assets && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run test:e2e && npm audit --omit=dev --audit-level=high",
+    "verify:public-readiness": "npm run audit:public && npm run audit:secrets && npm run audit:architecture && npm run verify:public-assets && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run test:e2e && npm audit --omit=dev --audit-level=high",
     "gen:positions": "node scripts/generate-positions-from-pgn.mjs"
   },
   "dependencies": {

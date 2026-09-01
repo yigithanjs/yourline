@@ -9,24 +9,12 @@ import {
 } from "@/lib/lichess-latest-game";
 import { fetchLichessPgn, isLichessApiError } from "@/lib/server/lichess-api";
 import { enforceRequestRateLimit } from "@/lib/server/request-security";
+import type {
+  LichessRecentGame,
+  LichessRecentGamesResponse,
+} from "@/lib/api/contracts/lichess";
 
 export const runtime = "nodejs";
-
-type LichessRecentGame = {
-  id: string;
-  pgn: string;
-  event: string | null;
-  site: string | null;
-  date: string | null;
-  white: string;
-  black: string;
-  whiteRating: number | null;
-  blackRating: number | null;
-  result: string | null;
-  opening: string | null;
-  eco: string | null;
-  timeControl: string | null;
-};
 
 function cleanHeader(value: string | null): string | null {
   const normalized = value?.trim();
@@ -84,7 +72,7 @@ export async function GET(request: Request) {
   const username = normalizeLichessUsername(searchParams.get("username") ?? "");
   const maxGames = clampLichessRecentGameLimit(Number(searchParams.get("max") ?? 10));
   if (!username) {
-    return NextResponse.json(
+    return NextResponse.json<LichessRecentGamesResponse>(
       { error: "Enter a valid Lichess username." },
       { status: 400 },
     );
@@ -104,7 +92,7 @@ export async function GET(request: Request) {
           : error.status === 429
             ? "Lichess is rate limiting requests right now. Try again in a minute."
             : "Could not import recent Lichess games.";
-      return NextResponse.json(
+      return NextResponse.json<LichessRecentGamesResponse>(
         { error: message },
         {
           status: error.status,
@@ -114,7 +102,7 @@ export async function GET(request: Request) {
         },
       );
     }
-    return NextResponse.json(
+    return NextResponse.json<LichessRecentGamesResponse>(
       { error: "Could not import recent Lichess games." },
       { status: 502 },
     );
@@ -126,13 +114,13 @@ export async function GET(request: Request) {
     .map(summarizeGame);
 
   if (games.length === 0) {
-    return NextResponse.json(
+    return NextResponse.json<LichessRecentGamesResponse>(
       { error: "No finished standard PGNs were found for this user." },
       { status: 404 },
     );
   }
 
-  return NextResponse.json(
+  return NextResponse.json<LichessRecentGamesResponse>(
     { username, games },
     { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } },
   );

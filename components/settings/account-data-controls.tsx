@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { deleteCloudAccount, downloadCloudData } from "@/lib/api/account-client";
 import {
   clearLocalActivationState,
   updateMarketingConsent,
@@ -99,14 +100,7 @@ export function AccountDataControls() {
     setExporting(true);
     setStatus(null);
     try {
-      const response = await fetch("/api/account/export", {
-        cache: "no-store",
-        credentials: "same-origin",
-      });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(payload?.error ?? "Could not export cloud data.");
-      }
+      const response = await downloadCloudData();
       downloadResponseBlob(response, await response.blob());
       setStatus("Cloud data export downloaded.");
     } catch (error) {
@@ -121,18 +115,7 @@ export function AccountDataControls() {
     setDeleting(true);
     setStatus(null);
     try {
-      const response = await fetch("/api/account/delete", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmation }),
-      });
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: string; ok?: boolean }
-        | null;
-      if (!response.ok || !payload?.ok) {
-        throw new Error(payload?.error ?? "Could not delete the account.");
-      }
+      await deleteCloudAccount({ confirmation });
 
       clearLocalAccountData();
       clearLocalActivationState();

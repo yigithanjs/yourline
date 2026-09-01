@@ -4,6 +4,7 @@ import {
   createClientErrorReport,
   type ClientErrorArea,
 } from "@/lib/client-error-report";
+import { sendClientErrorPayload } from "@/lib/api/client-errors-client";
 
 const sentFingerprints = new Set<string>();
 const MAX_FINGERPRINTS = 25;
@@ -29,12 +30,5 @@ export function reportClientError(area: ClientErrorArea, error: unknown): void {
     if (queued) return;
   }
 
-  void fetch("/api/errors/client", {
-    body: payload,
-    cache: "no-store",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    keepalive: true,
-    method: "POST",
-  }).catch(() => undefined);
+  void sendClientErrorPayload(payload).catch(() => undefined);
 }

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QuickPlayClient } from "@/components/quick-play/quick-play-client";
+import { searchPositions } from "@/lib/api/positions-client";
 import type { PositionRow } from "@/lib/position-row";
-import type { PositionSearchResponse } from "@/lib/position-api-types";
 import {
   buildOpeningFamilyFocusRecommendation,
   toFixPackRecommendation,
@@ -90,16 +90,7 @@ async function fetchPositionsByFilters(
   targetCount: number,
   seed: number,
 ): Promise<PositionRow[]> {
-  const response = await fetch("/api/positions/search", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ filters, targetCount, seed }),
-  });
-  const payload = (await response.json().catch(() => null)) as PositionSearchResponse | null;
-  if (!response.ok || !payload || "error" in payload) {
-    throw new Error(payload && "error" in payload ? payload.error : "Could not load positions.");
-  }
-  return payload.positions;
+  return searchPositions({ filters, targetCount, seed });
 }
 
 function EmptyShell({

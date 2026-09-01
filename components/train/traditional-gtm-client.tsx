@@ -31,6 +31,7 @@ import {
   type GuessTheMoveMainlineMove,
   type GuessTheMoveUnlockedLesson,
 } from "@/lib/guess-the-move";
+import { loadGuessTheMoveLesson } from "@/lib/api/training-client";
 import { toDests } from "@/lib/chess-engine-helpers";
 import { readTrainingPathProgress } from "@/lib/training-path-progress";
 import { DecisionTrainingSessionView } from "@/components/quick-play/decision-training-session-view";
@@ -72,18 +73,6 @@ const MODES: Array<{
       "Find the exact move played in the game. If you miss it, retry or reveal before moving on.",
   },
 ];
-
-type LessonGamesResponse =
-  | {
-      lesson: {
-        id: string;
-        title: string;
-        unitId: string;
-        unitTitle: string;
-      };
-      games: GuessTheMoveCandidateGame[];
-    }
-  | { error: string };
 
 type SessionFeedback =
   | {
@@ -1369,13 +1358,7 @@ export function TraditionalGtmClient() {
     setLoadingGame(true);
     setLoadError(null);
     try {
-      const response = await fetch(
-        `/api/guess-the-move/lesson?lessonId=${encodeURIComponent(selectedLesson.lessonId)}&seed=${Date.now()}`,
-      );
-      const payload = (await response.json()) as LessonGamesResponse;
-      if (!response.ok || "error" in payload) {
-        throw new Error("error" in payload ? payload.error : "Could not load a game.");
-      }
+      const payload = await loadGuessTheMoveLesson(selectedLesson.lessonId, Date.now());
       const game = pickGame(payload.games);
       if (!game) {
         throw new Error("This lesson has no playable full games yet.");

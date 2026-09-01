@@ -20,6 +20,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "."),
+      "client-only": path.resolve(__dirname, "tests/server-only.ts"),
       "server-only": path.resolve(__dirname, "tests/server-only.ts"),
     },
   },

@@ -4,6 +4,10 @@ import {
   enforceRequestRateLimit,
   isSameOriginMutation,
 } from "@/lib/server/request-security";
+import type {
+  DisconnectLichessAccountResponse,
+  LichessAccountResponse,
+} from "@/lib/api/contracts/lichess";
 
 export const runtime = "nodejs";
 
@@ -19,7 +23,7 @@ export async function GET(request: Request) {
   const { data: userData } = await supabase.auth.getUser();
 
   if (!userData.user) {
-    return NextResponse.json({ account: null }, { status: 401 });
+    return NextResponse.json<LichessAccountResponse>({ account: null }, { status: 401 });
   }
 
   const { data, error } = await supabase
@@ -29,13 +33,13 @@ export async function GET(request: Request) {
     .maybeSingle();
 
   if (error) {
-    return NextResponse.json(
+    return NextResponse.json<LichessAccountResponse>(
       { error: "Could not load linked Lichess account." },
       { status: 500 },
     );
   }
 
-  return NextResponse.json(
+  return NextResponse.json<LichessAccountResponse>(
     { account: data ?? null },
     { headers: { "Cache-Control": "no-store" } },
   );
@@ -49,14 +53,20 @@ export async function DELETE(request: Request) {
   });
   if (limited) return limited;
   if (!isSameOriginMutation(request)) {
-    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+    return NextResponse.json<DisconnectLichessAccountResponse>(
+      { error: "Invalid request origin." },
+      { status: 403 },
+    );
   }
 
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
 
   if (!userData.user) {
-    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    return NextResponse.json<DisconnectLichessAccountResponse>(
+      { error: "Sign in first." },
+      { status: 401 },
+    );
   }
 
   const { error } = await supabase
@@ -65,13 +75,13 @@ export async function DELETE(request: Request) {
     .eq("user_id", userData.user.id);
 
   if (error) {
-    return NextResponse.json(
+    return NextResponse.json<DisconnectLichessAccountResponse>(
       { error: "Could not disconnect Lichess account." },
       { status: 500 },
     );
   }
 
-  return NextResponse.json(
+  return NextResponse.json<DisconnectLichessAccountResponse>(
     { ok: true },
     { headers: { "Cache-Control": "no-store" } },
   );

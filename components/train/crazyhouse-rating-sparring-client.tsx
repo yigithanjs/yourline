@@ -6,6 +6,7 @@ import { useModeBriefDisclosure } from "@/components/mode-brief";
 import { CrazyhouseRatingSparringSession } from "@/components/train/crazyhouse-rating-sparring-session";
 import { RatingSparringSetupView } from "@/components/train/rating-sparring-setup-view";
 import type { CrazyhouseRatingSparringGameMetadata } from "@/lib/crazyhouse-rating-sparring";
+import { requestCrazyhouseRatingSparring } from "@/lib/api/lichess-client";
 import { readBrowserSessionUser } from "@/lib/browser-auth-session";
 import {
   RATING_SPARRING_BUCKETS,
@@ -146,13 +147,8 @@ export function CrazyhouseRatingSparringClient() {
     try {
       for (let attempt = 0; attempt < MAX_GAME_PREPARATION_ATTEMPTS; attempt += 1) {
         const params = new URLSearchParams({ bucket: String(bucket), trainAs: "either" });
-        const response = await fetch(`/api/lichess/rating-sparring/crazyhouse?${params.toString()}`);
-        const payload = (await response.json()) as {
-          error?: unknown;
-          metadata?: unknown;
-          pgn?: unknown;
-        };
-        if (!response.ok) continue;
+        const { payload, response } = await requestCrazyhouseRatingSparring(params);
+        if (!response.ok || !payload) continue;
         if (typeof payload.pgn !== "string" || !payload.pgn.trim()) continue;
         if (!isCrazyhouseMetadata(payload.metadata)) continue;
         try {

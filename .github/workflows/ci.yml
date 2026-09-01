@@ -43,6 +43,9 @@ jobs:
       - name: Scan current files and reachable history for secrets
         run: npm run audit:secrets
 
+      - name: Enforce client, BFF, and database boundaries
+        run: npm run audit:architecture
+
       - name: Verify vendored public asset integrity
         run: npm run verify:public-assets
 
