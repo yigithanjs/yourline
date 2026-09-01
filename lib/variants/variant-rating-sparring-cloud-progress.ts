@@ -5,7 +5,7 @@ import {
   incrementRatingProgress,
   pushRatingProgress,
 } from "@/lib/api/rating-progress-client";
-import { readBrowserSessionUserId } from "@/lib/browser-auth-session";
+import { readBrowserSessionUserId } from "@/lib/auth/browser-client";
 import { hasEnvVars } from "@/lib/utils";
 import {
   mergeVariantRatingSparringProgressEntries,

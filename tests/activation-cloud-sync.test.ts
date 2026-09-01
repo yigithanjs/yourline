@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ syncActivationState: vi.fn() }));
 
-vi.mock("@/lib/browser-auth-session", () => ({
+vi.mock("@/lib/auth/browser-client", () => ({
   readBrowserSessionUserId: vi.fn(async () => "session-user"),
 }));
 vi.mock("@/lib/api/activation-client", () => ({

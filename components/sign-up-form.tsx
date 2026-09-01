@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { signInWithOAuth, signUp } from "@/lib/auth/browser-client";
 import { sanitizeNextPath } from "@/lib/auth-next-path";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +39,6 @@ export function SignUpForm({
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
 
@@ -53,7 +52,7 @@ export function SignUpForm({
     recordLocalMarketingConsent(marketingConsent, "email_signup");
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { error } = await signUp({
         email,
         password,
         options: {
@@ -82,13 +81,12 @@ export function SignUpForm({
   };
 
   const handleGoogleSignIn = async () => {
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
     recordActivationMilestone("signup_started");
     recordLocalMarketingConsent(marketingConsent, "google_signup");
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,

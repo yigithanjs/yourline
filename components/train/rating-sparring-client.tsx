@@ -28,7 +28,7 @@ import {
 } from "@/lib/rating-sparring-progress";
 import { syncRatingSparringProgressWithCloud } from "@/lib/rating-sparring-cloud-progress";
 import { useQuickPlayStockfish } from "@/lib/quick-play-stockfish";
-import { readBrowserSessionUser } from "@/lib/browser-auth-session";
+import { readBrowserSessionUser } from "@/lib/auth/browser-client";
 import { resolvePreferredRatingSparringSide } from "@/lib/rating-sparring-train-side";
 import { requestStandardRatingSparring } from "@/lib/api/lichess-client";
 

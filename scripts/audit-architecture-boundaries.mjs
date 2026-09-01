@@ -1,19 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const repositoryRoot = process.cwd();
 const SOURCE_ROOTS = ["app/", "components/", "lib/"];
 const BROWSER_SUPABASE_ALLOWLIST = new Set([
-  "components/auth/sign-up-success-card.tsx",
-  "components/dashboard/training-data-provider.tsx",
-  "components/forgot-password-form.tsx",
-  "components/login-form.tsx",
-  "components/logout-button.tsx",
-  "components/profile-dropdown.tsx",
-  "components/settings/account-data-controls.tsx",
-  "components/sign-up-form.tsx",
-  "components/update-password-form.tsx",
-  "lib/browser-auth-session.ts",
+  "lib/auth/browser-client.ts",
 ]);
 
 function listSourceFiles() {
@@ -25,6 +16,7 @@ function listSourceFiles() {
     .split("\0")
     .filter(Boolean)
     .map((filePath) => filePath.replaceAll("\\", "/"))
+    .filter((filePath) => existsSync(filePath))
     .filter((filePath) => SOURCE_ROOTS.some((root) => filePath.startsWith(root)))
     .filter((filePath) => /\.[cm]?[jt]sx?$/.test(filePath));
 }
@@ -32,6 +24,8 @@ function listSourceFiles() {
 const failures = [];
 const directApiFetchPattern = /\bfetch\s*\(\s*(?:["']\/api(?:\/|\?)|`\/api(?:\/|\?))/s;
 const browserSupabaseImport = /from\s+["']@\/lib\/supabase\/client["']/;
+const browserSupabaseFactoryImport =
+  /import\s+\{[^}]*\bcreateBrowserClient\b[^}]*\}\s+from\s+["']@supabase\/ssr["']/s;
 const genericApiClientImport = /from\s+["']@\/lib\/api\/client["']/;
 const mutationRouteExport = /export\s+async\s+function\s+(?:POST|PUT|PATCH|DELETE)\b/;
 const sameOriginMutationGuard = /\bisSameOriginMutation\s*\(/;
@@ -56,6 +50,15 @@ for (const filePath of listSourceFiles()) {
     !BROWSER_SUPABASE_ALLOWLIST.has(filePath)
   ) {
     failures.push(`${filePath}: new browser Supabase access is forbidden; use the BFF boundary`);
+  }
+
+  if (
+    browserSupabaseFactoryImport.test(source) &&
+    filePath !== "lib/supabase/client.ts"
+  ) {
+    failures.push(
+      `${filePath}: create the browser Supabase client only in lib/supabase/client.ts`,
+    );
   }
 
   if (
@@ -93,6 +96,6 @@ if (failures.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `Architecture boundary audit passed (${BROWSER_SUPABASE_ALLOWLIST.size} temporary browser Supabase exceptions).`,
+    `Architecture boundary audit passed (${BROWSER_SUPABASE_ALLOWLIST.size} centralized browser Supabase boundary).`,
   );
 }

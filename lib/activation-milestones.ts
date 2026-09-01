@@ -9,7 +9,7 @@ import {
   type ActivationMilestoneName,
   type ActivationSyncRequest,
 } from "@/lib/api/contracts/activation";
-import { readBrowserSessionUserId } from "@/lib/browser-auth-session";
+import { readBrowserSessionUserId } from "@/lib/auth/browser-client";
 
 export { MARKETING_CONSENT_VERSION } from "@/lib/api/contracts/activation";
 export type ActivationMilestone = ActivationMilestoneName;

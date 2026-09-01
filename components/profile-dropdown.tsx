@@ -5,8 +5,7 @@ import { Settings, LogOut } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { readBrowserSessionUser } from "@/lib/browser-auth-session";
+import { readBrowserSessionUser, signOut } from "@/lib/auth/browser-client";
 import { clearLocalAccountData } from "@/lib/local-account-storage";
 import { useUiLocale } from "@/components/ui-locale-provider";
 
@@ -87,9 +86,8 @@ export function ProfileDropdown({
   }, [t]);
 
   const handleLogout = async () => {
-    const supabase = createClient();
     clearLocalAccountData();
-    await supabase.auth.signOut();
+    await signOut();
     onNavigate?.();
     setIsOpen(false);
     setIsAuthenticated(false);

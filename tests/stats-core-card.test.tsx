@@ -7,13 +7,6 @@ import type { TrainingSessionEntry } from "@/lib/training-session-storage";
 
 const mockUseDashboardTrainingData = vi.fn();
 const mockReadWeakPositionQueue = vi.fn(() => []);
-const mockCreateClient = vi.fn(() => ({
-  from: () => ({
-    select: () => ({
-      in: async () => ({ data: [], error: null }),
-    }),
-  }),
-}));
 
 vi.mock("@/components/dashboard/training-data-provider", () => ({
   useDashboardTrainingData: () => mockUseDashboardTrainingData(),
@@ -21,10 +14,6 @@ vi.mock("@/components/dashboard/training-data-provider", () => ({
 
 vi.mock("@/lib/training-spaced-repetition", () => ({
   readWeakPositionQueue: () => mockReadWeakPositionQueue(),
-}));
-
-vi.mock("@/lib/supabase/client", () => ({
-  createClient: () => mockCreateClient(),
 }));
 
 function makeSession(id: string, createdAt: number): TrainingSessionEntry {
@@ -60,7 +49,6 @@ describe("stats core card", () => {
     mockUseDashboardTrainingData.mockReset();
     mockReadWeakPositionQueue.mockReset();
     mockReadWeakPositionQueue.mockReturnValue([]);
-    mockCreateClient.mockClear();
   });
 
   it("shows Review Lab primary workspace cards and pack actions", async () => {

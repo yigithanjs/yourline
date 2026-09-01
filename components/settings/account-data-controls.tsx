@@ -17,8 +17,10 @@ import {
   updateMarketingConsent,
 } from "@/lib/activation-milestones";
 import { clearLocalAccountData } from "@/lib/local-account-storage";
-import { readBrowserSessionUser } from "@/lib/browser-auth-session";
-import { createClient } from "@/lib/supabase/client";
+import {
+  readBrowserSessionUser,
+  signOutLocally,
+} from "@/lib/auth/browser-client";
 
 function downloadResponseBlob(response: Response, blob: Blob): void {
   const disposition = response.headers.get("content-disposition") ?? "";
@@ -113,8 +115,7 @@ export function AccountDataControls() {
 
       clearLocalAccountData();
       clearLocalActivationState();
-      const supabase = createClient();
-      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      await signOutLocally().catch(() => undefined);
       window.location.assign("/?account_deleted=1");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not delete the account.");

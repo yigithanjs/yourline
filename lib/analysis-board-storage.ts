@@ -1,4 +1,4 @@
-import { readBrowserSessionUserId } from "@/lib/browser-auth-session";
+import { readBrowserSessionUserId } from "@/lib/auth/browser-client";
 import { hasEnvVars } from "@/lib/utils";
 
 export type AnalysisMove = {
