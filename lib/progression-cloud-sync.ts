@@ -68,10 +68,7 @@ async function resolveCurrentUserId(): Promise<string | null> {
   return value;
 }
 
-async function mergeCloudIntoLocal(
-  userId: string,
-  now: number,
-): Promise<{
+async function mergeCloudIntoLocal(now: number): Promise<{
   merged: MergeOutcome;
   progressCounters: CloudProgressCounters;
   localApply: ApplyLocalOutcome;
@@ -98,7 +95,7 @@ async function mergeCloudIntoLocal(
     ),
   };
   const localSnapshot = buildLocalSnapshot(now);
-  const cloudPull = await fetchCloudSnapshot(userId, { sinceByDomain });
+  const cloudPull = await fetchCloudSnapshot({ sinceByDomain });
   const merged = mergeSnapshots(localSnapshot, cloudPull.snapshot);
   ensureTrainingSessionTotalAtLeast(merged.mergedProgress.totalSessions);
   const localApply = applyMergedStateToLocal(localSnapshot, merged);
@@ -122,7 +119,7 @@ async function runProgressionCloudSync(): Promise<void> {
   ensureLocalProgressionScope(userId);
   const metadataBeforeSync = readSyncMetadata();
 
-  const pullResult = await mergeCloudIntoLocal(userId, Date.now());
+  const pullResult = await mergeCloudIntoLocal(Date.now());
   const pullSyncedAt = Date.now();
   updateSyncMetadata((previous) => ({
     ...previous,
@@ -138,7 +135,6 @@ async function runProgressionCloudSync(): Promise<void> {
     syncVersion: previous.syncVersion + 1,
   }));
   const pushResult = await pushMergedSnapshotToCloud(
-    userId,
     pullResult.merged,
     {
       forceFull: pullResult.merged.diagnostics.conflictRows > 0,
@@ -219,7 +215,7 @@ export async function pullProgressionCloudToLocal(): Promise<ProgressionCloudPul
   ensureLocalProgressionScope(userId);
 
   const startedAt = Date.now();
-  const result = await mergeCloudIntoLocal(userId, startedAt);
+  const result = await mergeCloudIntoLocal(startedAt);
   const pulledAt = Date.now();
   updateSyncMetadata((previous) => ({
     ...previous,
