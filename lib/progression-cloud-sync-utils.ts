@@ -1,5 +1,3 @@
-"use client";
-
 import type { WeakPositionReview } from "@/lib/training-spaced-repetition";
 import type {
   CloudProgressCounters,

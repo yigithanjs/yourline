@@ -15,7 +15,6 @@ const BROWSER_SUPABASE_ALLOWLIST = new Set([
   "components/update-password-form.tsx",
   "lib/activation-milestones.ts",
   "lib/browser-auth-session.ts",
-  "lib/progression-cloud-sync-transport.ts",
   "lib/rating-sparring-cloud-progress.ts",
   "lib/variants/variant-rating-sparring-cloud-progress.ts",
 ]);

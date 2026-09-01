@@ -1,5 +1,3 @@
-"use client";
-
 import type { DailyQuestHistory } from "@/lib/daily-quest-history-storage";
 import type { TrainingSessionEntry } from "@/lib/training-session-storage";
 import type {
