@@ -11,6 +11,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { deleteCloudAccount, downloadCloudData } from "@/lib/api/account-client";
+import { readMarketingPreference } from "@/lib/api/activation-client";
 import {
   clearLocalActivationState,
   updateMarketingConsent,
@@ -59,17 +60,10 @@ export function AccountDataControls() {
       setHasAccount(true);
       setEmail(user.email ?? "");
 
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("user_activation")
-        .select("marketing_consent_at, marketing_consent_withdrawn_at")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const preference = await readMarketingPreference().catch(() => null);
       if (cancelled) return;
-      if (!error) {
-        setMarketingEnabled(
-          Boolean(data?.marketing_consent_at) && !data?.marketing_consent_withdrawn_at,
-        );
+      if (preference) {
+        setMarketingEnabled(preference.marketingEnabled);
       }
       setPreferenceLoading(false);
     }

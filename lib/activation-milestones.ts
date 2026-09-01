@@ -1,43 +1,26 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import {
+  saveMarketingPreference,
+  syncActivationState as syncActivationStateWithApi,
+} from "@/lib/api/activation-client";
+import {
+  MARKETING_CONSENT_VERSION,
+  type ActivationMilestoneName,
+  type ActivationSyncRequest,
+} from "@/lib/api/contracts/activation";
+import { readBrowserSessionUserId } from "@/lib/browser-auth-session";
 
-export const MARKETING_CONSENT_VERSION = "2026-07-16";
+export { MARKETING_CONSENT_VERSION } from "@/lib/api/contracts/activation";
+export type ActivationMilestone = ActivationMilestoneName;
 
 const ACTIVATION_STORAGE_KEY = "yourline.activation.v1";
-const DAY_MS = 24 * 60 * 60 * 1_000;
 
-export type ActivationMilestone =
-  | "try_started"
-  | "position_completed"
-  | "signup_started";
+type LocalMarketingConsent = NonNullable<ActivationSyncRequest["marketingConsent"]>;
 
-type LocalMarketingConsent = {
-  capturedAt: number;
-  consented: boolean;
-  source: string;
-  version: string;
-};
-
-type LocalActivationState = {
-  marketingConsent: LocalMarketingConsent | null;
-  milestones: Partial<Record<ActivationMilestone, number>>;
+type LocalActivationState = ActivationSyncRequest & {
   syncedUserId: string | null;
   version: 1;
-};
-
-type ActivationRow = {
-  account_created_at: string;
-  first_authenticated_at: string | null;
-  marketing_consent_at: string | null;
-  marketing_consent_source: string | null;
-  marketing_consent_version: string | null;
-  marketing_consent_withdrawn_at: string | null;
-  position_completed_at: string | null;
-  returned_day_1_at: string | null;
-  signup_started_at: string | null;
-  try_started_at: string | null;
-  user_id: string;
 };
 
 function createEmptyState(): LocalActivationState {
@@ -63,19 +46,17 @@ function parseState(value: unknown): LocalActivationState {
   if (!isRecord(value) || value.version !== 1) return createEmptyState();
 
   const milestones: LocalActivationState["milestones"] = {};
-  if (isRecord(value.milestones)) {
-    for (const milestone of ["try_started", "position_completed", "signup_started"] as const) {
-      const timestamp = readTimestamp(value.milestones[milestone]);
-      if (timestamp) milestones[milestone] = timestamp;
-    }
+  for (const milestone of ["try_started", "position_completed", "signup_started"] as const) {
+    const timestamp = isRecord(value.milestones)
+      ? readTimestamp(value.milestones[milestone])
+      : null;
+    if (timestamp) milestones[milestone] = timestamp;
   }
 
   let marketingConsent: LocalMarketingConsent | null = null;
   if (isRecord(value.marketingConsent)) {
     const capturedAt = readTimestamp(value.marketingConsent.capturedAt);
-    const consented = value.marketingConsent.consented;
-    const source = value.marketingConsent.source;
-    const version = value.marketingConsent.version;
+    const { consented, source, version } = value.marketingConsent;
     if (
       capturedAt &&
       typeof consented === "boolean" &&
@@ -115,20 +96,11 @@ function writeLocalActivationState(state: LocalActivationState): void {
   }
 }
 
-function toIso(timestamp: number | undefined): string | null {
-  return timestamp ? new Date(timestamp).toISOString() : null;
-}
-
-function earliestIso(current: string | null | undefined, candidate: string | null): string | null {
-  if (!current) return candidate;
-  if (!candidate) return current;
-  return Date.parse(candidate) < Date.parse(current) ? candidate : current;
-}
-
-function activationRowsMatch(left: ActivationRow, right: ActivationRow): boolean {
-  return (Object.keys(right) as Array<keyof ActivationRow>).every(
-    (key) => left[key] === right[key],
-  );
+function toSyncRequest(state: LocalActivationState): ActivationSyncRequest {
+  return {
+    marketingConsent: state.marketingConsent,
+    milestones: state.milestones,
+  };
 }
 
 export function recordActivationMilestone(
@@ -168,98 +140,30 @@ export function clearLocalActivationState(): void {
 
 export async function syncActivationMilestones(): Promise<void> {
   if (typeof window === "undefined") return;
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
+  const userId = await readBrowserSessionUserId();
+  if (!userId) return;
 
   let localState = readLocalActivationState();
-  if (localState.syncedUserId && localState.syncedUserId !== user.id) {
+  if (localState.syncedUserId && localState.syncedUserId !== userId) {
     localState = createEmptyState();
   }
-
-  const { data, error: readError } = await supabase
-    .from("user_activation")
-    .select(
-      "user_id, account_created_at, try_started_at, position_completed_at, signup_started_at, first_authenticated_at, returned_day_1_at, marketing_consent_at, marketing_consent_version, marketing_consent_source, marketing_consent_withdrawn_at",
-    )
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (readError) throw readError;
-
-  const existing = (data as ActivationRow | null) ?? null;
-  const now = Date.now();
-  const accountCreatedAt = existing?.account_created_at ?? user.created_at ?? new Date(now).toISOString();
-  const accountCreatedMs = Date.parse(accountCreatedAt);
-  const consent = localState.marketingConsent;
-  const consentAt = consent?.consented ? new Date(consent.capturedAt).toISOString() : null;
-
-  const nextRow: ActivationRow = {
-    user_id: user.id,
-    account_created_at: accountCreatedAt,
-    try_started_at: earliestIso(existing?.try_started_at, toIso(localState.milestones.try_started)),
-    position_completed_at: earliestIso(
-      existing?.position_completed_at,
-      toIso(localState.milestones.position_completed),
-    ),
-    signup_started_at: earliestIso(
-      existing?.signup_started_at,
-      toIso(localState.milestones.signup_started),
-    ),
-    first_authenticated_at: existing?.first_authenticated_at ?? new Date(now).toISOString(),
-    returned_day_1_at:
-      existing?.returned_day_1_at ??
-      (Number.isFinite(accountCreatedMs) && now - accountCreatedMs >= DAY_MS
-        ? new Date(now).toISOString()
-        : null),
-    marketing_consent_at: earliestIso(existing?.marketing_consent_at, consentAt),
-    marketing_consent_version:
-      existing?.marketing_consent_version ?? (consent?.consented ? consent.version : null),
-    marketing_consent_source:
-      existing?.marketing_consent_source ?? (consent?.consented ? consent.source : null),
-    marketing_consent_withdrawn_at: existing?.marketing_consent_withdrawn_at ?? null,
-  };
-
-  localState.syncedUserId = user.id;
-  if (existing && activationRowsMatch(existing, nextRow)) {
-    writeLocalActivationState(localState);
-    return;
-  }
-
-  const { error: writeError } = await supabase
-    .from("user_activation")
-    .upsert(nextRow, { onConflict: "user_id" });
-  if (writeError) throw writeError;
-
+  await syncActivationStateWithApi(toSyncRequest(localState));
+  localState.syncedUserId = userId;
   writeLocalActivationState(localState);
 }
 
 export async function updateMarketingConsent(consented: boolean): Promise<void> {
   recordLocalMarketingConsent(consented, "settings");
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Sign in to change email preferences.");
+  const userId = await readBrowserSessionUserId();
+  if (!userId) throw new Error("Sign in to change email preferences.");
 
-  await syncActivationMilestones();
-  const timestamp = new Date().toISOString();
-  const { error } = await supabase
-    .from("user_activation")
-    .update(
-      consented
-        ? {
-            marketing_consent_at: timestamp,
-            marketing_consent_source: "settings",
-            marketing_consent_version: MARKETING_CONSENT_VERSION,
-            marketing_consent_withdrawn_at: null,
-          }
-        : { marketing_consent_withdrawn_at: timestamp },
-    )
-    .eq("user_id", user.id);
-  if (error) throw error;
+  let localState = readLocalActivationState();
+  if (localState.syncedUserId && localState.syncedUserId !== userId) {
+    localState = createEmptyState();
+  }
+  await saveMarketingPreference({ ...toSyncRequest(localState), consented });
+  localState.syncedUserId = userId;
+  writeLocalActivationState(localState);
 }
 
 export const __testing__ = {

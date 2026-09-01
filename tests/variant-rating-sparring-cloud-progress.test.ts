@@ -3,14 +3,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cloudState = vi.hoisted(() => ({
-  rpcError: false,
+  incrementError: false,
   rows: [] as Array<{
     attempts: number;
     bucket: number;
     outplayed: number;
-    updated_at: string;
-    user_id: string;
-    variant: string;
+    updatedAt: number;
+    variant: "atomic" | "crazyhouse";
   }>,
   userId: null as string | null,
 }));
@@ -19,73 +18,62 @@ vi.mock("@/lib/utils", () => ({ hasEnvVars: true }));
 vi.mock("@/lib/browser-auth-session", () => ({
   readBrowserSessionUserId: vi.fn(async () => cloudState.userId),
 }));
-vi.mock("@/lib/supabase/client", () => ({
-  createClient: () => ({
-    from: () => ({
-      select: () => {
-        const filters: Record<string, unknown> = {};
-        const query = {
-          eq(key: string, value: unknown) {
-            filters[key] = value;
-            return query;
-          },
-          then(resolve: (value: unknown) => void) {
-            resolve({
-              data: cloudState.rows.filter((row) =>
-                Object.entries(filters).every(([key, value]) => row[key as keyof typeof row] === value),
-              ),
-              error: null,
-            });
-          },
-        };
-        return query;
-      },
-      upsert: async (
-        rows: typeof cloudState.rows,
-      ) => {
-        for (const row of rows) {
-          const index = cloudState.rows.findIndex(
-            (current) =>
-              current.user_id === row.user_id &&
-              current.variant === row.variant &&
-              current.bucket === row.bucket,
-          );
-          const next = { ...row, updated_at: new Date().toISOString() };
-          if (index >= 0) cloudState.rows[index] = next;
-          else cloudState.rows.push(next);
-        }
-        return { error: null };
-      },
-    }),
-    rpc: async (
-      _name: string,
-      params: {
-        p_attempt_delta: number;
-        p_bucket: number;
-        p_outplayed_delta: number;
-        p_variant: string;
-      },
-    ) => {
-      if (cloudState.rpcError) return { data: null, error: new Error("rpc failed") };
+vi.mock("@/lib/api/rating-progress-client", () => ({
+  fetchRatingProgress: vi.fn(async (scope: "atomic" | "crazyhouse") =>
+    cloudState.rows
+      .filter((row) => row.variant === scope)
+      .map((row) => ({
+        attempts: row.attempts,
+        bucket: row.bucket,
+        outplayed: row.outplayed,
+        updatedAt: row.updatedAt,
+      })),
+  ),
+  pushRatingProgress: vi.fn(async (
+    scope: "atomic" | "crazyhouse",
+    entries: Array<{ attempts: number; bucket: number; outplayed: number; updatedAt: number }>,
+  ) => {
+    for (const entry of entries) {
       const index = cloudState.rows.findIndex(
-        (row) =>
-          row.user_id === cloudState.userId &&
-          row.variant === params.p_variant &&
-          row.bucket === params.p_bucket,
+        (row) => row.variant === scope && row.bucket === entry.bucket,
       );
-      const current = index >= 0 ? cloudState.rows[index] : null;
-      const next = {
-        attempts: (current?.attempts ?? 0) + params.p_attempt_delta,
-        bucket: params.p_bucket,
-        outplayed: (current?.outplayed ?? 0) + params.p_outplayed_delta,
-        updated_at: new Date().toISOString(),
-        user_id: cloudState.userId ?? "",
-        variant: params.p_variant,
-      };
+      const next = { ...entry, updatedAt: Date.now(), variant: scope };
       if (index >= 0) cloudState.rows[index] = next;
       else cloudState.rows.push(next);
-      return { data: [next], error: null };
-    },
+    }
+    return cloudState.rows
+      .filter((row) => row.variant === scope)
+      .map((row) => ({
+        attempts: row.attempts,
+        bucket: row.bucket,
+        outplayed: row.outplayed,
+        updatedAt: row.updatedAt,
+      }));
+  }),
+  incrementRatingProgress: vi.fn(async (
+    scope: "atomic" | "crazyhouse",
+    input: { attemptsDelta: number; bucket: number; outplayedDelta: number },
+  ) => {
+    if (cloudState.incrementError) throw new Error("increment failed");
+    const index = cloudState.rows.findIndex(
+      (row) => row.variant === scope && row.bucket === input.bucket,
+    );
+    const current = index >= 0 ? cloudState.rows[index] : null;
+    const next = {
+      attempts: (current?.attempts ?? 0) + input.attemptsDelta,
+      bucket: input.bucket,
+      outplayed: (current?.outplayed ?? 0) + input.outplayedDelta,
+      updatedAt: Date.now(),
+      variant: scope,
+    };
+    if (index >= 0) cloudState.rows[index] = next;
+    else cloudState.rows.push(next);
+    return {
+      attempts: next.attempts,
+      bucket: next.bucket,
+      outplayed: next.outplayed,
+      updatedAt: next.updatedAt,
+    };
   }),
 }));
 
@@ -102,7 +90,7 @@ describe("generic variant Rating Sparring cloud progress", () => {
   beforeEach(() => {
     window.localStorage.clear();
     cloudState.rows = [];
-    cloudState.rpcError = false;
+    cloudState.incrementError = false;
     cloudState.userId = null;
   });
 
@@ -127,8 +115,7 @@ describe("generic variant Rating Sparring cloud progress", () => {
       attempts: 8,
       bucket: 1500,
       outplayed: 2,
-      updated_at: new Date().toISOString(),
-      user_id: "user-1",
+      updatedAt: Date.now(),
       variant: "atomic",
     });
     recordVariantRatingSparringProgress({
@@ -160,9 +147,9 @@ describe("generic variant Rating Sparring cloud progress", () => {
     });
   });
 
-  it("falls back to owner-only upsert when the increment RPC fails", async () => {
+  it("falls back to owner-only snapshot save when increment fails", async () => {
     cloudState.userId = "user-1";
-    cloudState.rpcError = true;
+    cloudState.incrementError = true;
     recordVariantRatingSparringProgress({
       attemptsDelta: 4,
       bucket: 1500,
