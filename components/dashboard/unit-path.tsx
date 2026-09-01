@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Check, ChevronDown, Lock, LockOpen, Star, Trophy } from "lucide-react";
 import {
   TRAINING_PATH_LAUNCH_UNITS,
   type TrainingPathLesson,
@@ -26,6 +25,8 @@ import { DASHBOARD_TRAINING_DATA_REFRESH_EVENT } from "@/lib/dashboard-data-even
 import { emitNavigationLoadingStart } from "@/lib/navigation-loading-event";
 import { useDashboardTrainingData } from "@/components/dashboard/training-data-provider";
 import { useUiLocale } from "@/components/ui-locale-provider";
+import { LessonNode } from "@/components/dashboard/lesson-node";
+import { UnitCard } from "@/components/dashboard/unit-card";
 import type { UiLocale } from "@/lib/ui-locale";
 
 type ResolvedLesson = TrainingPathLesson & {
@@ -537,253 +538,6 @@ function setElementScrollTopInstant(element: HTMLElement, top: number): void {
   element.scrollTop = Math.max(0, Math.round(top));
 }
 
-function UnitDetailsRows({
-  unit,
-  copy,
-  locale,
-}: {
-  unit: TrainingPathUnit | ResolvedUnit;
-  copy: UnitPathCopy;
-  locale: UiLocale;
-}) {
-  const details = unit.details;
-  const starRule = details?.starRule;
-  const storyRows = resolveLocalizedUnitStory(unit, locale);
-  if (storyRows.length === 0 && !starRule) return null;
-
-  return (
-    <div className="mt-4 rounded-xl border border-white/15 bg-black/15 p-4 space-y-4">
-      {storyRows.map((para, i) => (
-        <p key={i} className="text-white/90 text-sm leading-relaxed">
-          {para}
-        </p>
-      ))}
-      {starRule && (
-        <div className="pt-3 mt-4 border-t border-white/10">
-          <p className="text-white/50 text-xs font-semibold uppercase tracking-wider mb-1">
-            {copy.passRequirements}
-          </p>
-          <p className="text-white/80 text-sm">{starRule}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function UnitCard({
-  unit,
-  expanded,
-  onToggle,
-  statusLabel,
-  progressLabel,
-  locked,
-  comingSoon,
-  copy,
-  locale,
-}: {
-  unit: TrainingPathUnit | ResolvedUnit;
-  expanded: boolean;
-  onToggle: () => void;
-  statusLabel: string;
-  progressLabel?: string;
-  locked?: boolean;
-  comingSoon?: boolean;
-  copy: UnitPathCopy;
-  locale: UiLocale;
-}) {
-  const icon = unit.iconEmoji || "\u265F\uFE0F";
-  const showLockIcon = Boolean(locked || comingSoon);
-  const cardStyle = comingSoon
-    ? {
-        background:
-          "linear-gradient(145deg, rgba(42,45,50,0.94), rgba(18,20,24,0.98))",
-      }
-    : {
-        background: `linear-gradient(145deg, ${unit.color}, rgba(9,14,18,0.98))`,
-        boxShadow: "0 18px 55px rgba(0, 0, 0, 0.24)",
-      };
-
-  return (
-    <div
-      className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-[32px] border p-6 transition-opacity ${
-        comingSoon
-          ? "opacity-80 border-white/9"
-          : locked
-            ? "opacity-65 border-white/9"
-            : "opacity-95 border-white/10"
-      }`}
-      style={cardStyle}
-    >
-      <div className="pointer-events-none absolute inset-x-6 top-0 h-24 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.12),transparent_74%)]" />
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
-          <span className="text-white/62 text-[11px] font-bold uppercase tracking-[0.16em]">
-            {resolveLocalizedUnitSubtitle(unit.subtitle, locale)}
-          </span>
-          <h4 className="text-white text-2xl font-bold mt-2 leading-tight">
-            {resolveLocalizedUnitTitle(unit, locale)}
-          </h4>
-          <p className={`text-white/78 text-sm mt-3 leading-6 ${expanded ? "" : "line-clamp-2"}`}>
-            {resolveLocalizedUnitDescription(unit, locale)}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px] uppercase tracking-[0.12em]">
-            <span className="rounded-full border border-white/14 bg-black/20 px-3 py-1 text-white/86">
-              {statusLabel}
-            </span>
-            {progressLabel ? (
-              <span className="rounded-full border border-white/14 bg-white/[0.08] px-3 py-1 text-white/72">
-                {progressLabel}
-              </span>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="flex flex-col items-center gap-2 flex-shrink-0">
-          <div
-            className={`h-20 w-20 rounded-[28px] flex items-center justify-center ${
-              comingSoon ? "border border-white/8 bg-black/26" : "border border-white/10 bg-white/12"
-            }`}
-          >
-            {showLockIcon ? (
-              <Lock size={30} className="text-white/70" />
-            ) : (
-              <span className="text-white text-3xl">{icon}</span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onToggle}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/24 bg-black/18 text-white/90 hover:bg-black/28"
-            aria-label={expanded ? copy.collapseUnitDetails : copy.expandUnitDetails}
-            aria-expanded={expanded}
-          >
-            <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? "rotate-180" : ""}`} />
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={`grid transition-[grid-template-rows,opacity,margin-top] duration-300 ease-out ${
-          expanded ? "mt-3 opacity-100" : "mt-0 opacity-0"
-        }`}
-        style={{ gridTemplateRows: expanded ? "1fr" : "0fr" }}
-        aria-hidden={!expanded}
-      >
-        <div className="overflow-hidden">
-          <UnitDetailsRows unit={unit} copy={copy} locale={locale} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function LessonNode({
-  lesson,
-  unitColor,
-  isCurrent,
-  isConnectorUnlocking,
-  isNodeUnlocking,
-  isNodeJustUnlocked,
-  onSelect,
-}: {
-  lesson: ResolvedLesson;
-  unitColor: string;
-  isCurrent: boolean;
-  isConnectorUnlocking: boolean;
-  isNodeUnlocking: boolean;
-  isNodeJustUnlocked: boolean;
-  onSelect: (lesson: ResolvedLesson) => void;
-}) {
-  const isUnlocking = isConnectorUnlocking || isNodeUnlocking || isNodeJustUnlocked;
-  const isLocked = lesson.status === "locked" || isUnlocking;
-  const isCompleted = lesson.status === "completed";
-  const isDisplayedCurrent = isCurrent && !isUnlocking;
-  const size = lesson.type === "boss" ? 88 : 72;
-  const Icon = lesson.type === "story" ? BookOpen : lesson.type === "boss" ? Trophy : Check;
-  let unlockState = "available";
-  if (lesson.status === "locked") unlockState = "locked";
-  if (isConnectorUnlocking) unlockState = "connector_unlocking";
-  if (isNodeUnlocking) unlockState = "node_unlocking";
-  if (isNodeJustUnlocked) unlockState = "node_just_unlocked";
-  if (isCompleted) unlockState = "completed";
-
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        if (!isLocked) onSelect(lesson);
-      }}
-      data-path-lesson-node="true"
-      data-lesson-id={lesson.id}
-      data-unlock-state={unlockState}
-      data-current-lesson={isDisplayedCurrent ? "true" : "false"}
-      className={`relative flex items-center justify-center z-10 transition-transform duration-200 ${
-        isLocked ? "cursor-not-allowed" : "cursor-pointer hover:scale-110"
-      }`}
-      style={{ width: size, height: size }}
-      disabled={isLocked}
-      title={lesson.title}
-    >
-      {isDisplayedCurrent && (
-        <div className="absolute inset-0 rounded-full animate-ping border border-white/45 bg-white/20" />
-      )}
-
-      <div
-        className={`w-full h-full rounded-full flex items-center justify-center border-4 transition-all ${
-          isNodeUnlocking ? "path-node-lock-shake" : ""
-        } ${
-          isNodeJustUnlocked ? "path-node-unlock-flash" : ""
-        }`}
-        style={{
-          backgroundColor: isCompleted ? unitColor : isDisplayedCurrent ? unitColor : "#374151",
-          borderColor:
-            isCompleted || isDisplayedCurrent || isNodeUnlocking || isNodeJustUnlocked
-              ? "#ffffff"
-              : "#4b5563",
-          boxShadow: isDisplayedCurrent ? `0 0 28px ${withHexAlpha(unitColor, "90")}` : "none",
-        }}
-      >
-        {isCompleted ? (
-          <Check size={36} className="text-white" strokeWidth={4} />
-        ) : isNodeUnlocking ? (
-          <span className="relative inline-flex items-center justify-center">
-            <Lock size={26} className="text-white/90" />
-            <span className="absolute -right-4 -top-3 text-lg path-node-key-pop" aria-hidden>
-              ??
-            </span>
-          </span>
-        ) : isNodeJustUnlocked ? (
-          <LockOpen size={28} className="text-white" />
-        ) : isLocked ? (
-          <Lock size={28} className="text-gray-500" />
-        ) : (
-          <Icon size={32} className="text-white" />
-        )}
-      </div>
-
-      {isCompleted && lesson.stars > 0 && (
-        <div className="absolute -bottom-6 flex gap-1">
-          {[1, 2, 3].map((star) => (
-            <Star
-              key={`lesson-star-${lesson.id}-${star}`}
-              size={16}
-              className={star <= lesson.stars ? "text-yellow-400 fill-yellow-400" : "text-gray-600"}
-            />
-          ))}
-        </div>
-      )}
-
-      {isDisplayedCurrent && (
-        <div className="absolute -top-20 animate-bounce" data-current-pawn="true">
-          <div className="w-16 h-16 rounded-full border border-white/70 bg-white/90 shadow-lg flex items-center justify-center text-3xl text-slate-900">
-            {"\u265F\uFE0F"}
-          </div>
-        </div>
-      )}
-    </button>
-  );
-}
-
 function UnitPath({
   unit,
   expandedLessonId,
@@ -920,13 +674,17 @@ function UnitPath({
                 }}
               >
                 <LessonNode
-                  lesson={lesson}
+                  id={lesson.id}
                   unitColor={unit.color}
                   isCurrent={index === currentIndex}
                   isConnectorUnlocking={isConnectorUnlocking}
                   isNodeUnlocking={isNodeUnlocking}
                   isNodeJustUnlocked={isNodeJustUnlocked}
-                  onSelect={onSelectLesson}
+                  onSelect={() => onSelectLesson(lesson)}
+                  stars={lesson.stars}
+                  status={lesson.status}
+                  title={lesson.title}
+                  type={lesson.type}
                 />
               </div>
             );
@@ -2064,16 +1822,23 @@ export function UnitPathContainer() {
               data-unit-section={unit.id}
             >
               <UnitCard
-                unit={unit}
+                accentColor={unit.color}
+                collapseLabel={copy.collapseUnitDetails}
+                description={resolveLocalizedUnitDescription(unit, locale)}
                 expanded={expandedUnitId === unit.id}
+                expandLabel={copy.expandUnitDetails}
+                iconEmoji={unit.iconEmoji}
                 onToggle={() => {
                   setExpandedUnitId((previous) => (previous === unit.id ? null : unit.id));
                 }}
+                passRequirementsLabel={copy.passRequirements}
                 statusLabel={getResolvedUnitLabel(unit, copy)}
                 progressLabel={`${unit.completedCount}/${unit.lessons.length} ${copy.lessonsLabel}`}
+                starRule={unit.details?.starRule}
+                storyRows={resolveLocalizedUnitStory(unit, locale)}
+                subtitle={resolveLocalizedUnitSubtitle(unit.subtitle, locale)}
+                title={resolveLocalizedUnitTitle(unit, locale)}
                 locked={!unit.unlocked}
-                copy={copy}
-                locale={locale}
               />
 
               <div className="mt-6">
