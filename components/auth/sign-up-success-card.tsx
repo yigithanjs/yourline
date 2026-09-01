@@ -15,7 +15,7 @@ import {
   getRemainingResendCooldownSeconds,
   SIGNUP_RESEND_COOLDOWN_MS,
 } from "@/lib/auth-resend-cooldown";
-import { createClient } from "@/lib/supabase/client";
+import { resendAuthMessage } from "@/lib/auth/browser-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -103,8 +103,7 @@ export function SignUpSuccessCard() {
     setStatus(null);
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.resend({
+      const { error } = await resendAuthMessage({
         type: "signup",
         email: normalizedEmail,
         options: {

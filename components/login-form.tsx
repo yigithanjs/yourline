@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { signInWithOAuth, signInWithPassword } from "@/lib/auth/browser-client";
 import { sanitizeNextPath } from "@/lib/auth-next-path";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,12 +30,11 @@ export function LoginForm({
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error } = await signInWithPassword({
         email,
         password,
       });
@@ -49,11 +48,10 @@ export function LoginForm({
   };
 
   const handleGoogleSignIn = async () => {
-    const supabase = createClient();
     setIsLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,

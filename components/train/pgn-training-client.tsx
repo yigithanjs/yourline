@@ -42,7 +42,7 @@ import {
   TraditionalGtmSession,
   type GuessTheMoveMode,
 } from "@/components/train/traditional-gtm-client";
-import { readBrowserSessionUser } from "@/lib/browser-auth-session";
+import { readBrowserSessionUser } from "@/lib/auth/browser-client";
 import {
   loadLinkedLichessAccount as requestLinkedLichessAccount,
   loadRecentLichessGames,

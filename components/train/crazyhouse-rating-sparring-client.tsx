@@ -7,7 +7,7 @@ import { CrazyhouseRatingSparringSession } from "@/components/train/crazyhouse-r
 import { RatingSparringSetupView } from "@/components/train/rating-sparring-setup-view";
 import type { CrazyhouseRatingSparringGameMetadata } from "@/lib/crazyhouse-rating-sparring";
 import { requestCrazyhouseRatingSparring } from "@/lib/api/lichess-client";
-import { readBrowserSessionUser } from "@/lib/browser-auth-session";
+import { readBrowserSessionUser } from "@/lib/auth/browser-client";
 import {
   RATING_SPARRING_BUCKETS,
   resolveRatingSparringGoal,

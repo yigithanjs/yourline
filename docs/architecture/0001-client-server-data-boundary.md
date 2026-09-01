@@ -52,9 +52,11 @@ Client component
 fetches, generic transport imports from components, feature clients without a
 `client-only` marker, and new browser Supabase imports.
 
-Fourteen existing browser Supabase consumers are temporarily allowlisted. The
-allowlist is a ratchet: later BFF migrations remove entries, and the audit fails
-if a resolved entry is left behind or a new consumer appears.
+At the time of this decision, fourteen browser Supabase consumers were
+temporarily allowlisted. The allowlist is a ratchet: later BFF migrations remove
+entries, and the audit fails if a resolved entry is left behind or a new
+consumer appears. ADR 0005 records their later consolidation behind one browser
+authentication facade.
 
 ## Authentication
 

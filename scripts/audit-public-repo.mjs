@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const repositoryRoot = process.cwd();
@@ -86,7 +86,9 @@ for (const required of [
 for (const filePath of tracked) {
   if (isForbidden(filePath)) failures.push(`forbidden tracked path: ${filePath}`);
 
-  const size = statSync(path.join(repositoryRoot, ...filePath.split("/"))).size;
+  const absolutePath = path.join(repositoryRoot, ...filePath.split("/"));
+  if (!existsSync(absolutePath)) continue;
+  const size = statSync(absolutePath).size;
   if (size >= 100 * 1024 * 1024) {
     failures.push(`tracked file reaches GitHub's 100 MiB hard limit: ${filePath} (${size} bytes)`);
   }

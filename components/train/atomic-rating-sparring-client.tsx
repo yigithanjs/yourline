@@ -7,7 +7,7 @@ import { AtomicRatingSparringSession } from "@/components/train/atomic-rating-sp
 import { RatingSparringSetupView } from "@/components/train/rating-sparring-setup-view";
 import type { AtomicRatingSparringGameMetadata } from "@/lib/atomic-rating-sparring";
 import { requestAtomicRatingSparring } from "@/lib/api/lichess-client";
-import { readBrowserSessionUser } from "@/lib/browser-auth-session";
+import { readBrowserSessionUser } from "@/lib/auth/browser-client";
 import {
   RATING_SPARRING_BUCKETS,
   resolveRatingSparringGoal,

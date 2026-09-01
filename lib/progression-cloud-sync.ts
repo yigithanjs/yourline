@@ -1,6 +1,6 @@
 "use client";
 
-import { readBrowserSessionUserId } from "@/lib/browser-auth-session";
+import { readBrowserSessionUserId } from "@/lib/auth/browser-client";
 import {
   applyMergedStateToLocal,
   buildLocalSnapshot,

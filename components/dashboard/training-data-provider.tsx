@@ -16,8 +16,10 @@ import {
   requestProgressionCloudSync,
   type CloudProgressCounters,
 } from "@/lib/progression-cloud-sync";
-import { createClient } from "@/lib/supabase/client";
-import { readBrowserSessionUser } from "@/lib/browser-auth-session";
+import {
+  readBrowserSessionUser,
+  subscribeToAuthState,
+} from "@/lib/auth/browser-client";
 import { readTrainingFocus } from "@/lib/training-focus-storage";
 import {
   getActiveDueWeakPositionsCount,
@@ -177,7 +179,6 @@ export function TrainingDataProvider({ children }: { children: ReactNode }) {
   }, [authResolved, isAuthenticated]);
 
   useEffect(() => {
-    const supabase = createClient();
     let mounted = true;
 
     const readAuthState = async () => {
@@ -189,9 +190,7 @@ export function TrainingDataProvider({ children }: { children: ReactNode }) {
 
     void readAuthState();
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    const subscription = subscribeToAuthState((_event, session) => {
       setIsAuthenticated(Boolean(session?.user));
       setAuthResolved(true);
     });

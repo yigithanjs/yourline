@@ -11,12 +11,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/lib/supabase/client", () => ({
-  createClient: () => ({
-    auth: {
-      resend: authMocks.resend,
-    },
-  }),
+vi.mock("@/lib/auth/browser-client", () => ({
+  resendAuthMessage: authMocks.resend,
 }));
 
 describe("SignUpSuccessCard", () => {

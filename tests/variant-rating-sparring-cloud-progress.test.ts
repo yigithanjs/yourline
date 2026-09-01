@@ -15,7 +15,7 @@ const cloudState = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/utils", () => ({ hasEnvVars: true }));
-vi.mock("@/lib/browser-auth-session", () => ({
+vi.mock("@/lib/auth/browser-client", () => ({
   readBrowserSessionUserId: vi.fn(async () => cloudState.userId),
 }));
 vi.mock("@/lib/api/rating-progress-client", () => ({
