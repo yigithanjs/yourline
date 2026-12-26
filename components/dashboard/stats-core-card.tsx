@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Crown, Flame, Repeat2, Swords, Wrench } from "lucide-react";
+import { BookOpen, ChevronDown, Crown, Flame, Repeat2, Swords, Wrench } from "lucide-react";
 import { useDashboardTrainingData } from "@/components/dashboard/training-data-provider";
 import { getStatsSummary } from "@/lib/stats-summary";
 
@@ -99,13 +99,16 @@ export function StatsCoreCard() {
         <div className="space-y-4">
           <article className="relative overflow-hidden rounded-2xl border border-white/15 bg-[linear-gradient(145deg,rgba(19,26,38,0.96),rgba(27,41,66,0.92)_55%,rgba(17,69,64,0.88)_100%)] p-5 sm:p-6 shadow-[0_20px_36px_rgba(0,0,0,0.28)]">
             <BookOpen className="pointer-events-none absolute right-3 top-2 h-16 w-16 text-white/15" />
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Train Review Packs</h2>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Choose your session</h2>
             <p className="mt-2 text-base sm:text-lg font-semibold text-white/80">{srsCounts.activeDue
-              ? "Start with a short pack. Practice only what’s due now."
+              ? "Try one position or choose a longer session."
               : "You’re caught up on active reviews."}</p>
 
             {srsCounts.activeDue > 0 && <div className="mt-8">
-              <p className="text-sm sm:text-base font-black uppercase tracking-[0.09em] text-emerald-100/90">Active repair</p>
+              <Link href="/train/review-due?mode=active&limit=1&source=review_lab"
+                className="inline-flex rounded-xl bg-emerald-300 px-5 py-3 font-bold text-emerald-950 transition hover:bg-emerald-200 focus-visible:outline-2">
+                Review one position
+              </Link>
               <div className="mt-8 grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-3">
                 <PackButton
                   href="/train/review-due?mode=active&limit=3&source=review_lab"
@@ -125,8 +128,12 @@ export function StatsCoreCard() {
               </div>
             </div>}
           </article>
-          <details className="rounded-xl border border-white/15 p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-white/80">Review history and queue totals</summary>
+          <details className="group rounded-2xl border border-white/10 bg-white/[0.035] px-5 open:pb-5">
+            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg py-4 text-sm font-semibold text-white/90 focus-visible:outline-2 focus-visible:outline-emerald-300 [&::-webkit-details-marker]:hidden">
+              <Repeat2 size={18} className="text-emerald-300" aria-hidden />
+              Review history and queue totals
+              <ChevronDown size={18} className="ml-auto text-white/60 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
           <div className="mt-3 grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
             <article className="relative overflow-hidden rounded-2xl border border-emerald-200/35 bg-[linear-gradient(140deg,rgba(16,185,129,0.26),rgba(5,46,22,0.9)_70%)] p-4 sm:p-5 shadow-[0_14px_32px_rgba(16,185,129,0.2)]">
               <Swords className="pointer-events-none absolute right-2 top-1 h-16 w-16 text-emerald-100/20" />

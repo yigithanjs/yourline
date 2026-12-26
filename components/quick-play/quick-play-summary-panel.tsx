@@ -21,12 +21,12 @@ type QuickPlaySummaryPanelProps = {
   comparisonDetail: string;
   masterReferenceStatusClass: string;
   masterReferenceStatusLine: string;
-  showSummaryScoreGuide: boolean;
-  onToggleSummaryScoreGuide: () => void;
-  summaryScoreGuideToggle: string;
-  summaryScoreGuideTitle: string;
-  summaryUserScoreGuide: string;
-  summaryMasterScoreGuide: string;
+  showSummaryScoreGuide?: boolean;
+  onToggleSummaryScoreGuide?: () => void;
+  summaryScoreGuideToggle?: string;
+  summaryScoreGuideTitle?: string;
+  summaryUserScoreGuide?: string;
+  summaryMasterScoreGuide?: string;
   scoreGuideContent?: ReactNode;
   exploreMasterText: string;
   onContinue: () => void;
@@ -89,7 +89,7 @@ export function QuickPlaySummaryPanel(props: QuickPlaySummaryPanelProps) {
               {props.masterReferenceStatusLine}
             </div>
           ) : null}
-          <div className="mt-3">
+          {props.onToggleSummaryScoreGuide && <div className="mt-3">
             <button
               type="button"
               onClick={props.onToggleSummaryScoreGuide}
@@ -123,7 +123,7 @@ export function QuickPlaySummaryPanel(props: QuickPlaySummaryPanelProps) {
                 </div>}
               </div>
             ) : null}
-          </div>
+          </div>}
         </div>
       )}
       <div className="text-sm text-white/80">{props.exploreMasterText}</div>

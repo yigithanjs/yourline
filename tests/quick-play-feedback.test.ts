@@ -556,7 +556,7 @@ describe("enforceMasterComparableTier", () => {
     ).toBe("exact_match");
   });
 
-  it("caps puzzle accuracy for catastrophic collapse sequences", () => {
+  it("uses move scores directly across both former cap thresholds", () => {
     const catastrophic: MoveAccuracyDetail[] = [
       {
         ply: 1,
@@ -609,12 +609,12 @@ describe("enforceMasterComparableTier", () => {
       },
     ];
 
-    expect(computePuzzleAccuracy(catastrophic).puzzleAccuracy).toBeLessThanOrEqual(59);
-    expect(computePuzzleAccuracy(major).puzzleAccuracy).toBeLessThanOrEqual(74);
+    expect(computePuzzleAccuracy(catastrophic).puzzleAccuracy).toBe(88);
+    expect(computePuzzleAccuracy(major).puzzleAccuracy).toBe(86);
     expect(computePuzzleAccuracy(stable).puzzleAccuracy).toBeGreaterThan(74);
   });
 
-  it("exposes cap diagnostics for dev tracing", () => {
+  it("reports the same raw and final accuracy after a blunder", () => {
     const catastrophic: MoveAccuracyDetail[] = [
       {
         ply: 1,
@@ -634,9 +634,9 @@ describe("enforceMasterComparableTier", () => {
     ];
     const result = computePuzzleAccuracy(catastrophic);
     const diagnostics = buildPuzzleAccuracyDiagnostics(result);
-    expect(diagnostics.capLevel).toBe("catastrophic");
-    expect(diagnostics.capCeiling).toBe(59);
-    expect(diagnostics.finalPuzzleAccuracy).toBeLessThanOrEqual(59);
+    expect(diagnostics.capLevel).toBe("none");
+    expect(diagnostics.capCeiling).toBeNull();
+    expect(diagnostics.finalPuzzleAccuracy).toBe(87);
     expect(diagnostics.moveBreakdown[0]?.san).toBe("Qh5");
   });
 
@@ -692,4 +692,19 @@ it("weights each decision equally regardless of where a single error occurs", ()
       moveAccuracy: index === errorIndex ? 70.7 : 100,
     }))).puzzleAccuracy);
   expect(new Set(scores).size).toBe(1);
+});
+
+it("credits sound follow-up moves after a large loss without erasing that loss", () => {
+  const moves = [34, 50, 50, 50].map((after, index) => ({
+    ply: index + 1, san: "Nf3", weight: 1, precisionDemandCp: 0,
+    winPercentAfterMaster: null, vsMasterWinDelta: null, isExactGameMove: false,
+    winPercentBefore: 50, winPercentBest: 50, winPercentAfter: after,
+    lossCp: index === 0 ? 180 : 0, winPercentLoss: 50 - after,
+    moveAccuracy: computeMoveAccuracy(50, after),
+  }));
+  const result = computePuzzleAccuracy(moves);
+  expect(result.puzzleAccuracy).toBeGreaterThan(74);
+  expect(result.puzzleAccuracy).toBeLessThan(100);
+  expect(result.puzzleAccuracy).toBe(result.rawPuzzleAccuracy);
+  expect(result.puzzleAccuracy).toBeGreaterThan(computePuzzleAccuracy(moves.slice(0, 2)).puzzleAccuracy);
 });

@@ -12,7 +12,6 @@ import {
   RATING_SPARRING_BUCKETS,
   resolveRatingSparringGoal,
 } from "@/lib/rating-sparring-progress";
-import { resolvePreferredRatingSparringSide } from "@/lib/rating-sparring-train-side";
 import {
   createEmptyVariantRatingSparringProgress,
   readVariantRatingSparringProgress,
@@ -146,22 +145,17 @@ export function CrazyhouseRatingSparringClient() {
     setPreparedSet(null);
     try {
       for (let attempt = 0; attempt < MAX_GAME_PREPARATION_ATTEMPTS; attempt += 1) {
-        const params = new URLSearchParams({ bucket: String(bucket), trainAs: "either" });
+        const params = new URLSearchParams({ bucket: String(bucket), trainAs });
         const { payload, response } = await requestCrazyhouseRatingSparring(params);
         if (!response.ok || !payload) continue;
         if (typeof payload.pgn !== "string" || !payload.pgn.trim()) continue;
         if (!isCrazyhouseMetadata(payload.metadata)) continue;
+        if (payload.metadata.trainSide !== trainAs) continue;
         try {
-          const preferredSide = resolvePreferredRatingSparringSide(
-            payload.metadata.result,
-            payload.metadata.trainSide,
-          );
-          const set = await prepareGame(payload.metadata, payload.pgn, preferredSide);
-          const metadata = { ...payload.metadata, trainSide: preferredSide };
+          const set = await prepareGame(payload.metadata, payload.pgn, trainAs);
           setPgn(payload.pgn);
-          setGame(metadata);
+          setGame(payload.metadata);
           setPreparedSet(set);
-          setTrainAs(preferredSide);
           setStatus("ready");
           return;
         } catch {
@@ -173,7 +167,7 @@ export function CrazyhouseRatingSparringClient() {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "Could not load an Crazyhouse game.");
     }
-  }, [bucket, prepareGame]);
+  }, [bucket, prepareGame, trainAs]);
 
   const changeTrainAs = useCallback(async (side: "white" | "black") => {
     setTrainAs(side);

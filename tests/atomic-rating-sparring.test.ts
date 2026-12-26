@@ -12,7 +12,6 @@ import {
   scoreAtomicMove,
 } from "@/lib/variants/atomic-rating-sparring-score";
 import { createEmptyAtomicRatingSparringProgress } from "@/lib/variants/atomic-rating-sparring-progress";
-import { resolvePreferredRatingSparringSide } from "@/lib/rating-sparring-train-side";
 import {
   buildAtomicMoveRows,
   resolveAtomicReplyDelayMs,
@@ -177,13 +176,6 @@ describe("Atomic Rating Sparring", () => {
       { moveNumber: 3 },
       { moveNumber: 4 },
     ]);
-  });
-
-  it("prefers the winner's side while preserving the fallback for draws", () => {
-    expect(resolvePreferredRatingSparringSide("1-0", "black")).toBe("white");
-    expect(resolvePreferredRatingSparringSide("0-1", "white")).toBe("black");
-    expect(resolvePreferredRatingSparringSide("1/2-1/2", "black")).toBe("black");
-    expect(resolvePreferredRatingSparringSide(null, "white")).toBe("white");
   });
 
   it("treats a terminal Atomic line as complete instead of partial", () => {

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { firstLineObservation } from "@/lib/line-observations";
 import { Chess, Move } from "chess.js";
 import {
   Chessground,
@@ -839,11 +840,6 @@ export function QuickPlayClient({
         didYouPlayBetter: "Ustadan daha iyi oynadin mi?",
         continue: "devam et",
         calculating: "hesaplaniyor...",
-        summaryScoreGuideTitle: "Bu skorlari dogru oku",
-        summaryScoreGuideToggle: "Bu skorlar neden?",
-        summaryUserScoreGuide: "Senin skorun bu hatta verdigin pratik kararlarin kalitesini ölçer.",
-        summaryMasterScoreGuide:
-          "Usta referansi sadece tarihsel devam yolunu ölçer; senin denemene göre degismez.",
         exploreMasterInPosition: "Bu pozisyonda {master} nasil oynadi, incele.",
         revealGuide:
           "Açiga çikarma iki seyi gösterir: {master} bu pozisyonda ne oynadi ve motor burada hangi plani seviyor.",
@@ -956,12 +952,6 @@ goDeeperAria: "Hedef analiz derinligini 4 artir",
         didYouPlayBetter: "Avez-vous mieux joué que le maître ?",
         continue: "continuer",
         calculating: "calcul...",
-        summaryScoreGuideTitle: "Lisez bien ces scores",
-        summaryScoreGuideToggle: "Pourquoi ces scores ?",
-        summaryUserScoreGuide:
-          "Votre score mesure la qualité pratique de vos décisions dans cette ligne.",
-        summaryMasterScoreGuide:
-          "La référence maître mesure uniquement la continuation historique et ne change pas selon votre essai.",
         exploreMasterInPosition: "Explorez comment {master} a joué cette position.",
         revealGuide:
           "La révélation répond à deux questions : ce que {master} a joué ici, et ce que le moteur préfère dans cette position.",
@@ -1074,12 +1064,6 @@ goDeeperAria: "Augmenter la profondeur cible d'analyse de 4",
         didYouPlayBetter: "???? ???? ?????? ?? ????? ?????",
         continue: "???? ????",
         calculating: "???????? ?? ??? ??...",
-        summaryScoreGuideTitle: "?? ??????? ?? ??? ?????",
-        summaryScoreGuideToggle: "?? ????? ??????",
-        summaryUserScoreGuide:
-          "???? ????? ?? ???? ??? ???? practical decisions ?? quality ?? ????? ???",
-        summaryMasterScoreGuide:
-          "Master reference ????? historical continuation ?? ????? ??; ?? ???? run ?? ???? ??????",
         exploreMasterInPosition: "????? ?? {master} ?? ?? ?????? ???? ?????",
         revealGuide:
           "Reveal ?? ?????? ?? ???? ???? ??: {master} ?? ???? ???? ????, ?? engine ?? position ??? ???? ???? ???? ???",
@@ -1191,12 +1175,6 @@ goDeeperAria: "Target analysis depth ?? 4 ??????",
       didYouPlayBetter: "Compare with the game line",
       continue: "continue",
       calculating: "calculating...",
-      summaryScoreGuideTitle: "Read these scores correctly",
-      summaryScoreGuideToggle: "Why these scores?",
-      summaryUserScoreGuide:
-        "Every scored move counts equally in your line. A major error caps the score at 74%, a collapse at 59%.",
-      summaryMasterScoreGuide:
-        "The reference covers the original line. Only the first different move decides the comparison. A gap under two accuracy points is a tie.",
       exploreMasterInPosition: "Explore {master}'s continuation from this position.",
       revealGuide:
         "Reveal answers two questions: what {master} played here, and what the engine prefers from this position.",
@@ -1380,7 +1358,6 @@ goDeeperAria: "Increase target analysis depth by 4",
   const [summaryEndedEarly, setSummaryEndedEarly] = useState(false);
   const [summarySnapshot, setSummarySnapshot] = useState<QuickPlaySummarySnapshot | null>(null);
   const [summaryCanonicalMasterPending, setSummaryCanonicalMasterPending] = useState(false);
-  const [showSummaryScoreGuide, setShowSummaryScoreGuide] = useState(false);
   const [currentPuzzleAccuracy, setCurrentPuzzleAccuracy] = useState<PuzzleAccuracyResult | null>(null);
   const [summaryMasterReferenceEstimate, setSummaryMasterReferenceEstimate] = useState<number | null>(null);
   const [summaryMasterReferenceStatus, setSummaryMasterReferenceStatus] = useState<MasterReferenceStatus>("unavailable");
@@ -1631,12 +1608,6 @@ goDeeperAria: "Increase target analysis depth by 4",
       closeUnlockedAudioContext(audioRef);
     };
   }, []);
-
-  useEffect(() => {
-    if (phase !== "summary") {
-      setShowSummaryScoreGuide(false);
-    }
-  }, [phase]);
 
   useEffect(() => {
     const lessonId = sessionSource?.lessonId ?? null;
@@ -2220,8 +2191,21 @@ goDeeperAria: "Increase target analysis depth by 4",
     });
     return map;
   }, [position, fullGameStartPly]);
+  // Keep generated observations separate from authored annotations and exports.
+  const revealNotes = useMemo(() => {
+    if (inlineAnnotationsByPly.size || !position || locale !== "en" || phase !== "reveal") {
+      return inlineAnnotationsByPly;
+    }
+    const startFen = fullGameFens[fullGameStartPly];
+    if (!startFen || startFen.split(" ").slice(0, 4).join(" ") !== position.fen.split(" ").slice(0, 4).join(" ")) {
+      return inlineAnnotationsByPly;
+    }
+    const continuation = fullGameMoves.slice(fullGameStartPly, fullGameStartPly + position.master_line.length)
+      .map(move => ({ uci: move.from + move.to + (move.promotion ?? "") }));
+    const note = firstLineObservation(startFen, continuation);
+    return note ? new Map([[fullGameStartPly + note.index + 1, note.text]]) : inlineAnnotationsByPly;
+  }, [inlineAnnotationsByPly, position, fullGameFens, fullGameMoves, fullGameStartPly, locale, phase]);
   const puzzleLabel = `${quickPlayText.puzzle} ${index + 1} / ${positions.length}`;
-  const yourPerspectiveLabel = quickPlayText.yourLine;
   const playPromptSegments = useMemo(
     () =>
       buildQuickPlayPromptSegments({
@@ -6519,14 +6503,20 @@ goDeeperAria: "Increase target analysis depth by 4",
     () => compareSharedDecision(currentSummaryMoveDetails, userMoveCount),
     [currentSummaryMoveDetails, userMoveCount],
   );
+  const forkMove = sharedDecision.ply === null ? null : currentSummaryMoveDetails[sharedDecision.ply - 1];
+  const lineAccuracyTitle = {
+    en: "Line accuracy", tr: "Devam doğruluğu", fr: "Précision des lignes", hi: "पूरी लाइन की सटीकता",
+  }[locale];
   const summaryMasterComparisonVerdict: MasterComparisonVerdict = sharedDecision.verdict;
 
-  const comparisonUserName = useMemo(() => {
-    if (locale === "tr") return "Sen";
-    if (locale === "fr") return "Vous";
-    if (locale === "hi") return "??";
-    return "You";
-  }, [locale]);
+  const comparisonUserName = { en: "You", tr: "Sen", fr: "Vous", hi: "आप" }[locale];
+  const referenceMove = forkMove?.masterMoveSan || forkMove?.masterMoveUci || gameReferenceDisplayName;
+  const higherMove = sharedDecision.verdict === "better" ? forkMove?.san : referenceMove;
+  const moveHeadline = sharedDecision.verdict === "similar"
+    ? { en: "Both moves scored similarly", tr: "İki hamlenin puanı yakın",
+        fr: "Les deux coups sont proches", hi: "दोनों चालों के अंक करीब हैं" }[locale]
+    : { en: `${higherMove} scored higher`, tr: `${higherMove} daha yüksek puan aldı`,
+        fr: `${higherMove} obtient le meilleur score`, hi: `${higherMove} को अधिक अंक मिले` }[locale];
 
   const summaryMasterComparisonCopy = useMemo(
     () =>
@@ -7142,27 +7132,38 @@ goDeeperAria: "Increase target analysis depth by 4",
       didYouPlayBetterText={sharedDecision.ply === null ? quickPlayText.didYouPlayBetter : {
         en: "First different move", tr: "İlk farklı hamle", fr: "Premier coup différent", hi: "पहली अलग चाल",
       }[locale]}
-      comparisonHeadline={locale === "en" && sharedDecision.ply !== null
-        ? { better: "Your move scored higher", worse: "The game move scored higher",
-            similar: "Both moves scored similarly", matched: "You followed the game",
-            unavailable: "No comparable decision" }[sharedDecision.verdict]
-        : summaryMasterComparisonCopy.headline}
+      comparisonHeadline={forkMove ? moveHeadline : summaryMasterComparisonCopy.headline}
       showAccuracyBoxes={summaryShowAccuracyBoxes}
-      yourPerspectiveLabel={yourPerspectiveLabel}
+      yourPerspectiveLabel={comparisonUserName}
       userAccuracyLabel={summaryUserAccuracyLabel}
       masterDisplayName={gameReferenceDisplayName}
       masterAccuracyLabel={summaryMasterAccuracyLabel}
-      comparisonDetail={sharedDecision.ply !== null && locale === "en"
-        ? `Decision ${sharedDecision.ply}: ${sharedDecision.userAccuracy}% vs ${sharedDecision.masterAccuracy}% on the same board. The boxes show full-line accuracy.`
-        : summaryMasterComparisonCopy.detail}
+      comparisonDetail={forkMove ? "" : summaryMasterComparisonCopy.detail}
+      comparisonMetrics={forkMove ? (
+        <div className="space-y-2 text-sm tabular-nums">
+          {[
+            [comparisonUserName, forkMove.san, formatSummaryAccuracyLabel(sharedDecision.userAccuracy, locale)],
+            [gameReferenceDisplayName, referenceMove, formatSummaryAccuracyLabel(sharedDecision.masterAccuracy, locale)],
+          ].map(([name, move, score], index) => (
+            <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto_4.5rem] items-center gap-2 rounded-lg bg-black/20 px-3 py-2">
+              <span className="truncate text-white/80" title={name ?? undefined}>{name}</span>
+              <strong className="text-white">{move}</strong>
+              <strong className="text-right text-white">{score}</strong>
+            </div>
+          ))}
+          {summaryShowAccuracyBoxes && (
+            <div className="mt-3 border-t border-white/15 pt-2 text-xs text-white/75">
+              <p className="mb-1 font-semibold">{lineAccuracyTitle}</p>
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                <span>{comparisonUserName} {summaryUserAccuracyLabel}</span>
+                <span>{gameReferenceDisplayName} {summaryMasterAccuracyLabel}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : undefined}
       masterReferenceStatusClass={summaryMasterReferenceStatusClass}
-      masterReferenceStatusLine={summaryMasterReferenceStatusLine}
-      showSummaryScoreGuide={showSummaryScoreGuide}
-      onToggleSummaryScoreGuide={() => setShowSummaryScoreGuide((previous) => !previous)}
-      summaryScoreGuideToggle={quickPlayText.summaryScoreGuideToggle}
-      summaryScoreGuideTitle={quickPlayText.summaryScoreGuideTitle}
-      summaryUserScoreGuide={quickPlayText.summaryUserScoreGuide}
-      summaryMasterScoreGuide={quickPlayText.summaryMasterScoreGuide}
+      masterReferenceStatusLine={summaryMasterReferenceDisplayStatus === "ready" ? "" : summaryMasterReferenceStatusLine}
       exploreMasterText={quickPlayText.exploreMasterInPosition.replace(
         "{master}",
         gameReferenceDisplayName,
@@ -7248,7 +7249,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         firstHighlightedMoveRef={firstHighlightedMoveRef}
         mainlineMoves={fullGameMoves}
         variationsByAnchorPly={variationsByAnchorPly}
-        annotationsByPly={inlineAnnotationsByPly}
+        annotationsByPly={revealNotes}
         branchMode={branchMode}
         branchAnchor={branchAnchor}
         branchLineId={branchLineId}

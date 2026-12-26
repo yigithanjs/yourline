@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Chess } from "chess.js";
 
-async function openFixture(page: Page) {
+async function openFixture(page: Page, moves = ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4"]) {
   const game = new Chess();
-  const master_line = ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4"].map((san, index) => ({
+  const master_line = moves.map((san, index) => ({
     san, uci: game.move(san).lan, move_num: Math.floor(index / 2) + 1,
   }));
   await page.goto("/train/your-games");
@@ -26,7 +26,7 @@ async function openFixture(page: Page) {
     });
   }, { id: "pgn-training:0:fixture", fen: new Chess().fen(), player_color: "white",
     master_name: "White", opponent_name: "Black", phase: "opening", starting_eval: 0,
-    event: "Test", tags: [], difficulty: null, master_line });
+    event: "Test", tags: [], difficulty: null, full_game_pgn: game.pgn(), master_line });
   await page.reload();
   await page.getByRole("button", { name: "Open set" }).click();
   await expect(page.locator("cg-board piece.white.pawn").first()).toBeVisible();
@@ -49,6 +49,11 @@ test("new browser can review a divergence without downloading Maia", async ({ pa
   await expect(page.getByRole("dialog", { name: "Choose a reply" })).toBeVisible();
   await page.getByRole("button", { name: "Review my moves now" }).click();
   await expect(page.getByText("First different move", { exact: true })).toBeVisible({ timeout: 35000 });
+  const comparison = page.getByText("First different move", { exact: true }).locator("..");
+  await expect(comparison.getByText("d4", { exact: true })).toBeVisible();
+  await expect(comparison.getByText("e4", { exact: true })).toBeVisible();
+  await expect(comparison.getByText("Line accuracy")).toBeVisible();
+  await expect(comparison.getByText("Why these scores?")).toHaveCount(0);
   await expect(page.getByText(/Practice only.*early review/)).toBeVisible();
   expect(models).toEqual([]);
 });
@@ -95,4 +100,41 @@ test("an unavailable local game stays queued and future reviews stay scheduled",
   await page.goto("/train/review-due?mode=active&limit=3");
   await expect(page.getByRole("heading", { name: "Positions temporarily unavailable" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("yourline.trainingSrs.v1"))).toBe(saved);
+});
+
+for (const variant of ["", "/atomic", "/crazyhouse"]) {
+  test(`sparring honors color on every search and retry ${variant || "standard"}`, async ({ page }) => {
+    const requests: string[] = [];
+    await page.route(`**/api/lichess/rating-sparring${variant}?*`, async (route) => {
+      requests.push(new URL(route.request().url()).searchParams.get("trainAs") ?? "");
+      await route.fulfill({ json: {} });
+    });
+    await page.goto(`/train/rating-sparring${variant}`);
+    for (const side of ["black", "white"]) {
+      const choice = page.getByRole("button", { name: new RegExp(`^${side}$`, "i") });
+      await choice.click();
+      requests.length = 0;
+      await page.getByRole("button", { name: "Get a game" }).click();
+      await expect.poll(() => requests.length).toBeGreaterThan(0);
+      await expect(choice).toBeEnabled();
+      await expect(choice).toHaveAttribute("aria-pressed", "true");
+      expect([...new Set(requests)]).toEqual([side]);
+    }
+  });
+}
+
+test("rank labels follow board orientation and the reveal explains a historical fork", async ({ page }) => {
+  test.setTimeout(60000);
+  await openFixture(page, ["e4", "e5", "Nf3", "Nc6", "Bc4", "d6", "Ng5", "h6", "Nxf7"]);
+  const rankOne = page.locator("coords.ranks coord").first();
+  const flip = page.getByRole("button", { name: "flip board" });
+  await expect(rankOne).toHaveCSS("color", "rgb(255, 255, 255)");
+  await flip.click();
+  await expect(rankOne).toHaveCSS("color", "rgb(36, 36, 36)");
+  await page.getByRole("button", { name: "normal board" }).click();
+  await expect(rankOne).toHaveCSS("color", "rgb(255, 255, 255)");
+  await move(page, 3);
+  await page.getByRole("button", { name: "Review my moves now" }).click();
+  await page.getByRole("button", { name: "continue", exact: true }).click({ timeout: 35000 });
+  await expect(page.getByText(/From f7, the knight attacks both the queen on d8 and the rook on h8/)).toBeVisible();
 });

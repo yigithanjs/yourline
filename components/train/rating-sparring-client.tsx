@@ -29,7 +29,6 @@ import {
 import { syncRatingSparringProgressWithCloud } from "@/lib/rating-sparring-cloud-progress";
 import { useQuickPlayStockfish } from "@/lib/quick-play-stockfish";
 import { readBrowserSessionUser } from "@/lib/auth/browser-client";
-import { resolvePreferredRatingSparringSide } from "@/lib/rating-sparring-train-side";
 import { requestStandardRatingSparring } from "@/lib/api/lichess-client";
 
 type RatingSparringSpeed = "rapid" | "blitz" | "classical";
@@ -248,7 +247,7 @@ export function RatingSparringClient() {
         const params = new URLSearchParams({
           bucket: String(bucket),
           speeds: selectedSpeeds.join(","),
-          trainAs: "either",
+          trainAs,
         });
         if (excludedPlayers.size > 0) {
           params.set("exclude", [...excludedPlayers].join(","));
@@ -263,26 +262,20 @@ export function RatingSparringClient() {
           if (!candidate || typeof candidate !== "object") continue;
           const row = candidate as Record<string, unknown>;
           if (typeof row.pgn !== "string" || !row.pgn.trim()) continue;
-          if (!isRatingSparringGameMetadata(row.metadata)) continue;
+          if (!isRatingSparringGameMetadata(row.metadata) || row.metadata.trainSide !== trainAs) continue;
 
           try {
-            const preferredSide = resolvePreferredRatingSparringSide(
-              row.metadata.result,
-              row.metadata.trainSide,
-            );
             const set = await prepareGame({
               metadata: row.metadata,
               sourcePgn: row.pgn,
-              side: preferredSide,
+              side: trainAs,
               signal: generationSignal,
               token,
             });
             if (generationTokenRef.current !== token) return;
-            const metadata = { ...row.metadata, trainSide: preferredSide };
             setPgn(row.pgn);
-            setGame(metadata);
+            setGame(row.metadata);
             setPreparedSet(set);
-            setTrainAs(preferredSide);
             setStatus("ready");
             return;
           } catch (error) {
@@ -299,7 +292,7 @@ export function RatingSparringClient() {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "Could not load a sparring game.");
     }
-  }, [bucket, prepareGame, selectedSpeeds]);
+  }, [bucket, prepareGame, selectedSpeeds, trainAs]);
 
   const changeTrainAs = useCallback(async (side: PgnTrainingSide) => {
     setTrainAs(side);

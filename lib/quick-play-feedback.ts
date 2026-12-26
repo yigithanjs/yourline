@@ -1711,30 +1711,13 @@ export function computePuzzleAccuracy(details: MoveAccuracyDetail[]): PuzzleAccu
   const weightedLoss = weightedAverage(
     details.map((detail) => ({ value: detail.lossCp, weight: detail.weight })),
   );
-  const hasCatastrophicCollapse = details.some(
-    (detail) =>
-      !preservesDecisiveAdvantage(detail) &&
-      (detail.winPercentLoss >= BLUNDER_WIN_DROP || detail.lossCp >= 500),
-  );
-  const hasMajorCollapse = details.some(
-    (detail) =>
-      !preservesDecisiveAdvantage(detail) &&
-      (detail.winPercentLoss >= MISTAKE_WIN_DROP || detail.lossCp >= 300),
-  );
+  // A loss already lowers its move score. Never penalize it a second time.
   const rawPuzzleAccuracy = round1(blendedAccuracy);
-  const capLevel: PuzzleAccuracyCapLevel = hasCatastrophicCollapse
-    ? "catastrophic"
-    : hasMajorCollapse
-      ? "major"
-      : "none";
-  const capCeiling = capLevel === "catastrophic" ? 59 : capLevel === "major" ? 74 : null;
-  const cappedPuzzleAccuracy = capCeiling === null ? rawPuzzleAccuracy : Math.min(rawPuzzleAccuracy, capCeiling);
-
   return {
-    puzzleAccuracy: cappedPuzzleAccuracy,
+    puzzleAccuracy: rawPuzzleAccuracy,
     rawPuzzleAccuracy,
-    capLevel,
-    capCeiling,
+    capLevel: "none",
+    capCeiling: null,
     weightedLossCp: round1(weightedLoss),
     moveDetails: details,
   };

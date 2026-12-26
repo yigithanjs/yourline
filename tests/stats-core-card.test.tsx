@@ -75,12 +75,13 @@ describe("stats core card", () => {
 
     expect(host.textContent).toContain("Active Weaknesses");
     expect(host.textContent).toContain("Fixed Weaknesses");
-    expect(host.textContent).toContain("Train Review Packs");
+    expect(host.textContent).toContain("Choose your session");
     expect(host.textContent).toContain("Quick Repair");
     expect(host.textContent).toContain("Balanced Repair");
     expect(host.textContent).toContain("Deep Repair");
     expect(host.textContent).toContain("Spaced repetition");
-    expect(host.textContent).toContain("Start");
+    expect(host.querySelector('a[href*="limit=1&"]')?.textContent).toContain("Review one position");
+    expect(host.querySelector("details summary")?.textContent).toContain("Review history");
     expect(host.textContent).toContain("3 positions");
     expect(host.textContent).toContain("6 positions");
     expect(host.textContent).toContain("10 positions");

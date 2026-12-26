@@ -255,6 +255,7 @@ export function RatingSparringSetupView(props: RatingSparringSetupViewProps) {
                   <button
                     key={side}
                     type="button"
+                    aria-pressed={props.trainAs === side}
                     onClick={() => props.onTrainAsChange(side)}
                     disabled={props.busy}
                     className={`inline-flex h-14 items-center justify-center gap-2 rounded-lg border text-lg font-semibold capitalize ${

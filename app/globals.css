@@ -171,6 +171,18 @@
   }
 }
 
+/* Chessground orders ranks 1 to 8 in the DOM, reversing layout for White. */
+.cg-wrap.orientation-white coords.ranks coord:nth-child(odd),
+.cg-wrap.orientation-black coords.ranks coord:nth-child(even) {
+  color: #fff;
+  text-shadow: 0 1px 2px #0008;
+}
+
+.cg-wrap.orientation-white coords.ranks coord:nth-child(even),
+.cg-wrap.orientation-black coords.ranks coord:nth-child(odd) {
+  color: #242424;
+}
+
 html[data-board-theme="classic"] cg-board {
   background-color: #f0d9b5 !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cdefs%3E%3Cpattern id='p' width='2' height='2' patternUnits='userSpaceOnUse'%3E%3Crect width='2' height='2' fill='%23f0d9b5'/%3E%3Crect x='1' width='1' height='1' fill='%23b58863'/%3E%3Crect y='1' width='1' height='1' fill='%23b58863'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='8' height='8' fill='url(%23p)'/%3E%3C/svg%3E") !important;
