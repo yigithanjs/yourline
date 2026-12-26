@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { loadDueReviewPack } from "@/lib/review-pack";
+import type { PositionRow } from "@/lib/position-row";
+import { describe, expect, it, vi } from "vitest";
 import {
   parseReviewDueLimitParam,
   parseReviewDueModeParam,
@@ -42,5 +44,24 @@ describe("review due train client wiring", () => {
       limit: 8,
       source: "review_lab",
     });
+  });
+});
+
+describe("due review pack recovery", () => {
+  const uuid = "10000000-0000-4000-8000-000000000001";
+  const pg = "pgn-training:22:local";
+  const rows = async (ids: string[]) => ids.map((id) => ({ id } as PositionRow));
+  const failed = async () => { throw new Error("offline"); };
+  const base = { ids: [pg, uuid], limit: 2, cancelled: () => false };
+  it("keeps the other source usable on either read failure", async () => {
+    expect(await loadDueReviewPack({ ...base, loadLocal: failed, loadDatabase: rows })).toEqual([{ id: uuid }]);
+    expect(await loadDueReviewPack({ ...base, loadLocal: rows, loadDatabase: failed })).toEqual([{ id: pg }]);
+    expect(await loadDueReviewPack({ ...base, loadLocal: rows, loadDatabase: rows })).toEqual([{ id: pg }, { id: uuid }]);
+  });
+  it("looks past missing positions without rescanning local games", async () => {
+    const loadLocal = vi.fn(async () => [{ id: pg } as PositionRow]);
+    const ids = [...Array.from({ length: 120 }, (_, i) => "gone-" + i), pg];
+    expect(await loadDueReviewPack({ ...base, ids, loadLocal, loadDatabase: rows })).toEqual([{ id: pg }]);
+    expect(loadLocal).toHaveBeenCalledTimes(1);
   });
 });

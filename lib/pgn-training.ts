@@ -434,13 +434,13 @@ export function candidateToPositionRow(candidate: PgnTrainingCandidate, scoreCp:
   const year = candidate.headers.Date?.match(/^(\d{4})/)?.[1];
 
   return {
-    id: `pgn-training:${candidate.ply}:${stablePgnTrainingHash(candidate.fen)}`,
+    id: `pgn-training:${candidate.ply}:${stablePgnTrainingHash([candidate.fen, candidate.pgn].join("|"))}`,
     fen: candidate.fen,
     position_context: `Move ${candidate.moveNumber} from your uploaded game.`,
     starting_eval: scoreCp === null ? null : scoreCp / 100,
     year: year ? Number(year) : null,
     event: candidate.headers.Event ?? "Uploaded PGN",
-    difficulty: 2,
+    difficulty: null,
     tags: ["custom_pgn", candidate.phase],
     opponent_name: opponentName,
     master_name: sideName,

@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { MAIA2_RATING_OPTIONS } from "@/lib/maia2/maia2-ratings";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Chess, Move } from "chess.js";
@@ -275,7 +277,7 @@ const START_FEN = new Chess().fen();
 // Stop as soon as target depth is reached.
 const COMPUTER_REVIEW_MIN_THINK_MS = 0;
 const COMPUTER_REVIEW_PV_LIMIT = 6;
-const MAIA_PREDICTION_RATING_OPTIONS = [1100, 1300, 1500, 1700, 1900, 2000, 2200];
+
 const MAIA_PREDICTION_DEBOUNCE_MS = 180;
 
 type MaiaPredictionStatus =
@@ -3862,7 +3864,7 @@ export function AnalysisBoardClient() {
     <AnalysisBoardMaiaPanel
       labels={analysisText}
       rating={maiaRating}
-      ratingOptions={MAIA_PREDICTION_RATING_OPTIONS}
+      ratingOptions={MAIA2_RATING_OPTIONS}
       onRatingChange={setMaiaRating}
       moves={maiaPredictionMoves}
       status={maiaPredictionStatus}

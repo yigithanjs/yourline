@@ -48,7 +48,7 @@ describe("Standard Rating Sparring flow", () => {
       [
         {
           "fen": "r2bk2r/pp1nqp2/2p1pn1p/3p2p1/1PPP4/P2BPQ1P/5PPB/RN3RK1 w kq - 1 16",
-          "id": "pgn-training:30:1m4qnmy",
+          "id": "pgn-training:30:2jv3n4",
           "masterLine": [
             "c4c5",
             "e6e5",
@@ -61,7 +61,7 @@ describe("Standard Rating Sparring flow", () => {
         },
         {
           "fen": "r3kn1r/1p2qp2/p1p4p/2P3p1/1P1Pp3/P3P2P/2B1Q1P1/R3R1K1 w kq - 0 25",
-          "id": "pgn-training:48:bs1ijp",
+          "id": "pgn-training:48:1nku40l",
           "masterLine": [
             "e2g4",
             "f7f5",
@@ -74,7 +74,7 @@ describe("Standard Rating Sparring flow", () => {
         },
         {
           "fen": "3r1n1r/1pk5/p1p1q2p/2P2pp1/BP1Pp3/PQ2P2P/6P1/R3R1K1 w - - 8 30",
-          "id": "pgn-training:58:g10mxc",
+          "id": "pgn-training:58:kon3qi",
           "masterLine": [
             "b3c3",
             "f8g6",
@@ -87,7 +87,7 @@ describe("Standard Rating Sparring flow", () => {
         },
         {
           "fen": "3r1r2/1pkq4/7p/1pPn1pp1/3Pp3/1B2P2P/3Q2P1/3RR1K1 w - - 0 37",
-          "id": "pgn-training:72:s8fyzu",
+          "id": "pgn-training:72:1etxxps",
           "masterLine": [
             "d2a5",
             "c7b8",
@@ -100,6 +100,18 @@ describe("Standard Rating Sparring flow", () => {
         },
       ]
     `);
+  });
+
+  it("keeps different source games distinct at the same board and ply", async () => {
+    const generate = (pgn: string) => buildStandardRatingSparringPositions({
+      analyzeCandidate: async () => ({ scoreCp: 0, mateIn: null }), pgn, trainSide: "white",
+    });
+    const source = readFixturePgn();
+    const first = await generate(source);
+    const second = await generate(source.replace("HvfU2mai", "testgame"));
+    expect(first.positions[0].fen).toBe(second.positions[0].fen);
+    expect(first.positions[0].id).not.toBe(second.positions[0].id);
+    expect(first.positions[0].difficulty).toBeNull();
   });
 
   it("keeps the current Standard Stockfish detection settings", () => {

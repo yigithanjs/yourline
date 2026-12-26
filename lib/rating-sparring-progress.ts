@@ -1,4 +1,4 @@
-import type { SummaryTier } from "@/lib/quick-play-feedback";
+import { resolveMasterComparisonVerdict, type DecisionComparison, type SummaryTier } from "@/lib/quick-play-feedback";
 
 const RATING_SPARRING_PROGRESS_KEY = "yourline.ratingSparringProgress.v1";
 export const RATING_SPARRING_FIRST_GOAL = 10;
@@ -23,12 +23,13 @@ const RATING_SPARRING_GOALS = [
   3000,
   5000,
 ] as const;
-const RATING_SPARRING_OUTPLAY_MARGIN = 2;
+
 
 export type RatingSparringResultRecord = {
   userAccuracy: number;
   originalAccuracy: number | null;
   tier: SummaryTier;
+  decision?: DecisionComparison;
 };
 
 export type RatingSparringProgressEntry = {
@@ -135,11 +136,12 @@ export function countRatingSparringOutplayedRecords(
 }
 
 export function isRatingSparringOutplayedRecord(record: RatingSparringResultRecord): boolean {
-  if (!Number.isFinite(record.userAccuracy)) return false;
-  if (record.originalAccuracy !== null && Number.isFinite(record.originalAccuracy)) {
-    return record.userAccuracy >= record.originalAccuracy + RATING_SPARRING_OUTPLAY_MARGIN;
-  }
-  return record.tier === "exact_match" || record.tier === "better_than_game";
+  if (record.decision) return record.decision.verdict === "better";
+  return resolveMasterComparisonVerdict({
+    userAccuracy: record.userAccuracy,
+    masterAccuracy: record.originalAccuracy,
+    fallbackTier: record.tier,
+  }) === "better";
 }
 
 export function mergeRatingSparringProgressEntries(

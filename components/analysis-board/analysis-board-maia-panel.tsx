@@ -129,7 +129,7 @@ export function AnalysisBoardMaiaPanel({
         >
           {ratingOptions.map((option) => (
             <option key={option} value={option}>
-              {option}
+              {option === 2000 ? "2000+" : option === 1000 ? "<1100" : option + "–" + (option + 99)}
             </option>
           ))}
         </select>

@@ -45,9 +45,6 @@ export type {
   ProgressionCloudPullResult,
 } from "@/lib/progression-cloud-sync-types";
 
-const USER_ID_CACHE_TTL_MS = 15_000;
-
-let cachedUserId: { value: string | null; expiresAt: number } | null = null;
 let syncTimerId: number | null = null;
 let syncInFlight: Promise<void> | null = null;
 let hasPendingSync = false;
@@ -58,17 +55,10 @@ function canSyncInThisRuntime(): boolean {
 
 async function resolveCurrentUserId(): Promise<string | null> {
   if (!canSyncInThisRuntime()) return null;
-  const now = Date.now();
-  if (cachedUserId && cachedUserId.expiresAt > now) {
-    return cachedUserId.value;
-  }
-
-  const value = await readBrowserSessionUserId();
-  cachedUserId = { value, expiresAt: now + USER_ID_CACHE_TTL_MS };
-  return value;
+  return readBrowserSessionUserId();
 }
 
-async function mergeCloudIntoLocal(now: number): Promise<{
+async function mergeCloudIntoLocal(userId: string): Promise<{
   merged: MergeOutcome;
   progressCounters: CloudProgressCounters;
   localApply: ApplyLocalOutcome;
@@ -94,8 +84,10 @@ async function mergeCloudIntoLocal(now: number): Promise<{
       SYNC_PULL_DELTA_SKEW_MS,
     ),
   };
-  const localSnapshot = buildLocalSnapshot(now);
   const cloudPull = await fetchCloudSnapshot({ sinceByDomain });
+  if (await resolveCurrentUserId() !== userId) throw new Error("Account changed during sync");
+  // Include any reviews completed while the network request was in flight.
+  const localSnapshot = buildLocalSnapshot(Date.now());
   const merged = mergeSnapshots(localSnapshot, cloudPull.snapshot);
   ensureTrainingSessionTotalAtLeast(merged.mergedProgress.totalSessions);
   const localApply = applyMergedStateToLocal(localSnapshot, merged);
@@ -119,8 +111,8 @@ async function runProgressionCloudSync(): Promise<void> {
   ensureLocalProgressionScope(userId);
   const metadataBeforeSync = readSyncMetadata();
 
-  const pullResult = await mergeCloudIntoLocal(Date.now());
   const pullSyncedAt = Date.now();
+  const pullResult = await mergeCloudIntoLocal(userId);
   updateSyncMetadata((previous) => ({
     ...previous,
     version: PROGRESSION_SYNC_METADATA_VERSION,
@@ -134,6 +126,7 @@ async function runProgressionCloudSync(): Promise<void> {
     })(),
     syncVersion: previous.syncVersion + 1,
   }));
+  const pushSyncedAt = Date.now();
   const pushResult = await pushMergedSnapshotToCloud(
     pullResult.merged,
     {
@@ -141,7 +134,7 @@ async function runProgressionCloudSync(): Promise<void> {
       sincePushAtByDomain: metadataBeforeSync.lastPushAtByDomain,
     },
   );
-  const pushSyncedAt = Date.now();
+  if (await resolveCurrentUserId() !== userId) return;
   updateSyncMetadata((previous) => ({
     ...previous,
     version: PROGRESSION_SYNC_METADATA_VERSION,
@@ -214,9 +207,8 @@ export async function pullProgressionCloudToLocal(): Promise<ProgressionCloudPul
   }
   ensureLocalProgressionScope(userId);
 
-  const startedAt = Date.now();
-  const result = await mergeCloudIntoLocal(startedAt);
   const pulledAt = Date.now();
+  const result = await mergeCloudIntoLocal(userId);
   updateSyncMetadata((previous) => ({
     ...previous,
     version: PROGRESSION_SYNC_METADATA_VERSION,

@@ -7,7 +7,7 @@ export type SummaryTier =
 
 export type FeedbackLocale = "en" | "tr" | "fr" | "hi";
 
-export type MasterComparisonVerdict = "better" | "similar" | "worse";
+export type MasterComparisonVerdict = "better" | "similar" | "worse" | "matched" | "unavailable";
 export type MasterReferenceConfidence = "high" | "medium" | "low";
 
 export type SeverityTier = "neutral" | "inaccuracy" | "mistake" | "blunder";
@@ -141,6 +141,8 @@ export type QuickPlayPuzzleRecord = {
   gapVsMasterCp: number | null;
   puzzleAccuracy: number;
   masterReferenceAccuracy?: number | null;
+  decision?: DecisionComparison;
+  scoreVersion?: 2;
   worstMove?: MoveAccuracyDetail;
 };
 
@@ -230,35 +232,40 @@ export function resolveMasterComparisonVerdict(params: {
   userAccuracy: number | null;
   masterAccuracy: number | null;
   fallbackTier: SummaryTier;
-  similarBandPct?: number;
   gapVsMasterCp?: number | null;
 }): MasterComparisonVerdict {
-  const safeBand = clamp(params.similarBandPct ?? 5, 0, 20);
-  const hasComparableAccuracies =
-    params.userAccuracy !== null &&
-    params.masterAccuracy !== null &&
-    Number.isFinite(params.userAccuracy) &&
-    Number.isFinite(params.masterAccuracy);
+  const { userAccuracy, masterAccuracy } = params;
+  if (userAccuracy === null || masterAccuracy === null ||
+      !Number.isFinite(userAccuracy) || !Number.isFinite(masterAccuracy)) return "unavailable";
+  if (params.fallbackTier === "exact_match") return "matched";
+  const delta = round1(userAccuracy - masterAccuracy);
+  return delta >= 2 ? "better" : delta <= -2 ? "worse" : "similar";
+}
 
-  if (hasComparableAccuracies) {
-    const userAccuracy = params.userAccuracy ?? 0;
-    const masterAccuracy = params.masterAccuracy ?? 0;
-    if (userAccuracy > masterAccuracy) {
-      return "better";
-    }
-    const masterLead = masterAccuracy - userAccuracy;
-    if (masterLead > safeBand) {
-      if (userAccuracy >= HIGH_ACCURACY_GRACE_PCT) return "similar";
-      return "worse";
-    }
-    return "similar";
-  }
+export type DecisionComparison = {
+  verdict: MasterComparisonVerdict;
+  userAccuracy: number | null;
+  masterAccuracy: number | null;
+  ply: number | null;
+};
 
-  if (params.fallbackTier === "better_than_game" || params.fallbackTier === "exact_match") {
-    return "better";
-  }
-  if (params.fallbackTier === "acceptable") return "similar";
-  return "worse";
+// Only the first departure from the game presents the same choice to both players.
+// Subsequent moves contribute to line quality, never to the reference point.
+export function compareSharedDecision(details: MoveAccuracyDetail[], expectedMoves: number): DecisionComparison {
+  const unavailable: DecisionComparison = {
+    verdict: "unavailable", userAccuracy: null, masterAccuracy: null, ply: null,
+  };
+  if (!expectedMoves || details.length !== expectedMoves ||
+      details.some((d, index) => d.ply !== index + 1 || !Number.isFinite(d.moveAccuracy))) return unavailable;
+  const fork = details.find((d) => !d.isExactGameMove);
+  if (!fork) return { ...unavailable, verdict: "matched" };
+  if (fork.winPercentAfterMaster === null || !Number.isFinite(fork.winPercentAfterMaster)) return unavailable;
+  const masterAccuracy = computeMoveAccuracy(fork.winPercentBefore, fork.winPercentAfterMaster);
+  const userAccuracy = fork.moveAccuracy;
+  return {
+    ply: fork.ply, userAccuracy, masterAccuracy,
+    verdict: resolveMasterComparisonVerdict({ userAccuracy, masterAccuracy, fallbackTier: "acceptable" }),
+  };
 }
 
 export function buildMasterComparisonCopy(params: {
@@ -377,6 +384,14 @@ export function buildMasterComparisonCopy(params: {
     };
   }
 
+  if (params.verdict === "matched") {
+    return { headline: { en: "You followed the game", tr: "Oyunla aynı hamleleri yaptın",
+      fr: "Vous avez suivi la partie", hi: "आपने खेल की चालें दोहराईं" }[locale], detail: "" };
+  }
+  if (params.verdict === "unavailable") {
+    return { headline: { en: "No comparable decision", tr: "Karşılaştırma yapılamadı",
+      fr: "Comparaison indisponible", hi: "तुलना उपलब्ध नहीं है" }[locale], detail: "" };
+  }
   if (params.verdict === "better") {
     const headline =
       locale === "tr"
@@ -794,20 +809,11 @@ function standardDeviation(values: number[]): number {
   return Math.sqrt(Math.max(0, variance));
 }
 
-function winPercentToWinningChance(winPercent: number): number {
-  return clamp((winPercent - 50) / 50, -1, 1);
-}
-
 function harmonicMean(values: number[]): number {
   if (!values.length) return 0;
   const denominator = values.reduce((sum, value) => sum + 1 / Math.max(0.0001, value), 0);
   if (denominator <= 0) return 0;
   return values.length / denominator;
-}
-
-function resolveVolatilityWindowSize(moveCount: number): number {
-  // Lichess-style window sizing from move count.
-  return clamp(Math.floor(moveCount / 10), 2, 8);
 }
 
 function createTierCounts(): Record<SummaryTier, number> {
@@ -1698,40 +1704,10 @@ export function computePuzzleAccuracy(details: MoveAccuracyDetail[]): PuzzleAccu
     };
   }
 
-  const winPercents: number[] = [
-    details[0]?.winPercentBefore ?? 50,
-    ...details.map((detail) => detail.winPercentAfter),
-  ];
-  const windowSize = resolveVolatilityWindowSize(details.length);
-  const windowAccuracies: Array<{ value: number; weight: number }> = [];
-
-  for (let start = 0; start + windowSize <= winPercents.length; start += 1) {
-    const window = winPercents.slice(start, start + windowSize);
-    const windowMoves = details.slice(start, start + windowSize);
-    const diffs: number[] = [];
-    for (let i = 1; i < window.length; i += 1) {
-      const prev = window[i - 1] ?? 50;
-      const next = window[i] ?? 50;
-      diffs.push(
-        Math.abs(winPercentToWinningChance(prev) - winPercentToWinningChance(next)),
-      );
-    }
-    const volatility = standardDeviation(diffs);
-    windowAccuracies.push({
-      value:
-        windowMoves.length > 0
-          ? average(windowMoves.map((move) => move.moveAccuracy))
-          : 0,
-      weight: volatility > 0 ? volatility : 1,
-    });
-  }
-
-  const volatilityWeightedAccuracy =
-    windowAccuracies.length > 0
-      ? weightedAverage(windowAccuracies)
-      : weightedAverage(details.map((detail) => ({ value: detail.moveAccuracy, weight: 1 })));
-  const harmonicAccuracy = harmonicMean(details.map((detail) => detail.moveAccuracy));
-  const blendedAccuracy = (volatilityWeightedAccuracy + harmonicAccuracy) / 2;
+  // Count every decision once. Keep the harmonic component for continuity
+  // with earlier scores without giving the final move an extra window.
+  const scores = details.map((detail) => detail.moveAccuracy);
+  const blendedAccuracy = (average(scores) + harmonicMean(scores)) / 2;
   const weightedLoss = weightedAverage(
     details.map((detail) => ({ value: detail.lossCp, weight: detail.weight })),
   );
@@ -1878,7 +1854,7 @@ function normalizeMasterReferenceMoveDetails(
   moveDetails: MoveAccuracyDetail[],
 ): MoveAccuracyDetail[] {
   const comparable = moveDetails.filter((detail) => detail.winPercentAfterMaster !== null);
-  // Use the same puzzle-accuracy pipeline as user accuracy (volatility + harmonic blend)
+  // Use the same puzzle-accuracy pipeline as user accuracy (arithmetic + harmonic blend)
   // so exact-match sequences remain numerically identical.
   return comparable
     .map((detail) => {

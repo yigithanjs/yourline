@@ -73,7 +73,7 @@ async function readCachedModel(): Promise<ArrayBuffer | null> {
       resolve(request.result instanceof ArrayBuffer ? request.result : null);
     };
     tx.oncomplete = () => db.close();
-    tx.onerror = () => {
+    tx.onabort = tx.onerror = () => {
       db.close();
       resolve(null);
     };
@@ -90,7 +90,7 @@ async function writeCachedModel(buffer: ArrayBuffer): Promise<void> {
       db.close();
       resolve();
     };
-    tx.onerror = () => {
+    tx.onabort = tx.onerror = () => {
       db.close();
       resolve();
     };
@@ -177,7 +177,7 @@ export async function installMaia2BrowserAssets(
   if (!MAIA2_PUBLIC_ASSETS_AVAILABLE) {
     throw new Error(MAIA2_ASSETS_UNAVAILABLE_MESSAGE);
   }
-  await loadModelBuffer(onProgress);
+  const model = await loadModelBuffer(onProgress);
   onProgress?.({ phase: "warming-runtime", loadedBytes: 0, totalBytes: null });
   await fetch(PRIMARY_WASM_URL, { cache: "force-cache" }).then((response) => {
     if (!response.ok) {
@@ -185,17 +185,30 @@ export async function installMaia2BrowserAssets(
     }
   });
   onProgress?.({ phase: "verifying", loadedBytes: 0, totalBytes: null });
-  await getMaia2BrowserEngine().predict({
+  await getMaia2BrowserEngine().warmup({
     fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     eloSelf: 1500,
     eloOppo: 1500,
-  });
+  }, model);
   onProgress?.({ phase: "ready", loadedBytes: 0, totalBytes: null });
 }
 
 export async function isMaia2BrowserModelCached(): Promise<boolean> {
   if (!MAIA2_PUBLIC_ASSETS_AVAILABLE) return false;
-  return (await readCachedModel()) !== null;
+  // Avoid cloning the full model out of IndexedDB on every move.
+  if (singleton?.hasSession()) return true;
+  const db = await openModelCache();
+  if (!db) return false;
+  try {
+    return await new Promise<boolean>((resolve) => {
+      const tx = db.transaction(MODEL_CACHE_STORE, "readonly");
+      const request = tx.objectStore(MODEL_CACHE_STORE).getKey(MODEL_CACHE_KEY);
+      request.onsuccess = () => resolve(request.result !== undefined);
+      request.onerror = tx.onabort = () => resolve(false);
+    });
+  } finally {
+    db.close();
+  }
 }
 
 function softmaxLegal(logits: Float32Array | number[], legalIndices: number[]): Maia2Move[] {
@@ -226,6 +239,10 @@ function toWinProbability(rawValue: number, blackToMove: boolean): number {
 export class Maia2BrowserEngine {
   private ortPromise: Promise<typeof Ort> | null = null;
   private sessionPromise: Promise<Ort.InferenceSession> | null = null;
+
+  hasSession(): boolean {
+    return this.sessionPromise !== null;
+  }
 
   async warmup(options: Maia2PredictOptions, installedModelBuffer: ArrayBuffer): Promise<void> {
     await this.loadSession(installedModelBuffer);
@@ -278,6 +295,9 @@ export class Maia2BrowserEngine {
         ort.env.wasm.wasmPaths = ORT_WASM_BASE_URL;
         ort.env.wasm.numThreads = 1;
         return ort;
+      }).catch((error) => {
+        this.ortPromise = null;
+        throw error;
       });
     }
     return this.ortPromise;
@@ -294,6 +314,9 @@ export class Maia2BrowserEngine {
           executionProviders: ["wasm"],
           graphOptimizationLevel: "all",
         });
+      }).catch((error) => {
+        this.sessionPromise = null;
+        throw error;
       });
     }
     return this.sessionPromise;
@@ -309,6 +332,7 @@ export async function warmMaia2BrowserEngineIfInstalled(
   options: Maia2PredictOptions,
 ): Promise<boolean> {
   if (!MAIA2_PUBLIC_ASSETS_AVAILABLE) return false;
+  if (singleton?.hasSession()) return true;
   const installedModelBuffer = await readCachedModel();
   if (!installedModelBuffer) return false;
   await getMaia2BrowserEngine().warmup(options, installedModelBuffer);

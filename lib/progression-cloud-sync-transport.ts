@@ -1,5 +1,6 @@
 "use client";
 
+import { isUuid } from "@/lib/progression-cloud-sync-utils";
 import { apiJson } from "@/lib/api/client";
 import type {
   ProgressionPushRequest,
@@ -52,7 +53,9 @@ export async function pushMergedSnapshotToCloud(
       dailyQuestDays: Object.values(merged.mergedDailyQuestHistory.days),
       lessonStars: Object.values(merged.mergedTrainingPathProgress.lessons),
       progress: merged.mergedProgress,
-      weakQueue: merged.mergedWeakQueue,
+      // PGN records (including removals) belong to IndexedDB on this device.
+      // Keep them in the merged local state, never in the database snapshot.
+      weakQueue: merged.mergedWeakQueue.filter((row) => isUuid(row.positionId)),
     },
   };
   const payload = await apiJson<ProgressionPushResponse>(

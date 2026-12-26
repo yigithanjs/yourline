@@ -52,7 +52,10 @@ describe("progression BFF client", () => {
           updatedAt: 0,
         },
         mergedTrainingPathProgress: { lessons: {} },
-        mergedWeakQueue: [],
+        mergedWeakQueue: ["pgn-training:32:local", "10000000-0000-4000-8000-000000000001"].map(
+          (positionId) => ({ positionId, intervalDays: 1, attempts: 1, easeFactor: 1.5,
+            updatedAt: 1, deletedAt: null, nextReviewAt: 1, lastAccuracy: 55 }),
+        ),
       },
       { forceFull: true, sincePushAtByDomain: {
         user_daily_quest_days: null,
@@ -66,6 +69,9 @@ describe("progression BFF client", () => {
     expect(path).toBe("/api/progression/snapshot");
     expect(init.method).toBe("PUT");
     expect(init.credentials).toBe("same-origin");
+    expect(JSON.parse(String(init.body)).snapshot.weakQueue).toEqual([
+      expect.objectContaining({ positionId: "10000000-0000-4000-8000-000000000001" }),
+    ]);
     expect(String(init.body)).not.toContain("userId");
   });
 });

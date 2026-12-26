@@ -160,8 +160,7 @@ export async function evaluateQuickPlayLineScoring(params: {
   }
 
   const playerTurn = params.playerColor === "white" ? "w" : "b";
-  const hasFullMasterCoverage = params.masterMovesUci.length >= params.moves.length;
-  let masterComparablePrefix = hasFullMasterCoverage;
+  let masterComparablePrefix = true;
   let userMoveIndex = 0;
 
   for (let idx = 0; idx < params.moves.length; idx += 1) {
@@ -262,17 +261,23 @@ export async function evaluateQuickPlayLineScoring(params: {
               winAfterMaster = afterWinPercent;
               vsMasterWinDelta = 0;
             } else {
-              const masterResult = await params.getReviewAnalysis(masterReplay.fen(), 1, params.signal);
+              // Score both alternatives against the same root evaluation. Matching
+              // the engine's first choice or ending the game needs no second search.
+              const terminal = resolveTerminalWhiteEvalCp(masterReplay);
+              const masterScore = terminal ?? (bestMoveUci && normalizeUci(bestMoveUci) === expectedMasterUci
+                ? bestEntry.scoreCp
+                : (await params.getReviewAnalysis(masterReplay.fen(), 1, params.signal)).scoreCp);
               assertNotAborted(params.signal);
-              if (masterResult.scoreCp !== null && masterResult.scoreCp !== undefined) {
-                const masterPlayer = toPlayerPerspectiveCp(masterResult.scoreCp, params.playerColor);
+              if (masterScore !== null && masterScore !== undefined) {
+                const masterPlayer = toPlayerPerspectiveCp(masterScore, params.playerColor);
                 winAfterMaster = computeWinPercentFromCp(masterPlayer);
                 vsMasterWinDelta = round1(afterWinPercent - winAfterMaster);
               }
             }
           }
         } catch {
-          // Ignore illegal or invalid master moves from this branch.
+          assertNotAborted(params.signal);
+          // An invalid historical move leaves this decision unscored.
         }
       }
     }
@@ -301,7 +306,9 @@ export async function evaluateQuickPlayLineScoring(params: {
     });
   }
 
-  const accuracy = accuracyDetails.length ? computePuzzleAccuracy(accuracyDetails) : null;
+  const accuracy = userMoveIndex > 0 && accuracyDetails.length === userMoveIndex
+    ? computePuzzleAccuracy(accuracyDetails)
+    : null;
   return { moveDetails: accuracyDetails, accuracy };
 }
 

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearWeakPositionQueue,
+  collectDueByMode,
+  purgeWeakPositionTombstones,
   getActiveDueWeakPositionsCount,
   getActiveWeakPositionsCount,
   getDueWeakPositions,
@@ -129,6 +131,7 @@ describe("training spaced repetition", () => {
     expect(getActiveDueWeakPositionsCount()).toBe(1);
     expect(getFixedDueWeakPositionsCount()).toBe(1);
     expect(getNextActiveWeakPositions(10).length).toBe(2);
+    expect(collectDueByMode("active", 10).map((row) => row.positionId)).toEqual(["active-due"]);
     expect(getNextFixedWeakPositions(10).length).toBe(1);
   });
 
@@ -214,5 +217,25 @@ describe("training spaced repetition", () => {
 
     expect(getFixedWeakPositionsCount()).toBe(0);
     expect(getActiveWeakPositionsCount()).toBe(1);
+  });
+  it("brings a missed long-interval review back promptly", () => {
+    replaceWeakPositionQueue([{ positionId: "late", nextReviewAt: Date.now(), intervalDays: 45,
+      attempts: 5, lastAccuracy: 96, easeFactor: 2.8, updatedAt: Date.now() }]);
+    recordReviewOutcome({ positionId: "late", queueMode: "active", accuracy: 40 });
+    expect(readWeakPositionQueue()[0].intervalDays).toBe(0.25);
+  });
+
+  it("does not treat removal as successful retention or purge retained items", () => {
+    for (const positionId of ["removed", "retained"]) {
+      upsertWeakPosition({ positionId, accuracy: 91 });
+    }
+    removeWeakPosition("removed");
+    expect(getFixedWeakPositionsCount()).toBe(0);
+    recordReviewOutcome({ positionId: "retained", queueMode: "active", accuracy: 90 });
+    expect(getFixedWeakPositionsCount()).toBe(1);
+    expect(purgeWeakPositionTombstones(-1)).toBe(1);
+    expect(getFixedWeakPositionsCount()).toBe(1);
+    expect(removeWeakPositions(["retained"])).toBe(1);
+    expect(getFixedWeakPositionsCount()).toBe(0);
   });
 });

@@ -13,6 +13,7 @@ import {
   computeMasterReferenceAccuracy,
   computeMasterReferenceAccuracyDiagnostics,
   computePuzzleAccuracy,
+  compareSharedDecision,
   computeMoveAccuracy,
   computeWinPercentFromCp,
   enforceMasterComparableTier,
@@ -170,7 +171,7 @@ describe("enforceMasterComparableTier", () => {
     expect(severityToReviewColor("blunder")).toBe("red");
   });
 
-  it("resolves master-comparison verdict with user-better priority and grace handling", () => {
+  it("resolves master-comparison verdict with a symmetric two-point threshold", () => {
     expect(
       resolveMasterComparisonVerdict({
         userAccuracy: 90,
@@ -201,7 +202,7 @@ describe("enforceMasterComparableTier", () => {
         masterAccuracy: 99,
         fallbackTier: "slightly_worse",
       }),
-    ).toBe("similar");
+    ).toBe("worse");
 
     expect(
       resolveMasterComparisonVerdict({
@@ -209,7 +210,7 @@ describe("enforceMasterComparableTier", () => {
         masterAccuracy: 79,
         fallbackTier: "acceptable",
       }),
-    ).toBe("similar");
+    ).toBe("worse");
   });
 
   it("never returns worse when user accuracy is higher than master accuracy", () => {
@@ -223,30 +224,26 @@ describe("enforceMasterComparableTier", () => {
     ).toBe("better");
   });
 
-  it("falls back to summary tier mapping when master accuracy is unavailable", () => {
-    expect(
-      resolveMasterComparisonVerdict({
-        userAccuracy: 82,
-        masterAccuracy: null,
-        fallbackTier: "better_than_game",
-      }),
-    ).toBe("better");
+  it("withholds a comparison when the reference is unavailable", () => {
+    for (const fallbackTier of ["better_than_game", "acceptable", "significantly_worse", "exact_match"] as const) {
+      expect(resolveMasterComparisonVerdict({ userAccuracy: 82, masterAccuracy: null, fallbackTier })).toBe("unavailable");
+    }
+  });
 
-    expect(
-      resolveMasterComparisonVerdict({
-        userAccuracy: 82,
-        masterAccuracy: null,
-        fallbackTier: "acceptable",
-      }),
-    ).toBe("similar");
-
-    expect(
-      resolveMasterComparisonVerdict({
-        userAccuracy: 82,
-        masterAccuracy: null,
-        fallbackTier: "significantly_worse",
-      }),
-    ).toBe("worse");
+  it("compares only the first different move and requires complete evidence", () => {
+    const move = { ply: 1, san: "e4", lossCp: 0, moveAccuracy: 100, weight: 1,
+      precisionDemandCp: 0, winPercentBefore: 50, winPercentAfter: 50, winPercentBest: 50,
+      winPercentLoss: 0, winPercentAfterMaster: 50, vsMasterWinDelta: 0, isExactGameMove: true };
+    const fork = { ...move, ply: 2, isExactGameMove: false, winPercentAfterMaster: 44 };
+    expect(compareSharedDecision([move], 1).verdict).toBe("matched");
+    expect(compareSharedDecision([move, fork], 3).verdict).toBe("unavailable");
+    expect(compareSharedDecision([move, { ...fork, winPercentAfterMaster: null }], 2).verdict).toBe("unavailable");
+    expect(compareSharedDecision([move, fork, { ...fork, ply: 3, moveAccuracy: 0 }], 3))
+      .toMatchObject({ verdict: "better", ply: 2 });
+    for (const delta of [-1.9, 0, 1.9]) {
+      expect(resolveMasterComparisonVerdict({ userAccuracy: 80 + delta, masterAccuracy: 80,
+        fallbackTier: "acceptable" })).toBe("similar");
+    }
   });
 
   it("builds direct master-comparison copy", () => {
@@ -684,3 +681,15 @@ describe("enforceMasterComparableTier", () => {
   });
 });
 
+
+it("weights each decision equally regardless of where a single error occurs", () => {
+  const scores = [0, 1, 2, 3].map((errorIndex) =>
+    computePuzzleAccuracy([0, 1, 2, 3].map((index) => ({
+      ply: index + 1, san: "e4", weight: 1, precisionDemandCp: 0,
+      winPercentAfterMaster: null, vsMasterWinDelta: null, isExactGameMove: false,
+      winPercentBefore: 50, winPercentBest: 50, winPercentAfter: index === errorIndex ? 42 : 50,
+      lossCp: index === errorIndex ? 88 : 0, winPercentLoss: index === errorIndex ? 8 : 0,
+      moveAccuracy: index === errorIndex ? 70.7 : 100,
+    }))).puzzleAccuracy);
+  expect(new Set(scores).size).toBe(1);
+});

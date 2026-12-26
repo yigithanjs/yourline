@@ -63,13 +63,9 @@ export function formatSummaryAccuracyLabel(
   locale: UiLocale,
 ): string | null {
   if (accuracy === null) return null;
-  const roundedAccuracy = Number(accuracy.toFixed(1));
-  if (roundedAccuracy !== 59) {
-    return `${roundedAccuracy.toFixed(1)}%`;
-  }
-  if (locale === "tr") return "Dusuk";
-  if (locale === "fr") return "Faible";
-  return "Low";
+  if (!Number.isFinite(accuracy)) return null;
+  const value = accuracy.toFixed(1);
+  return `${locale === "fr" || locale === "tr" ? value.replace(".", ",") : value}%`;
 }
 
 export function formatSummaryMasterAccuracyLabel(params: {

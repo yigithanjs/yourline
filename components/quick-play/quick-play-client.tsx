@@ -44,7 +44,7 @@ import {
   enforceMasterComparableTier,
   computeGapVsMaster,
   resolveCoreSummaryTier,
-  resolveMasterComparisonVerdict,
+  compareSharedDecision,
   toUci,
   toNaturalDisplayName,
   toShortDisplayName,
@@ -207,7 +207,7 @@ import { useBoardResize } from "@/lib/board-resize";
 import { useChessgroundLayoutSync } from "@/lib/chessground-layout-sync";
 import { LessonCompleteCelebration } from "@/components/quick-play/lesson-complete-celebration";
 import { QuickPlaySummaryPanel } from "@/components/quick-play/quick-play-summary-panel";
-import { Maia2InstallCard } from "@/components/maia2-install-card";
+import { useTrainingReply } from "@/components/quick-play/use-training-reply";
 import {
   AnalysisBoardMaiaPanel,
   type AnalysisBoardMaiaMove,
@@ -230,6 +230,7 @@ import {
   clearLessonAttemptSnapshot,
   hydrateLessonAttemptState,
   readLessonAttemptSnapshot,
+  writeLessonAttemptSnapshot,
 } from "@/lib/quick-play-attempt-storage";
 import {
   parseUciMove as uciToMove,
@@ -277,7 +278,7 @@ import {
   isMaia2BrowserModelCached,
   type Maia2InstallProgress,
 } from "@/lib/maia2/maia2-browser-engine";
-import { MAIA2_DEFAULT_MASTERY_RATING } from "@/lib/maia2/maia2-ratings";
+import { MAIA2_DEFAULT_MASTERY_RATING, MAIA2_RATING_OPTIONS, toMaia2RatingCategory } from "@/lib/maia2/maia2-ratings";
 import { scheduleInstalledMaia2Warmup } from "@/lib/maia2/maia2-session-warmup";
 
 function isLocalPgnTrainingPositionId(positionId: string): boolean {
@@ -285,7 +286,7 @@ function isLocalPgnTrainingPositionId(positionId: string): boolean {
 }
 
 type Phase = "play" | "summary" | "reveal" | "done";
-type OpponentReplySource = "maia2" | "stockfish_fallback";
+type OpponentReplySource = "maia2" | "stockfish" | "historical" | null;
 type RevealAnalysisLens = "stockfish" | "maia";
 type MaiaPredictionStatus =
   | "idle"
@@ -347,7 +348,7 @@ const MAX_FULL_MOVES = 4;
 const STOCKFISH_REVEAL_VISIBILITY_KEY = "yourline.quickPlay.showStockfish";
 const REVEAL_ANALYSIS_MAX_DEPTH = 30;
 const REVEAL_ANALYSIS_DEEPEN_STEP = 4;
-const MAIA_PREDICTION_RATING_OPTIONS = [1100, 1300, 1500, 1700, 1900, 2000, 2200];
+
 const MAIA_PREDICTION_DEBOUNCE_MS = 180;
 const START_FEN = new Chess().fen();
 const MASTER_ACCURACY_TRACE_STORAGE_KEY = "yourline.dev.master-accuracy-trace.v1";
@@ -471,9 +472,7 @@ function resolveDefaultMaiaPredictionRating(
   const ratingSparring = sessionSource?.ratingSparring;
   if (!ratingSparring) return MAIA2_DEFAULT_MASTERY_RATING;
   const averageRating = Math.round((ratingSparring.whiteRating + ratingSparring.blackRating) / 2);
-  return MAIA_PREDICTION_RATING_OPTIONS.reduce((closest, option) =>
-    Math.abs(option - averageRating) < Math.abs(closest - averageRating) ? option : closest,
-  );
+  return MAIA2_RATING_OPTIONS[toMaia2RatingCategory(averageRating)];
 }
 
 function readMasterAccuracyTraceEnabled(): boolean {
@@ -693,19 +692,6 @@ function readRevealStockfishVisibilityPreference(): boolean {
 function writeRevealStockfishVisibilityPreference(enabled: boolean) {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(STOCKFISH_REVEAL_VISIBILITY_KEY, enabled ? "1" : "0");
-}
-
-function isHardReloadNavigation(): boolean {
-  if (typeof window === "undefined") return false;
-  const navigationEntries = window.performance.getEntriesByType(
-    "navigation",
-  ) as PerformanceNavigationTiming[];
-  const currentEntry = navigationEntries[0];
-  if (currentEntry?.type === "reload") return true;
-  const legacyPerformance = window.performance as Performance & {
-    navigation?: { type?: number };
-  };
-  return legacyPerformance.navigation?.type === 1;
 }
 
 export function formatAnalysisScore(params: {
@@ -1208,9 +1194,9 @@ goDeeperAria: "Target analysis depth ?? 4 ??????",
       summaryScoreGuideTitle: "Read these scores correctly",
       summaryScoreGuideToggle: "Why these scores?",
       summaryUserScoreGuide:
-        "Your score tracks the practical quality of your decisions in this line.",
+        "Every scored move counts equally in your line. A major error caps the score at 74%, a collapse at 59%.",
       summaryMasterScoreGuide:
-        "The reference score tracks that player's historical continuation only and does not change with your run.",
+        "The reference covers the original line. Only the first different move decides the comparison. A gap under two accuracy points is a tie.",
       exploreMasterInPosition: "Explore {master}'s continuation from this position.",
       revealGuide:
         "Reveal answers two questions: what {master} played here, and what the engine prefers from this position.",
@@ -1353,7 +1339,7 @@ goDeeperAria: "Increase target analysis depth by 4",
   const [userMoveCount, setUserMoveCount] = useState(0);
   const [enginePendingMove, setEnginePendingMove] = useState(false);
   const [opponentReplySource, setOpponentReplySource] =
-    useState<OpponentReplySource>("stockfish_fallback");
+    useState<OpponentReplySource>(null);
   const [revealAnalysisLens, setRevealAnalysisLens] =
     useState<RevealAnalysisLens>("stockfish");
   const [maiaRating, setMaiaRating] = useState(MAIA2_DEFAULT_MASTERY_RATING);
@@ -1368,7 +1354,7 @@ goDeeperAria: "Increase target analysis depth by 4",
   const [maiaInstallProgress, setMaiaInstallProgress] =
     useState<Maia2InstallProgress | null>(null);
   const [maiaRefreshNonce, setMaiaRefreshNonce] = useState(0);
-  const [maiaInstallPromptEligible, setMaiaInstallPromptEligible] = useState(false);
+  const { requestReply, cancelReply, replyDialog } = useTrainingReply();
   const [branchMode, setBranchMode] = useState(false);
   const [branchBaseFen, setBranchBaseFen] = useState<string | null>(null);
   const [branchMoves, setBranchMoves] = useState<FullGameMove[]>([]);
@@ -1389,6 +1375,7 @@ goDeeperAria: "Increase target analysis depth by 4",
   >({});
   const [ephemeralNotice, setEphemeralNotice] = useState<EphemeralNotice>(null);
   const [promotionRequest, setPromotionRequest] = useState<PromotionRequestState | null>(null);
+  const [scoringFailed, setScoringFailed] = useState(false);
   const [summaryScoringPending, setSummaryScoringPending] = useState(false);
   const [summaryEndedEarly, setSummaryEndedEarly] = useState(false);
   const [summarySnapshot, setSummarySnapshot] = useState<QuickPlaySummarySnapshot | null>(null);
@@ -1667,7 +1654,7 @@ goDeeperAria: "Increase target analysis depth by 4",
     setLessonResumeInitialized(false);
 
     const shouldResetFromEscape = consumeLessonEscapeReset(lessonId);
-    if (isHardReloadNavigation() || shouldResetFromEscape) {
+    if (shouldResetFromEscape) {
       clearLessonContinuitySnapshots(lessonId);
       pendingHydratedResetsRemainingRef.current = null;
       setResumeRevealPositionId(null);
@@ -1715,6 +1702,21 @@ goDeeperAria: "Increase target analysis depth by 4",
     );
     const fallbackIndex = Math.max(0, Math.min(snapshot.index, positions.length - 1));
     const nextIndex = indexFromPositionId >= 0 ? indexFromPositionId : fallbackIndex;
+    const previousScores = readLessonAttemptSnapshot(lessonId)?.scores ?? [];
+    const through = snapshot.phase === "reveal" ? nextIndex + 1 : nextIndex;
+    const restored = previousScores.filter((score) => score.puzzleIndex <= through &&
+      positions[score.puzzleIndex - 1]?.id === score.positionId);
+    // An old snapshot may lack scores. Return to the first unscored board
+    // rather than claiming completion from a partial set.
+    const missing = positions.findIndex((_, i) => i < through &&
+      !restored.some((score) => score.puzzleIndex === i + 1));
+    if (missing >= 0) {
+      setPuzzleRecords(restored.filter((score) => score.puzzleIndex <= missing));
+      setIndex(missing);
+      setLessonResumeInitialized(true);
+      return;
+    }
+    setPuzzleRecords(restored);
     setIndex(nextIndex);
     const resetCounterSnapshot = readLessonResetCounterSnapshot(lessonId);
     const hydratedResetsRemaining =
@@ -2085,7 +2087,13 @@ goDeeperAria: "Increase target analysis depth by 4",
 
   useEffect(() => {
     puzzleRecordsRef.current = puzzleRecords;
-  }, [puzzleRecords]);
+    const lessonId = sessionSource?.lessonId;
+    if (!lessonId || !puzzleRecords.length || !lessonResumeInitialized) return;
+    const attempt = readLessonAttemptSnapshot(lessonId);
+    if (attempt && puzzleRecords.every((row) => attempt.positions[row.puzzleIndex - 1]?.id === row.positionId)) {
+      writeLessonAttemptSnapshot({ ...attempt, scores: puzzleRecords, savedAt: Date.now() });
+    }
+  }, [puzzleRecords, sessionSource?.lessonId, lessonResumeInitialized]);
 
   useEffect(() => {
     if (!branchAnchor || !branchBaseFen || !branchLineId) return;
@@ -2188,7 +2196,9 @@ goDeeperAria: "Increase target analysis depth by 4",
   const masterColor = playerColor;
   const opponentColor: PlayerColor = masterColor === "white" ? "black" : "white";
   const opponentResponderLabel =
-    opponentReplySource === "stockfish_fallback" ? "Stockfish" : "Maia";
+    opponentReplySource === "stockfish" ? "Stockfish" :
+      opponentReplySource === "maia2" ? "Maia" :
+        opponentReplySource === "historical" ? "Game reply" : "Opponent";
   const opponentName = position?.opponent_name ?? opponentResponderLabel;
   const masterName = position?.master_name ?? "Master";
   const masterDisplayName = useMemo(() => toNaturalDisplayName(masterName), [masterName]);
@@ -2938,6 +2948,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         }
       };
       setIsLoadingEval(true);
+      setScoringFailed(false);
       setSummaryScoringPending(true);
       summarySnapshotRef.current = null;
       setSummarySnapshot(null);
@@ -2999,6 +3010,14 @@ goDeeperAria: "Increase target analysis depth by 4",
         });
         assertNotAborted();
         const puzzleAccuracy = lineScoring.accuracy;
+        const expectedMoves = userLineHistory.filter((move) =>
+          move.color === (playerColor === "white" ? "w" : "b"),
+        ).length;
+        if (!puzzleAccuracy || !expectedMoves || lineScoring.moveDetails.length !== expectedMoves ||
+            !Number.isFinite(puzzleAccuracy.puzzleAccuracy)) {
+          throw new Error("Incomplete move analysis");
+        }
+        const decision = compareSharedDecision(lineScoring.moveDetails, expectedMoves);
         const directMasterReferenceDiagnostics = computeMasterReferenceAccuracyDiagnostics(
           lineScoring.moveDetails,
         );
@@ -3196,6 +3215,12 @@ goDeeperAria: "Increase target analysis depth by 4",
         setSummaryTerminalOutcome(summarySnapshotValue.terminalOutcome);
         setEndEval(summarySnapshotValue.endCp);
         setDeltaEval(summarySnapshotValue.deltaCp);
+        if (reason === "finish_now") {
+          // The player requested a preview before the scheduled replies finished.
+          // Keep the analysis available without crediting a full attempt.
+          setPuzzleRecords((prev) => prev.filter((record) => record.puzzleIndex !== index + 1));
+          return;
+        }
         setPuzzleRecords((prev) => {
           const worstMove = summarySnapshotValue.puzzleAccuracy?.moveDetails
             ? [...summarySnapshotValue.puzzleAccuracy.moveDetails].sort(
@@ -3209,7 +3234,9 @@ goDeeperAria: "Increase target analysis depth by 4",
             startCp: summarySnapshotValue.startCp,
             endCp: summarySnapshotValue.endCp,
             gapVsMasterCp: summarySnapshotValue.gapVsMasterCp,
-            puzzleAccuracy: summarySnapshotValue.puzzleAccuracy?.puzzleAccuracy ?? 0,
+            puzzleAccuracy: puzzleAccuracy.puzzleAccuracy,
+            decision,
+            scoreVersion: 2,
             masterReferenceAccuracy: summarySnapshotValue.masterReferenceAccuracy,
             worstMove,
             comparisonMode: summarySnapshotValue.comparisonMode,
@@ -3221,6 +3248,11 @@ goDeeperAria: "Increase target analysis depth by 4",
       } catch (error) {
         if (isAnalysisCancelledError(error)) {
           return;
+        }
+        if (!provisionalSummaryOpened) {
+          setScoringFailed(true);
+          setEnginePendingMove(false);
+          isBusyRef.current = false;
         }
         if (provisionalSummaryOpened) {
           setSummaryMasterReferenceEstimate(null);
@@ -3273,109 +3305,45 @@ goDeeperAria: "Increase target analysis depth by 4",
       return move as Move;
     };
 
-    const playOpponentMove = async (forcedReplyUci: string | null): Promise<void> => {
+    const playOpponentMove = async (forcedReplyUci: string | null) => {
       setEnginePendingMove(true);
+      const replyFen = chess.fen();
       try {
         const thinkStartedAt = Date.now();
-        if (forcedReplyUci) {
-          await waitRemainingMs(thinkStartedAt, quickPlaySettingsRef.current.analysisMoveTimeMs);
-          const forcedMove = applyUciMove(forcedReplyUci);
-          if (forcedMove) {
-            setBoardFromChess({ deferUi: true, lockInteraction: true });
-            const soundType: MoveSoundType = forcedMove.san.includes("+")
-              ? "check"
-              : forcedMove.captured
-                ? "capture"
-                : "move";
-            playMoveSound(soundType);
-            noticeSeqRef.current += 1;
-            setEphemeralNotice({
-              id: noticeSeqRef.current,
-              text: `Matched ${trainingSideName}'s move. Continuing in ${trainingSideName}'s game line.`,
-              tone: "success",
-              expiresAt: Date.now() + 1900,
-            });
-            return;
-          }
-        }
-        const replyFen = chess.fen();
-        const maiaRatings = resolveMaia2ReplyRatings({
-          sessionSource,
-          opponentColor,
-          playerColor,
+        const reply = await requestReply({
+          position: { fen: replyFen, ...resolveMaia2ReplyRatings({ sessionSource, opponentColor, playerColor }) },
+          seed: [position.id, chess.history().length, replyFen].join(":"),
+          historical: forcedReplyUci,
+          canReview: true,
+          playStockfish: async () => (await analyze(replyFen, {
+            depth: moveDepth, movetimeMs: moveMoveTimeMs,
+          })).bestMoveUci ?? null,
         });
-        const seed = [
-          sessionSource?.setId ?? sessionSource?.lessonId ?? "quick-play",
-          position.id,
-          chess.history().length,
-          replyFen,
-        ].join(":");
-        let replyUci: string | null = null;
-        let replySource: "maia2" | "stockfish_fallback" = "stockfish_fallback";
-        let maiaInstalled = false;
-        try {
-          maiaInstalled = await isMaia2BrowserModelCached();
-        } catch (error) {
-          if (process.env.NODE_ENV !== "production") {
-            console.debug("[quick-play] Maia-2 cache check failed; using Stockfish", error);
-          }
+        if (chessRef.current !== chess || phaseRef.current !== "play") return false;
+        if (reply.source === "review") {
+          await finalizeLineToSummary(chess, "finish_now");
+          return false;
         }
-        if (maiaInstalled) {
-          try {
-            const maiaMove = await getMaia2BrowserEngine().play({
-              fen: replyFen,
-              eloSelf: maiaRatings.eloSelf,
-              eloOppo: maiaRatings.eloOppo,
-              sampling: "top",
-              seed,
-            });
-            replyUci = maiaMove?.uci ?? null;
-            if (replyUci) {
-              replySource = "maia2";
-              setMaiaInstallPromptEligible(false);
-            }
-          } catch (error) {
-            if (process.env.NODE_ENV !== "production") {
-              console.debug("[quick-play] Maia-2 reply failed; falling back to Stockfish", error);
-            }
-          }
-        } else {
-          setMaiaInstallPromptEligible(true);
-        }
-        if (!replyUci) {
-          replySource = "stockfish_fallback";
-          const result = await analyze(replyFen, {
-            depth: moveDepth,
-            movetimeMs: moveMoveTimeMs,
-          });
-          replyUci = result.bestMoveUci;
-        }
-        if (!replyUci) return;
+        if (!reply.uci) return false;
         await waitRemainingMs(thinkStartedAt, quickPlaySettingsRef.current.analysisMoveTimeMs);
-        const engineMove = applyUciMove(replyUci);
-        if (!engineMove) return;
-        setOpponentReplySource(replySource);
+        if (chessRef.current !== chess || chess.fen() !== replyFen || phaseRef.current !== "play") return false;
+        const move = applyUciMove(reply.uci);
+        if (!move) return false;
+        setOpponentReplySource(reply.source);
         setBoardFromChess({ deferUi: true, lockInteraction: true });
-        const soundType: MoveSoundType = engineMove.san.includes("+")
-          ? "check"
-          : engineMove.captured
-            ? "capture"
-            : "move";
-        playMoveSound(soundType);
-        if (process.env.NODE_ENV !== "production") {
-          noticeSeqRef.current += 1;
-          setEphemeralNotice({
-            id: noticeSeqRef.current,
-            text:
-              replySource === "maia2"
-                ? `DEV: Maia-2 reply ${replyUci} (${maiaRatings.eloSelf} vs ${maiaRatings.eloOppo})`
-                : `DEV: Stockfish fallback reply ${replyUci}`,
-            tone: "info",
-            expiresAt: Date.now() + 2600,
-          });
-        }
+        playMoveSound(move.san.includes("+") ? "check" : move.captured ? "capture" : "move");
+        noticeSeqRef.current += 1;
+        setEphemeralNotice({
+          id: noticeSeqRef.current,
+          text: reply.source === "historical"
+            ? `Matched ${trainingSideName}'s move. Game reply: ${move.san}`
+            : `${reply.source === "maia2" ? "Maia" : "Stockfish"} replied ${move.san}`,
+          tone: reply.source === "historical" ? "success" : "info",
+          expiresAt: Date.now() + 2400,
+        });
+        return true;
       } finally {
-        setEnginePendingMove(false);
+        if (chessRef.current === chess) setEnginePendingMove(false);
       }
     };
 
@@ -3403,7 +3371,7 @@ goDeeperAria: "Increase target analysis depth by 4",
     }
 
     if (!isPlayerToMove) {
-      await playOpponentMove(getForcedMasterReplyUci(chess));
+      if (!await playOpponentMove(getForcedMasterReplyUci(chess))) return;
       if (chess.isGameOver()) {
         await finalizeLineToSummary(chess);
         userThinkStartedAtRef.current = null;
@@ -3432,6 +3400,7 @@ goDeeperAria: "Increase target analysis depth by 4",
     analyze,
     finalizeLineToSummary,
     getForcedMasterReplyUci,
+    requestReply,
     position,
     playerColor,
     setBoardFromChess,
@@ -3463,8 +3432,9 @@ goDeeperAria: "Increase target analysis depth by 4",
     reviewSessionRef.current += 1;
     reviewLineScoringCacheRef.current.clear();
     reviewLineScoringInFlightRef.current.clear();
+    setScoringFailed(false);
     if (index === 0) {
-      setPuzzleRecords([]);
+      if (!sessionSource?.lessonId || !readLessonResumeSnapshot(sessionSource.lessonId)) setPuzzleRecords([]);
       setSetSummary(null);
       reviewFenAnalysisCacheRef.current.clear();
     }
@@ -3502,7 +3472,8 @@ goDeeperAria: "Increase target analysis depth by 4",
     setUserMoveCount(0);
     setTargetLineShineActive(false);
     setEnginePendingMove(false);
-    setMaiaInstallPromptEligible(false);
+    cancelReply();
+    setOpponentReplySource(null);
     userMoveCountRef.current = 0;
     targetLineShineFiredRef.current = false;
     transitionNotationToMainline("mainline");
@@ -3550,38 +3521,27 @@ goDeeperAria: "Increase target analysis depth by 4",
     setMoveRows([]);
     setBoardFromChessRef.current?.({ skipConfigSync: false });
 
-    try {
-      setOpponentReplySource((await isMaia2BrowserModelCached()) ? "maia2" : "stockfish_fallback");
-    } catch {
-      setOpponentReplySource("stockfish_fallback");
-    }
-
-    const isPlayerToMove =
-      (chess.turn() === "w" && playerColor === "white") ||
-      (chess.turn() === "b" && playerColor === "black");
-
+    const isPlayerToMove = chess.turn() === (playerColor === "white" ? "w" : "b");
     if (!isPlayerToMove) {
       setEnginePendingMove(true);
-      setOpponentReplySource("stockfish_fallback");
+      const fen = chess.fen();
       try {
-        const thinkStartedAt = Date.now();
-        const result = await analyze(chess.fen(), {
-          depth: moveDepth,
-          movetimeMs: moveMoveTimeMs,
+        const reply = await requestReply({
+          position: { fen, eloSelf: maiaWarmupRatings.eloSelf, eloOppo: maiaWarmupRatings.eloOppo },
+          seed: [position.id, 0, fen].join(":"),
+          historical: masterLineUci[0] ?? null,
+          canReview: false,
+          playStockfish: async () => (await analyze(fen, {
+            depth: moveDepth, movetimeMs: moveMoveTimeMs,
+          })).bestMoveUci ?? null,
         });
-        if (result.bestMoveUci) {
-          await waitRemainingMs(thinkStartedAt, quickPlaySettingsRef.current.analysisMoveTimeMs);
-          const parsed = uciToMove(result.bestMoveUci);
-          if (parsed) {
-            const move = chess.move(parsed);
-            if (move) {
-              lastMoveRef.current = [move.from as Key, move.to as Key];
-            }
-          }
-          setBoardFromChessRef.current?.();
-        }
+        if (!reply.uci || chessRef.current !== chess || chess.fen() !== fen) return;
+        const move = chess.move(reply.uci);
+        lastMoveRef.current = [move.from as Key, move.to as Key];
+        setOpponentReplySource(reply.source);
+        setBoardFromChessRef.current?.();
       } finally {
-        setEnginePendingMove(false);
+        if (chessRef.current === chess) setEnginePendingMove(false);
       }
     }
 
@@ -3604,11 +3564,12 @@ goDeeperAria: "Increase target analysis depth by 4",
         depth: evalDepth,
         movetimeMs: evalMoveTimeMs,
       });
+      if (chessRef.current !== chess) return;
       const normalizedStartCp = startResult.scoreCp ?? seededStartCp;
       startEvalCpRef.current = normalizedStartCp;
       setStartEval(normalizedStartCp);
     } finally {
-      setIsLoadingEval(false);
+      if (chessRef.current === chess) setIsLoadingEval(false);
     }
   }, [
     analyze,
@@ -3621,6 +3582,11 @@ goDeeperAria: "Increase target analysis depth by 4",
     evalMoveTimeMs,
     positions.length,
     sessionSource?.lessonId,
+    maiaWarmupRatings.eloSelf,
+    maiaWarmupRatings.eloOppo,
+    masterLineUci,
+    cancelReply,
+    requestReply,
     cancelRevealAnalysisWork,
     transitionNotationToMainline,
   ]);
@@ -4799,6 +4765,7 @@ goDeeperAria: "Increase target analysis depth by 4",
   ]);
 
   const handleNextPosition = useCallback(() => {
+    if (phaseRef.current === "done" || scoringFailed || summaryScoringPending) return;
     if (recordActivationMilestone("position_completed")) {
       void syncActivationMilestones().catch(() => undefined);
     }
@@ -4821,10 +4788,11 @@ goDeeperAria: "Increase target analysis depth by 4",
       const completedRecords = puzzleRecordsRef.current;
       const nextSetSummary = buildQuickPlaySetSummary(completedRecords, positions.length);
       setSetSummary(nextSetSummary);
-      if (sessionSource?.ratingSparring) {
+      if (sessionSource?.ratingSparring && completedRecords.length) {
         const sparringProgress = recordRatingSparringResult({
           sampledRating: sessionSource.ratingSparring.sampledRating,
           records: completedRecords.map((record) => ({
+            decision: record.decision,
             userAccuracy: record.puzzleAccuracy,
             originalAccuracy: record.masterReferenceAccuracy ?? null,
             tier: record.tier,
@@ -4843,7 +4811,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       } else {
         setRatingSparringSetScore(null);
       }
-      if (sessionSource?.lessonId) {
+      if (sessionSource?.lessonId && completedRecords.length === positions.length) {
         const starsEarned = computeLessonStarsFromAccuracy(nextSetSummary.setAccuracy);
         const progressEntry = recordTrainingPathLessonResult({
           lessonId: sessionSource.lessonId,
@@ -4863,7 +4831,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         negative: number;
         queueMode: WeakQueueMode;
       } | null = null;
-      if (reviewQueueMode && !isGuestTrialSession) {
+      if (reviewQueueMode && !isGuestTrialSession && completedRecords.length) {
         let positive = 0;
         completedRecords.forEach((record) => {
           const normalizedAccuracy = Number.isFinite(record.puzzleAccuracy)
@@ -4897,7 +4865,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         phase: position.phase,
         difficulty: position.difficulty,
       }));
-      if (!isGuestTrialSession) {
+      if (!isGuestTrialSession && completedRecords.length) {
         const recentSessions = readTrainingSessions();
 
         const recommendation = deriveFocusRecommendation({
@@ -4923,8 +4891,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         if (!reviewQueueMode) {
           completedRecords.forEach((record) => {
             const weakRecord =
-              record.tier === "slightly_worse" ||
-              record.tier === "significantly_worse" ||
+              record.decision?.verdict === "worse" ||
               record.puzzleAccuracy < 60 ||
               (record.worstMove?.winPercentLoss ?? 0) >= INACCURACY_WIN_DROP;
             if (!weakRecord) return;
@@ -4943,6 +4910,7 @@ goDeeperAria: "Increase target analysis depth by 4",
             ? sessionSource.mode
             : "quick_play";
         const sessionEntry = {
+          scoreVersion: 2 as const,
           id: `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           createdAt: Date.now(),
           mode: persistedSessionMode,
@@ -4997,7 +4965,7 @@ goDeeperAria: "Increase target analysis depth by 4",
     setPhase("play");
     setResetsRemaining(getInitialResetsRemaining());
     setIndex((prev) => prev + 1);
-  }, [cancelRevealAnalysisWork, clearBoardShapes, index, isGuestTrialSession, positions, sessionSource]);
+  }, [cancelRevealAnalysisWork, clearBoardShapes, index, isGuestTrialSession, positions, sessionSource, scoringFailed, summaryScoringPending]);
 
   const canRevealPrev = useMemo(() => {
     if (phase !== "reveal") return false;
@@ -5886,8 +5854,6 @@ goDeeperAria: "Increase target analysis depth by 4",
       });
       if (maiaPredictionTokenRef.current !== token) return;
       setMaiaInstallProgress(null);
-      setOpponentReplySource("maia2");
-      setMaiaInstallPromptEligible(false);
       setRevealAnalysisLens("maia");
       setMaiaRefreshNonce((previous) => previous + 1);
     } catch (error) {
@@ -5898,15 +5864,6 @@ goDeeperAria: "Increase target analysis depth by 4",
       setMaiaPredictionStatus("error");
     }
   }, [quickPlayText.maiaUnavailable]);
-
-  const handleMaiaInstalledFromPrompt = useCallback(() => {
-    setOpponentReplySource("maia2");
-    setMaiaInstallPromptEligible(false);
-    if (phaseRef.current === "reveal") {
-      setRevealAnalysisLens("maia");
-      setMaiaRefreshNonce((previous) => previous + 1);
-    }
-  }, []);
 
   const evaluateUserTrialMoveQuality = useCallback(
     async (
@@ -6558,22 +6515,11 @@ goDeeperAria: "Increase target analysis depth by 4",
     summaryMasterReferenceAccuracy,
   ]);
 
-  const summaryMasterComparisonVerdict = useMemo<MasterComparisonVerdict>(
-    () =>
-      resolveMasterComparisonVerdict({
-        userAccuracy: summaryPuzzleAccuracy?.puzzleAccuracy ?? null,
-        masterAccuracy: summaryMasterReferenceAccuracy,
-        fallbackTier: summaryEffectiveTier,
-        similarBandPct: 5,
-        gapVsMasterCp: summaryGapVsMasterCp,
-      }),
-    [
-      summaryPuzzleAccuracy?.puzzleAccuracy,
-      summaryMasterReferenceAccuracy,
-      summaryEffectiveTier,
-      summaryGapVsMasterCp,
-    ],
+  const sharedDecision = useMemo(
+    () => compareSharedDecision(currentSummaryMoveDetails, userMoveCount),
+    [currentSummaryMoveDetails, userMoveCount],
   );
+  const summaryMasterComparisonVerdict: MasterComparisonVerdict = sharedDecision.verdict;
 
   const comparisonUserName = useMemo(() => {
     if (locale === "tr") return "Sen";
@@ -6588,8 +6534,8 @@ goDeeperAria: "Increase target analysis depth by 4",
         verdict: summaryMasterComparisonVerdict,
         userName: comparisonUserName,
         masterName: gameReferenceComparisonName,
-        userAccuracy: summaryPuzzleAccuracy?.puzzleAccuracy ?? null,
-        masterAccuracy: summaryMasterReferenceAccuracy,
+        userAccuracy: sharedDecision.userAccuracy,
+        masterAccuracy: sharedDecision.masterAccuracy,
         gapVsMasterCp: summaryGapVsMasterCp,
         masterReferenceStatus:
           summaryMasterReferenceDisplayStatus === "refining"
@@ -6604,8 +6550,8 @@ goDeeperAria: "Increase target analysis depth by 4",
       summaryMasterComparisonVerdict,
       comparisonUserName,
       gameReferenceComparisonName,
-      summaryPuzzleAccuracy?.puzzleAccuracy,
-      summaryMasterReferenceAccuracy,
+      sharedDecision.userAccuracy,
+      sharedDecision.masterAccuracy,
       summaryGapVsMasterCp,
       summaryMasterReferenceDisplayStatus,
       summaryMasterReferenceConfidence,
@@ -6991,6 +6937,7 @@ goDeeperAria: "Increase target analysis depth by 4",
     if (!isRatingSparringSession) return null;
     return puzzleRecords.filter((record) =>
       isRatingSparringOutplayedRecord({
+        decision: record.decision,
         userAccuracy: record.puzzleAccuracy,
         originalAccuracy: record.masterReferenceAccuracy ?? null,
         tier: record.tier,
@@ -7016,6 +6963,16 @@ goDeeperAria: "Increase target analysis depth by 4",
   }
 
   if (phase === "done") {
+    if (!doneSummary.completedPuzzles || (isLessonSession && doneSummary.completedPuzzles < positions.length)) {
+      return (
+        <section className="mx-auto max-w-md rounded-xl bg-white/5 p-6 text-white">
+          <h2 className="text-xl font-bold">Incomplete practice</h2>
+          <p className="my-3">{doneSummary.completedPuzzles} of {positions.length} positions scored. Skipped positions don’t count toward accuracy or earn lesson stars.</p>
+          <button type="button" className="mr-5 underline" onClick={handleRestart}>Try again</button>
+          <button type="button" className="underline" onClick={handleBackToDashboard}>Back to training</button>
+        </section>
+      );
+    }
     if (
       isLessonSession ||
       isQuickPlaySession ||
@@ -7178,18 +7135,26 @@ goDeeperAria: "Increase target analysis depth by 4",
     <QuickPlaySummaryPanel
       summaryEndedEarly={summaryEndedEarlyLocked}
       noUserMovesSummary={noUserMovesSummary}
-      partialAttemptText={quickPlayText.partialAttempt}
+      partialAttemptText={locale === "en" ? "Practice only · This early review won’t count toward progress." : quickPlayText.partialAttempt}
       summaryTitle={summaryFeedback.title}
       summarySubtitle={summaryFeedback.subtitle}
       comparisonCardClass={summaryComparisonCardClass}
-      didYouPlayBetterText={quickPlayText.didYouPlayBetter}
-      comparisonHeadline={summaryMasterComparisonCopy.headline}
+      didYouPlayBetterText={sharedDecision.ply === null ? quickPlayText.didYouPlayBetter : {
+        en: "First different move", tr: "İlk farklı hamle", fr: "Premier coup différent", hi: "पहली अलग चाल",
+      }[locale]}
+      comparisonHeadline={locale === "en" && sharedDecision.ply !== null
+        ? { better: "Your move scored higher", worse: "The game move scored higher",
+            similar: "Both moves scored similarly", matched: "You followed the game",
+            unavailable: "No comparable decision" }[sharedDecision.verdict]
+        : summaryMasterComparisonCopy.headline}
       showAccuracyBoxes={summaryShowAccuracyBoxes}
       yourPerspectiveLabel={yourPerspectiveLabel}
       userAccuracyLabel={summaryUserAccuracyLabel}
       masterDisplayName={gameReferenceDisplayName}
       masterAccuracyLabel={summaryMasterAccuracyLabel}
-      comparisonDetail={summaryMasterComparisonCopy.detail}
+      comparisonDetail={sharedDecision.ply !== null && locale === "en"
+        ? `Decision ${sharedDecision.ply}: ${sharedDecision.userAccuracy}% vs ${sharedDecision.masterAccuracy}% on the same board. The boxes show full-line accuracy.`
+        : summaryMasterComparisonCopy.detail}
       masterReferenceStatusClass={summaryMasterReferenceStatusClass}
       masterReferenceStatusLine={summaryMasterReferenceStatusLine}
       showSummaryScoreGuide={showSummaryScoreGuide}
@@ -7213,7 +7178,7 @@ goDeeperAria: "Increase target analysis depth by 4",
     <AnalysisBoardMaiaPanel
       labels={quickPlayText}
       rating={maiaRating}
-      ratingOptions={MAIA_PREDICTION_RATING_OPTIONS}
+      ratingOptions={MAIA2_RATING_OPTIONS}
       onRatingChange={setMaiaRating}
       moves={maiaPredictionMoves.slice(0, 3)}
       status={maiaPredictionStatus}
@@ -7322,12 +7287,19 @@ goDeeperAria: "Increase target analysis depth by 4",
   return (
     <DecisionTrainingSessionView
       beforeWorkspace={
-        <Maia2InstallCard
-          visible={maiaInstallPromptEligible && (phase === "reveal" || phase === "summary")}
-          title="Optional Maia replies"
-          description="Stockfish kept the session moving. Install Maia-2 once if you want rating-matched human-like replies and review predictions. It is stored in this browser."
-          onInstalled={handleMaiaInstalledFromPrompt}
-        />
+        scoringFailed ? (
+          <div role="alert" className="rounded-xl border border-amber-300/30 p-4 text-amber-100">
+            Analysis was incomplete. This position hasn’t been scored.
+            <button type="button" className="ml-3 underline" onClick={() => {
+              reviewLineScoringCacheRef.current.clear();
+              reviewFenAnalysisCacheRef.current.clear();
+              void finalizeLineToSummary(chessRef.current);
+            }}>Retry analysis</button>
+            <button type="button" className="ml-3 underline" onClick={() => void initializePosition()}>
+              Replay position
+            </button>
+          </div>
+        ) : replyDialog
       }
       header={{
         puzzleLabel,

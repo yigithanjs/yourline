@@ -627,7 +627,7 @@ export default function SettingsPage() {
                   respectDismissal={false}
                   allowDismiss={false}
                   title="Install Maia-2 for human-like replies"
-                  description="Stockfish stays the default. Maia-2 is optional, stored in this browser, and usually under about 115 MB total including the runtime."
+                  description="Maia predicts human replies after you leave the game line. Install it in this browser or choose Stockfish during training. Setup is about 115 MB including the runtime."
                 />
               </Section>
 

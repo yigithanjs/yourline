@@ -97,7 +97,37 @@ export function StatsCoreCard() {
     <section className="space-y-6">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
+          <article className="relative overflow-hidden rounded-2xl border border-white/15 bg-[linear-gradient(145deg,rgba(19,26,38,0.96),rgba(27,41,66,0.92)_55%,rgba(17,69,64,0.88)_100%)] p-5 sm:p-6 shadow-[0_20px_36px_rgba(0,0,0,0.28)]">
+            <BookOpen className="pointer-events-none absolute right-3 top-2 h-16 w-16 text-white/15" />
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Train Review Packs</h2>
+            <p className="mt-2 text-base sm:text-lg font-semibold text-white/80">{srsCounts.activeDue
+              ? "Start with a short pack. Practice only what’s due now."
+              : "You’re caught up on active reviews."}</p>
+
+            {srsCounts.activeDue > 0 && <div className="mt-8">
+              <p className="text-sm sm:text-base font-black uppercase tracking-[0.09em] text-emerald-100/90">Active repair</p>
+              <div className="mt-8 grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-3">
+                <PackButton
+                  href="/train/review-due?mode=active&limit=3&source=review_lab"
+                  title="Quick Repair"
+                  positionsLabel="Up to 3 positions"
+                />
+                <PackButton
+                  href="/train/review-due?mode=active&limit=6&source=review_lab"
+                  title="Balanced Repair"
+                  positionsLabel="Up to 6 positions"
+                />
+                <PackButton
+                  href="/train/review-due?mode=active&limit=10&source=review_lab"
+                  title="Deep Repair"
+                  positionsLabel="Up to 10 positions"
+                />
+              </div>
+            </div>}
+          </article>
+          <details className="rounded-xl border border-white/15 p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-white/80">Review history and queue totals</summary>
+          <div className="mt-3 grid grid-cols-1 gap-4 min-[520px]:grid-cols-2">
             <article className="relative overflow-hidden rounded-2xl border border-emerald-200/35 bg-[linear-gradient(140deg,rgba(16,185,129,0.26),rgba(5,46,22,0.9)_70%)] p-4 sm:p-5 shadow-[0_14px_32px_rgba(16,185,129,0.2)]">
               <Swords className="pointer-events-none absolute right-2 top-1 h-16 w-16 text-emerald-100/20" />
               <div className="flex items-center gap-2 text-emerald-50">
@@ -118,33 +148,7 @@ export function StatsCoreCard() {
               <p className="mt-1 text-sm font-semibold text-cyan-100/80">Due for retention: {srsCounts.fixedDue}</p>
             </article>
           </div>
-
-          <article className="relative overflow-hidden rounded-2xl border border-white/15 bg-[linear-gradient(145deg,rgba(19,26,38,0.96),rgba(27,41,66,0.92)_55%,rgba(17,69,64,0.88)_100%)] p-5 sm:p-6 shadow-[0_20px_36px_rgba(0,0,0,0.28)]">
-            <BookOpen className="pointer-events-none absolute right-3 top-2 h-16 w-16 text-white/15" />
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Train Review Packs</h2>
-            <p className="mt-2 text-base sm:text-lg font-semibold text-white/80">Focused active repair queue.</p>
-
-            <div className="mt-8">
-              <p className="text-sm sm:text-base font-black uppercase tracking-[0.09em] text-emerald-100/90">Active repair</p>
-              <div className="mt-8 grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-3">
-                <PackButton
-                  href="/train/review-due?mode=active&limit=3&source=review_lab"
-                  title="Quick Repair"
-                  positionsLabel="3 positions"
-                />
-                <PackButton
-                  href="/train/review-due?mode=active&limit=6&source=review_lab"
-                  title="Balanced Repair"
-                  positionsLabel="6 positions"
-                />
-                <PackButton
-                  href="/train/review-due?mode=active&limit=10&source=review_lab"
-                  title="Deep Repair"
-                  positionsLabel="10 positions"
-                />
-              </div>
-            </div>
-          </article>
+          </details>
         </div>
 
         <aside className="space-y-3 xl:flex xl:h-full xl:flex-col">
@@ -165,13 +169,15 @@ export function StatsCoreCard() {
                 <Repeat2 size={15} />
                 <p className="text-sm font-black uppercase tracking-[0.06em]">Spaced repetition</p>
               </div>
-              <p className="mt-2 text-xs text-white/75">Repetition is the key to improve.</p>
-              <Link
+              <p className="mt-2 text-xs text-white/75">{srsCounts.fixedDue
+                ? "Revisit up to five previously repaired positions."
+                : "No retention reviews due right now."}</p>
+              {srsCounts.fixedDue > 0 && <Link
                 href="/train/review-due?mode=fixed&limit=5&source=review_lab"
                 className="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-cyan-200/35 bg-[linear-gradient(145deg,rgba(34,211,238,0.24),rgba(3,105,161,0.45))] px-4 py-2.5 text-sm font-black text-cyan-50 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(34,211,238,0.22)]"
               >
-                Start
-              </Link>
+                Start retention review
+              </Link>}
             </div>
           </article>
 

@@ -113,7 +113,10 @@ function isActiveItem(item: WeakPositionReview): boolean {
 }
 
 function isFixedItem(item: WeakPositionReview): boolean {
-  return !isActiveItem(item);
+  // Existing cloud rows use deletedAt for both retention and removal.
+  // A retained review has a passing score and a scheduled interval.
+  // Reserve zero days for explicit removal (the scheduler always uses >= 0.25).
+  return !isActiveItem(item) && item.intervalDays > 0 && item.lastAccuracy >= 85;
 }
 
 function normalizeReviewItem(item: WeakPositionReview): WeakPositionReview {
@@ -155,7 +158,10 @@ function applyOutcome(item: WeakPositionReview, outcome: ReviewOutcome): WeakPos
   const easeShift = outcome === "good" ? 0.05 : outcome === "hard" ? 0 : -0.2;
   const nextEase = Math.max(1.3, Math.min(2.8, item.easeFactor + easeShift));
   const rawInterval = Math.max(0.25, item.intervalDays * multiplier * nextEase);
-  const intervalDays = Math.min(45, rawInterval);
+  // A miss must never lengthen an already long retention interval.
+  const intervalDays = outcome === "again" ? 0.25
+    : outcome === "hard" ? Math.min(1, rawInterval)
+    : Math.min(45, rawInterval);
   const now = Date.now();
   return {
     ...item,
@@ -174,13 +180,14 @@ function outcomeFromAccuracy(accuracy: number): ReviewOutcome {
   return "again";
 }
 
-function collectDueByMode(mode: WeakQueueMode, limit: number): WeakPositionReview[] {
+export function collectDueByMode(mode: WeakQueueMode, limit: number): WeakPositionReview[] {
   const now = Date.now();
   const cappedLimit = Math.max(1, Math.floor(limit));
   const modeFilter = mode === "active" ? isActiveItem : isFixedItem;
   return readPayload()
     .items
     .filter((item) => modeFilter(item) && item.nextReviewAt <= now)
+    .sort((a, b) => a.nextReviewAt - b.nextReviewAt)
     .slice(0, cappedLimit);
 }
 
@@ -277,25 +284,7 @@ export function markWeakPositionOutcome(positionId: string, outcome: ReviewOutco
 }
 
 export function removeWeakPosition(positionId: string): void {
-  const id = positionId.trim();
-  if (!id) return;
-  const payload = readPayload();
-  let changed = false;
-  const now = Date.now();
-  const nextItems = payload.items.map((item) => {
-    if (item.positionId !== id) return item;
-    changed = true;
-    return {
-      ...item,
-      deletedAt: now,
-      updatedAt: now,
-    };
-  });
-  if (!changed) return;
-  writePayload({
-    version: 1,
-    items: nextItems,
-  });
+  removeWeakPositions([positionId]);
 }
 
 export function removeWeakPositions(positionIds: string[]): number {
@@ -311,11 +300,11 @@ export function removeWeakPositions(positionIds: string[]): number {
   let removed = 0;
   const nextItems = payload.items.map((item) => {
     if (!idSet.has(item.positionId)) return item;
-    if (isActiveItem(item)) {
-      removed += 1;
-    }
+    if (!isActiveItem(item) && !isFixedItem(item)) return item;
+    removed += 1;
     return {
       ...item,
+      intervalDays: 0,
       deletedAt: now,
       updatedAt: now,
     };
@@ -382,7 +371,9 @@ export function recordReviewOutcome(params: {
   if (!existing) return;
 
   const now = Date.now();
-  const accuracy = Number.isFinite(params.accuracy) ? Math.max(0, Math.min(100, params.accuracy)) : 0;
+  if (!Number.isFinite(params.accuracy)) return;
+  if (params.queueMode === "fixed" ? !isFixedItem(existing) : !isActiveItem(existing)) return;
+  const accuracy = Math.max(0, Math.min(100, params.accuracy));
   const outcome = outcomeFromAccuracy(accuracy);
   const updatedBase = applyOutcome(
     {
@@ -439,7 +430,7 @@ export function purgeWeakPositionTombstones(maxAgeMs = TOMBSTONE_RETENTION_MS): 
   const payload = readPayload();
   const now = Date.now();
   const nextItems = payload.items.filter((item) => {
-    if (isActiveItem(item)) return true;
+    if (isActiveItem(item) || isFixedItem(item)) return true;
     const deletedAt = toDeletedAtMs(item.deletedAt);
     if (deletedAt === null) return true;
     return now - deletedAt <= maxAgeMs;

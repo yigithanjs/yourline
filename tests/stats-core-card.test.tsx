@@ -108,6 +108,8 @@ describe("stats core card", () => {
       root.render(<StatsCoreCard />);
     });
 
+    expect(host.querySelectorAll('a[href*="review-due"]')).toHaveLength(0);
+    expect(host.textContent).toContain("caught up");
     expect(host.textContent).toContain("Total sessions");
     expect(host.textContent).toContain("Daily streak");
     expect(host.textContent).toContain("Spaced repetition");

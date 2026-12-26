@@ -7,19 +7,9 @@ import { QuickPlayClient } from "@/components/quick-play/quick-play-client";
 import { loadPositionsByIds } from "@/lib/api/positions-client";
 import type { PositionRow } from "@/lib/position-row";
 import { getPgnTrainingPositionsByIds } from "@/lib/pgn-training-storage";
-import { isUuid } from "@/lib/progression-cloud-sync-utils";
-import {
-  pullProgressionCloudToLocal,
-  requestProgressionCloudSync,
-} from "@/lib/progression-cloud-sync";
-import {
-  getActiveDueWeakPositionsCount,
-  getFixedDueWeakPositionsCount,
-  getNextActiveWeakPositions,
-  getNextFixedWeakPositions,
-  removeWeakPositions,
-  type WeakQueueMode,
-} from "@/lib/training-spaced-repetition";
+import { loadDueReviewPack } from "@/lib/review-pack";
+import { pullProgressionCloudToLocal } from "@/lib/progression-cloud-sync";
+import { collectDueByMode } from "@/lib/training-spaced-repetition";
 import {
   parseReviewDueRouteParams,
   resolveReviewDueSessionSource,
@@ -31,59 +21,21 @@ type LoadState =
   | { status: "error"; message: string }
   | { status: "ready"; dueCount: number; positions: PositionRow[] };
 
-async function fetchOrderedPositionsByIds(ids: string[]): Promise<PositionRow[]> {
-  if (!ids.length) return [];
-  const databaseIds = ids.filter(isUuid);
-  const localIds = ids.filter((id) => !isUuid(id));
-  const databasePositions = databaseIds.length
-    ? await loadPositionsByIds(databaseIds)
-    : [];
-  const localPositions = localIds.length
-    ? await getPgnTrainingPositionsByIds(localIds).catch((error) => {
-        console.warn("[review-lab] failed to load local PGN positions", error);
-        return [];
-      })
-    : [];
-  const byId = new Map(
-    [...databasePositions, ...localPositions].map((position) => [position.id, position]),
-  );
-  return ids
-    .map((id) => byId.get(id))
-    .filter((position): position is PositionRow => Boolean(position));
-}
-
-function uniqueIds(ids: string[]): string[] {
-  return [...new Set(ids)];
-}
-
-function getQueueCounts(mode: WeakQueueMode): { dueCount: number; queuedIds: string[] } {
-  if (mode === "fixed") {
-    const queued = getNextFixedWeakPositions(24);
-    return {
-      dueCount: getFixedDueWeakPositionsCount(),
-      queuedIds: queued.map((item) => item.positionId),
-    };
-  }
-
-  const queued = getNextActiveWeakPositions(24);
-  return {
-    dueCount: getActiveDueWeakPositionsCount(),
-    queuedIds: queued.map((item) => item.positionId),
-  };
-}
-
 function EmptyShell({
   title,
   body,
+  retry,
 }: {
   title: string;
   body: string;
+  retry?: () => void;
 }) {
   return (
     <div className="max-w-3xl mx-auto rounded-xl border border-white/10 bg-[#141414] p-6 sm:p-8">
       <h1 className="text-white text-xl sm:text-2xl font-semibold mb-3">{title}</h1>
       <p className="text-white/70 text-sm sm:text-base mb-6">{body}</p>
       <div className="flex flex-wrap items-center gap-3">
+        {retry && <button type="button" className="rounded-md border border-white/25 px-4 py-2" onClick={retry}>Retry</button>}
         <Link
           href="/train/quick-play"
           className="inline-flex items-center justify-center rounded-md border border-emerald-300/20 bg-emerald-500/15 px-4 py-2 text-sm text-emerald-100 hover:bg-emerald-500/20"
@@ -106,57 +58,35 @@ export function ReviewDueTrainClient() {
   const { limit, mode } = parseReviewDueRouteParams(searchParams);
   const reviewSessionSource = resolveReviewDueSessionSource(mode);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setState({ status: "loading" });
+    setAttempt((n) => n + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
       try {
-        await pullProgressionCloudToLocal();
-
-        const getNextIds = (batchSize: number) => {
-          if (mode === "fixed") {
-            return uniqueIds(getNextFixedWeakPositions(batchSize).map((item) => item.positionId));
-          }
-          return uniqueIds(getNextActiveWeakPositions(batchSize).map((item) => item.positionId));
-        };
-
-        const queueSnapshot = getQueueCounts(mode);
-        const queuedIds = uniqueIds(queueSnapshot.queuedIds);
-
-        if (!queuedIds.length) {
-          if (!cancelled) {
-            setState({ status: "empty", dueCount: queueSnapshot.dueCount, queuedCount: 0 });
-          }
-          return;
+        // Local games remain usable during an outage. Never infer that a
+        // missing source was removed or successfully reviewed.
+        let offline = false;
+        try {
+          await pullProgressionCloudToLocal();
+        } catch {
+          offline = true;
         }
-
-        let ordered = await fetchOrderedPositionsByIds(queuedIds);
-        const matchedIds = new Set(ordered.map((position) => position.id));
-        const staleIds = queuedIds.filter((id) => !matchedIds.has(id));
-
-        if (staleIds.length > 0) {
-          removeWeakPositions(staleIds);
-          requestProgressionCloudSync();
-        }
-
-        if (ordered.length < limit) {
-          const refreshedIds = getNextIds(Math.max(limit, 24));
-          const pendingIds = refreshedIds.filter((id) => !matchedIds.has(id));
-          if (pendingIds.length > 0) {
-            const fallbackOrdered = await fetchOrderedPositionsByIds(pendingIds);
-            ordered = [...ordered, ...fallbackOrdered].slice(0, limit);
-          }
-        }
-
         if (cancelled) return;
-
+        const ids = collectDueByMode(mode, 3000).map((item) => item.positionId);
+        const ordered = await loadDueReviewPack({
+          ids, limit, loadDatabase: loadPositionsByIds, loadLocal: getPgnTrainingPositionsByIds,
+          cancelled: () => cancelled,
+        });
+        if (cancelled) return;
+        if (offline && !ids.length) throw new Error("Sync unavailable. Please retry.");
         if (!ordered.length) {
-          setState({
-            status: "empty",
-            dueCount: queueSnapshot.dueCount,
-            queuedCount: 0,
-          });
+          setState({ status: "empty", dueCount: ids.length, queuedCount: ids.length });
           return;
         }
 
@@ -164,7 +94,7 @@ export function ReviewDueTrainClient() {
 
         setState({
           status: "ready",
-          dueCount: queueSnapshot.dueCount,
+          dueCount: ids.length,
           positions: limited,
         });
       } catch (error) {
@@ -182,7 +112,7 @@ export function ReviewDueTrainClient() {
     return () => {
       cancelled = true;
     };
-  }, [limit, mode, reviewSessionSource]);
+  }, [limit, mode, attempt]);
 
   if (state.status === "loading") {
     return (
@@ -196,6 +126,7 @@ export function ReviewDueTrainClient() {
     return (
       <EmptyShell
         title="Review load failed"
+        retry={retry}
         body={`Could not load spaced-repetition positions: ${state.message}`}
       />
     );
@@ -206,11 +137,11 @@ export function ReviewDueTrainClient() {
       mode === "fixed" ? "No fixed positions due for retention." : "No active weaknesses ready.";
     const body =
       state.queuedCount > 0
-        ? "You have queued positions, but none matched the current dataset yet."
+        ? "Your reviews are saved. Retry when connected or open the browser where you imported the games."
         : mode === "fixed"
-          ? "Fix more positions first, then return here for retention runs."
-          : "Complete more sets to build your active weakness queue.";
-    return <EmptyShell title={title} body={body} />;
+          ? "You’re caught up on retention reviews."
+          : "You’re caught up. Come back when the next review is due.";
+    return <EmptyShell retry={state.queuedCount ? retry : undefined} title={state.queuedCount ? "Positions temporarily unavailable" : title} body={body} />;
   }
 
   return (

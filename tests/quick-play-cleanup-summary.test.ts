@@ -52,11 +52,11 @@ describe("quick play cleanup and summary display contracts", () => {
     ).toBe("Game reference: unavailable - Original game line data is missing for this puzzle.");
   });
 
-  it("keeps summary accuracy numeric except for the 59 wording fallback", () => {
+  it("keeps summary accuracy numeric including capped values", () => {
     expect(formatSummaryAccuracyLabel(72.36, "en")).toBe("72.4%");
-    expect(formatSummaryAccuracyLabel(59, "en")).toBe("Low");
-    expect(formatSummaryAccuracyLabel(59, "fr")).toBe("Faible");
-    expect(formatSummaryAccuracyLabel(59, "tr")).toBe("Dusuk");
+    expect(formatSummaryAccuracyLabel(59, "en")).toBe("59.0%");
+    expect(formatSummaryAccuracyLabel(59, "fr")).toBe("59,0%");
+    expect(formatSummaryAccuracyLabel(59, "tr")).toBe("59,0%");
 
     expect(
       formatSummaryMasterAccuracyLabel({

@@ -43,6 +43,7 @@ export type SessionQueueCleanupStats = {
 };
 
 export type TrainingSessionEntry = {
+  scoreVersion?: 2;
   id: string;
   createdAt: number;
   mode: TrainingSessionMode;

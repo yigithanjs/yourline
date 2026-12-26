@@ -231,6 +231,10 @@ export async function completeBlindRun(page, moveCount = 4) {
     if (await isSummaryVisible(page)) break;
     const move = await playOneLegalMove(page);
     played.push(move.san);
+    const stockfish = page.getByRole("button", { name: "Use Stockfish for this set" });
+    if (await stockfish.waitFor({ state: "visible", timeout: 700 }).then(() => true, () => false)) {
+      await stockfish.click();
+    }
     if (await isSummaryVisible(page)) break;
     await page.waitForTimeout(1000);
   }

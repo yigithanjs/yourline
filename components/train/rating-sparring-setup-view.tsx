@@ -47,6 +47,7 @@ type RatingSparringSetupViewProps = {
   onToggleRecent: () => void;
   onTrainAsChange: (side: "white" | "black") => void;
   progressCurrent: number;
+  progressAttempts?: number;
   progressGoal: number;
   progressPercent: number;
   progressTooltip: string;
@@ -145,10 +146,13 @@ export function RatingSparringSetupView(props: RatingSparringSetupViewProps) {
                 </div>
                 <span className="text-xl">
                   <span className="mr-2 text-xs font-black uppercase tracking-[0.12em] text-white/45">
-                    Score
+                    Milestone
                   </span>
                   <span className="text-emerald-400">{props.progressCurrent}</span>
                   <span className="text-white/55"> / {props.progressGoal}</span>
+                  {props.progressAttempts !== undefined && (
+                    <span className="block text-xs text-white/70">{props.progressAttempts} lifetime attempts</span>
+                  )}
                 </span>
                 <span className="pointer-events-none absolute left-1/2 top-[calc(100%+0.7rem)] z-20 hidden w-[min(18rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-white/10 bg-[#0b1114] px-3 py-2 text-center text-xs font-semibold leading-5 text-white/80 shadow-xl group-hover:block group-focus:block">
                   {props.progressTooltip}

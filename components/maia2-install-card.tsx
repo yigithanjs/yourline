@@ -88,7 +88,7 @@ export function Maia2InstallCard({
   respectDismissal = variant === "floating",
   allowDismiss = variant === "floating",
   title = "Maia-2 opponent",
-  description = "Optional install for rating-matched human replies and review predictions. Stockfish remains the default, and setup is usually under about 115 MB total including the browser runtime.",
+  description = "Maia predicts human replies after you leave the game line. Install it in this browser or choose Stockfish during training. Setup is about 115 MB including the runtime.",
   className = "",
   onInstalled,
 }: Maia2InstallCardProps) {

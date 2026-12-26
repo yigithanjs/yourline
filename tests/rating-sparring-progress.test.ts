@@ -63,13 +63,13 @@ describe("rating sparring progress", () => {
 
     expect(result).toMatchObject({
       bucket: 2000,
-      outplayed: 2,
+      outplayed: 1,
       attempts: 3,
-      outplayedDelta: 2,
+      outplayedDelta: 1,
       attemptsDelta: 3,
     });
     expect(readRatingSparringProgress(2000)).toMatchObject({
-      outplayed: 2,
+      outplayed: 1,
       attempts: 3,
     });
   });
@@ -102,7 +102,7 @@ describe("rating sparring progress", () => {
         originalAccuracy: null,
         tier: "better_than_game",
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("merges cloud progress monotonically into local progress", () => {

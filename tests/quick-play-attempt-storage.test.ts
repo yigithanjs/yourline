@@ -125,3 +125,13 @@ describe("position row parsing", () => {
     ).toBeNull();
   });
 });
+
+it("restores only versioned scores belonging to their original lesson slots", () => {
+  const score = { positionId: "a", puzzleIndex: 1, scoreVersion: 2 as const,
+    tier: "acceptable" as const, startCp: 0, endCp: 0, gapVsMasterCp: null, puzzleAccuracy: 90 };
+  writeLessonAttemptSnapshot({
+    lessonId: "restore", attemptId: "one", positions: [makePosition("a"), makePosition("b")],
+    savedAt: 123, scores: [score, { ...score, puzzleIndex: 2 }, { ...score, puzzleAccuracy: 150 }],
+  });
+  expect(readLessonAttemptSnapshot("restore")?.scores).toEqual([score]);
+});

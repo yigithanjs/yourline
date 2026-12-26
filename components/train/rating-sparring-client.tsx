@@ -375,7 +375,7 @@ export function RatingSparringClient() {
     );
   }
 
-  const progressTooltip = `Outplayed ${progress.outplayed} of ${currentGoal}. Progress counts positions where the review marks your line better than the game, or your accuracy beats the original game by at least 2 points.`;
+  const progressTooltip = `Lifetime points: ${progress.outplayed} in ${progress.attempts} attempts. Next milestone: ${currentGoal}. Earn a point when your first different move scores at least 2 accuracy points above the original move on the same board. Matches and unavailable comparisons earn no points.`;
 
   return (
     <RatingSparringSetupView
@@ -399,6 +399,7 @@ export function RatingSparringClient() {
       onToggleRecent={() => setRecentOpen((current) => !current)}
       onTrainAsChange={(side) => void changeTrainAs(side)}
       progressCurrent={progress.outplayed}
+      progressAttempts={progress.attempts}
       progressGoal={currentGoal}
       progressPercent={selectedProgress}
       progressTooltip={progressTooltip}

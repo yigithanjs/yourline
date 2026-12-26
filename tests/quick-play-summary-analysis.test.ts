@@ -147,3 +147,17 @@ describe("quick-play-summary-analysis", () => {
     expect(result.unavailableReason).toContain("Reference data");
   });
 });
+
+it("does not score a partially analyzed sequence", async () => {
+  const game = new Chess();
+  const moves = ["e4", "e5", "Nf3"].map((san) => game.move(san));
+  const result = await evaluateQuickPlayLineScoring({
+    baseFen: new Chess().fen(), playerColor: "white", moves,
+    masterMovesUci: moves.map((m) => m.lan),
+    getReviewAnalysis: vi.fn().mockResolvedValueOnce(createAnalysisResult({
+      scoreCp: 0, multiPv: [{ multipv: 1, scoreCp: 0, bestMoveUci: "e2e4", mateIn: null, pvUci: ["e2e4"] }],
+    })).mockResolvedValue(createAnalysisResult()),
+  });
+  expect(result.moveDetails).toHaveLength(1);
+  expect(result.accuracy).toBeNull();
+});

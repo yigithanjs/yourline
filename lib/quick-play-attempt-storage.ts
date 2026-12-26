@@ -1,3 +1,4 @@
+import type { QuickPlayPuzzleRecord } from "@/lib/quick-play-feedback";
 import { parsePositionRow, type PositionRow } from "@/lib/position-row";
 
 const LESSON_ATTEMPT_STORAGE_KEY_PREFIX = "yourline.lesson.attempt.v1";
@@ -5,6 +6,7 @@ const LESSON_ATTEMPT_STORAGE_KEY_PREFIX = "yourline.lesson.attempt.v1";
 export type LessonAttemptSnapshot = {
   lessonId: string;
   attemptId: string;
+  scores?: QuickPlayPuzzleRecord[];
   positions: PositionRow[];
   savedAt: number;
 };
@@ -43,7 +45,18 @@ export function readLessonAttemptSnapshot(lessonId: string): LessonAttemptSnapsh
       if (!parsedRow) return null;
       positions.push(parsedRow);
     }
+    const scores = new Map<number, QuickPlayPuzzleRecord>();
+    if (Array.isArray(record.scores)) {
+      for (const score of record.scores) {
+        if (!score || score.scoreVersion !== 2 || !Number.isInteger(score.puzzleIndex) ||
+            !score.positionId || positions[score.puzzleIndex - 1]?.id !== score.positionId ||
+            !Number.isFinite(score.puzzleAccuracy) || score.puzzleAccuracy < 0 || score.puzzleAccuracy > 100 ||
+            !["exact_match", "better_than_game", "acceptable", "slightly_worse", "significantly_worse"].includes(score.tier)) continue;
+        scores.set(score.puzzleIndex, score);
+      }
+    }
     return {
+      ...(scores.size ? { scores: Array.from(scores.values()) } : {}),
       lessonId: record.lessonId,
       attemptId: record.attemptId,
       positions,
