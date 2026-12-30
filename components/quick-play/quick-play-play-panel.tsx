@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/train/match-sparring.css";
 import { Check, Lightbulb, RotateCcw } from "lucide-react";
 
 import type { QuickPlayPromptSegment } from "@/lib/quick-play-copy";
@@ -11,6 +12,7 @@ type QuickPlayPlayPanelMoveRow = {
 };
 
 type QuickPlayPlayPanelProps = {
+  line?: { side: "white" | "black"; count: number; label:string };
   playPromptSegments: QuickPlayPromptSegment[];
   showPreparingReview: boolean;
   preparingReviewText: string;
@@ -31,10 +33,49 @@ type QuickPlayPlayPanelProps = {
 };
 
 export function QuickPlayPlayPanel(props: QuickPlayPlayPanelProps) {
+  if (props.line) {
+    const { side, count, label } = props.line;
+    return (
+      <div className="matchLine">
+        <small>
+          {side} · {label}
+        </small>
+        <h2>Your line</h2>
+        <div className="rsMoves">
+          {props.moveRows.map((row, i) => (
+            <b key={row.moveNumber} className={i === count ? "active" : ""}>
+              {row[side] === "?" ? "" : row[side]}
+            </b>
+          ))}
+        </div>
+        <div role="status">
+          {props.showPreparingReview
+            ? props.preparingReviewText
+            : props.enginePendingMove
+              ? "Waiting for a reply…"
+              : "Your turn"}
+        </div>
+        <div className="flex flex-wrap gap-5 mt-8">
+          <button disabled={props.resetDisabled} onClick={props.onReset}>
+            <RotateCcw size={15} />
+            {props.resetPositionText} ({props.resetsRemaining})
+          </button>
+          {props.allowEarlyStop && (
+            <button
+              disabled={props.endLineEarlyDisabled}
+              onClick={props.onEndLineEarly}
+            >
+              {props.finishNowText}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="pb-5">
-        <div className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-emerald-400">
+        <div className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-club-400">
           <Lightbulb aria-hidden="true" className="h-4 w-4" />
           <span>Play your way through the game</span>
         </div>
@@ -72,7 +113,7 @@ export function QuickPlayPlayPanel(props: QuickPlayPlayPanelProps) {
             <div className="flex items-center gap-2 text-[11px] text-white/70">
               <span
                 aria-hidden="true"
-                className="inline-flex h-5 w-5 animate-spin items-center justify-center rounded-full border border-emerald-300/45 text-emerald-200"
+                className="inline-flex h-5 w-5 animate-spin items-center justify-center rounded-full border border-club-300/45 text-club-200"
               >
                 {"\u265F"}
               </span>
@@ -85,8 +126,8 @@ export function QuickPlayPlayPanel(props: QuickPlayPlayPanelProps) {
             {props.stockfishThinkingText}
           </div>
         ) : (
-          <div className="flex items-center gap-2 rounded-md border border-emerald-300/20 bg-emerald-400/[0.06] px-2 py-2 text-[11px] text-emerald-100/85">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+          <div className="flex items-center gap-2 rounded-md border border-club-300/20 bg-club-400/[0.06] px-2 py-2 text-[11px] text-club-100/85">
+            <span className="h-1.5 w-1.5 rounded-full bg-club-300" />
             Your turn
           </div>
         )}
@@ -102,8 +143,12 @@ export function QuickPlayPlayPanel(props: QuickPlayPlayPanelProps) {
             className="grid grid-cols-[32px_minmax(0,1fr)_minmax(0,1fr)] gap-3"
           >
             <span className="text-white/40">{row.moveNumber}</span>
-            <span className="min-w-0 truncate">{row.white ?? (row.black ? "..." : "?")}</span>
-            <span className="min-w-0 truncate text-white/60">{row.black ?? "?"}</span>
+            <span className="min-w-0 truncate">
+              {row.white ?? (row.black ? "..." : "?")}
+            </span>
+            <span className="min-w-0 truncate text-white/60">
+              {row.black ?? "?"}
+            </span>
           </div>
         ))}
       </div>
@@ -115,8 +160,8 @@ export function QuickPlayPlayPanel(props: QuickPlayPlayPanelProps) {
             disabled={props.endLineEarlyDisabled}
             className={`inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-md border px-4 py-3 text-sm font-medium transition-colors ${
               props.endLineEarlyDisabled
-                ? "cursor-not-allowed border-emerald-300/15 bg-emerald-500/30 text-white/55"
-                : "border-emerald-300/20 bg-emerald-500/85 text-white shadow-[0_0_22px_rgba(16,185,129,0.16)] hover:bg-emerald-500"
+                ? "cursor-not-allowed border-club-300/15 bg-club-500/30 text-white/55"
+                : "border-club-300/20 bg-club-600 text-white shadow-none hover:bg-club-500"
             }`}
           >
             <Check aria-hidden="true" className="h-4 w-4" />

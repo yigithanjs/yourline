@@ -109,6 +109,17 @@ describe("generic variant Rating Sparring cloud progress", () => {
     expect(cloudState.rows).toHaveLength(0);
   });
 
+  it("keeps progress from other devices' users and guests separate", async () => {
+    const delta = {variant: "crazyhouse" as const, bucket:1500, attemptsDelta:4, outplayedDelta:2};
+    recordVariantRatingSparringProgress(delta);
+    recordVariantRatingSparringProgress(delta, "user-1");
+    cloudState.userId = "user-2";
+    await syncVariantRatingSparringProgressWithCloud("crazyhouse", "user-2");
+    expect(cloudState.rows).toEqual([]);
+    expect(readVariantRatingSparringProgress("crazyhouse", 1500, "user-1").attempts).toBe(4);
+    expect(readVariantRatingSparringProgress("crazyhouse", 1500, "user-2").attempts).toBe(0);
+  });
+
   it("syncs authenticated progress without mixing variants", async () => {
     cloudState.userId = "user-1";
     cloudState.rows.push({
@@ -123,7 +134,7 @@ describe("generic variant Rating Sparring cloud progress", () => {
       bucket: 1500,
       outplayedDelta: 1,
       variant: "crazyhouse",
-    });
+    }, "user-1");
 
     await syncVariantRatingSparringProgressWithCloud("crazyhouse");
     await incrementVariantRatingSparringCloudProgress({
@@ -133,11 +144,11 @@ describe("generic variant Rating Sparring cloud progress", () => {
       variant: "crazyhouse",
     });
 
-    expect(readVariantRatingSparringProgress("crazyhouse", 1500)).toMatchObject({
+    expect(readVariantRatingSparringProgress("crazyhouse", 1500, "user-1")).toMatchObject({
       attempts: 8,
       outplayed: 3,
     });
-    expect(readVariantRatingSparringProgress("atomic", 1500)).toMatchObject({
+    expect(readVariantRatingSparringProgress("atomic", 1500, "user-1")).toMatchObject({
       attempts: 0,
       outplayed: 0,
     });
@@ -155,7 +166,7 @@ describe("generic variant Rating Sparring cloud progress", () => {
       bucket: 1500,
       outplayedDelta: 1,
       variant: "crazyhouse",
-    });
+    }, "user-1");
 
     const entry = await incrementVariantRatingSparringCloudProgress({
       attemptsDelta: 4,

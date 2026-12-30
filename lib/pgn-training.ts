@@ -126,7 +126,7 @@ export function parsePgnTrainingGame(pgn: string): PgnTrainingGame {
 
   const moves = chess.history({ verbose: true }) as Move[];
   if (moves.length < PGN_TRAINING_MIN_START_PLY + PGN_TRAINING_REFERENCE_PLIES) {
-    throw new Error("This PGN is too short to create a 5-position training set.");
+    throw new Error("This game is too short. Choose one with at least 10 moves per side.");
   }
 
   return {

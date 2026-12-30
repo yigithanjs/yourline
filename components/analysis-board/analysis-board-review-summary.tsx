@@ -45,7 +45,7 @@ function AnalysisBoardSideSummary(props: {
       {props.summary.total > 0 ? (
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
           <div className="text-white/70">{props.labels.accuracy}</div>
-          <div className="font-semibold text-emerald-100">
+          <div className="font-semibold text-club-100">
             {props.summary.accuracyPercent}%
           </div>
           <div className="text-white/70">{props.labels.avgCpl}</div>

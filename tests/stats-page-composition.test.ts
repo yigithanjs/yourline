@@ -13,10 +13,7 @@ vi.mock("@/components/dashboard/training-data-provider", () => ({
     createElement("div", { "data-testid": "training-data-provider" }, children),
 }));
 
-vi.mock("@/components/dashboard/stats-page-header", () => ({
-  StatsPageHeader: () =>
-    createElement("header", { "data-testid": "stats-page-header" }),
-}));
+
 
 describe("review lab page composition", () => {
   it("uses core stats card and removes deep analytics modules", async () => {
@@ -27,7 +24,6 @@ describe("review lab page composition", () => {
       root.render(createElement(ReviewLabPage));
     });
 
-    expect(host.querySelector("[data-testid='stats-page-header']")).not.toBeNull();
     expect(host.querySelector("[data-testid='training-data-provider']")).not.toBeNull();
     expect(host.querySelector("[data-testid='stats-core-card']")).not.toBeNull();
     expect(host.textContent).not.toContain("Deep Insights");

@@ -5,6 +5,7 @@ import {
   apiJson,
   apiJsonResponse,
   apiRequest,
+  readRetryAfterSeconds,
 } from "@/lib/api/client";
 
 afterEach(() => {
@@ -113,4 +114,29 @@ describe("API client transport", () => {
     ).rejects.toThrow("either body or json");
     expect(fetch).not.toHaveBeenCalled();
   });
+});
+
+it("keeps the timeout and cancellation active while the JSON body streams", async () => {
+  for (const cancel of [false, true]) {
+    const controller = new AbortController();
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, options: RequestInit) => new Response(
+      new ReadableStream({
+        start(stream) {
+          stream.enqueue(new TextEncoder().encode("{"));
+          options.signal!.addEventListener("abort", () => stream.error(options.signal!.reason));
+          if (cancel) setTimeout(() => controller.abort(), 1);
+        },
+      }),
+    )));
+    await expect(apiJsonResponse("/api/example", {
+      signal: controller.signal, timeoutMs: cancel ? 500 : 25,
+    })).rejects.toMatchObject({ name: cancel ? "AbortError" : "TimeoutError" });
+  }
+});
+
+it("distinguishes a missing retry header from zero and accepts HTTP dates", () => {
+  expect(readRetryAfterSeconds(new Response())).toBeNull();
+  expect(readRetryAfterSeconds(new Response(null, {headers: { "Retry-After": "0" }}))).toBe(0);
+  const date = new Date(Date.now() + 60000).toUTCString();
+  expect(readRetryAfterSeconds(new Response(null, {headers: { "Retry-After": date }}))).toBeGreaterThanOrEqual(59);
 });

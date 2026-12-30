@@ -103,6 +103,19 @@ test("an unavailable local game stays queued and future reviews stay scheduled",
 });
 
 for (const variant of ["", "/atomic", "/crazyhouse"]) {
+  test(`sparring stops on rate limits ${variant || "standard"}`, async ({ page }) => {
+    let requests = 0;
+    const error = "Lichess is busy. Try again in 78 seconds.";
+    await page.route(`**/api/lichess/rating-sparring${variant}?*`, async (route) => {
+      requests++;
+      await route.fulfill({ status: 429, json: { error } });
+    });
+    await page.goto(`/train/rating-sparring${variant}`);
+    await page.getByRole("button", { name: variant ? "Get a game" : "Start sparring" }).click();
+    await expect(page.getByText(error)).toBeVisible();
+    expect(requests).toBe(1);
+  });
+
   test(`sparring honors color on every search and retry ${variant || "standard"}`, async ({ page }) => {
     const requests: string[] = [];
     await page.route(`**/api/lichess/rating-sparring${variant}?*`, async (route) => {
@@ -110,11 +123,12 @@ for (const variant of ["", "/atomic", "/crazyhouse"]) {
       await route.fulfill({ json: {} });
     });
     await page.goto(`/train/rating-sparring${variant}`);
+    if (!variant) await page.locator(".rsDetail").click();
     for (const side of ["black", "white"]) {
       const choice = page.getByRole("button", { name: new RegExp(`^${side}$`, "i") });
       await choice.click();
       requests.length = 0;
-      await page.getByRole("button", { name: "Get a game" }).click();
+      await page.getByRole("button", { name: variant ? "Get a game" : "Start sparring" }).click();
       await expect.poll(() => requests.length).toBeGreaterThan(0);
       await expect(choice).toBeEnabled();
       await expect(choice).toHaveAttribute("aria-pressed", "true");

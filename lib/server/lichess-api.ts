@@ -59,6 +59,7 @@ function parseRetryAfterSeconds(value: string | null): number {
 async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
   const contentLength = Number(response.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    void response.body?.cancel().catch(() => {});
     throw new LichessApiError("Lichess returned more data than expected.", 502);
   }
 
@@ -80,7 +81,7 @@ async function readBoundedText(response: Response, maxBytes: number): Promise<st
     if (!value) continue;
     totalBytes += value.byteLength;
     if (totalBytes > maxBytes) {
-      await reader.cancel();
+      void reader.cancel().catch(() => {});
       throw new LichessApiError("Lichess returned more data than expected.", 502);
     }
     body += decoder.decode(value, { stream: true });
@@ -96,6 +97,11 @@ function enqueueLichessRequest<T>(task: () => Promise<T>): Promise<T> {
     () => undefined,
   );
   return run;
+}
+
+function isRequestTimeout(error: unknown) {
+  return !!error && typeof error === "object" && "name" in error &&
+    (error.name === "TimeoutError" || error.name === "AbortError");
 }
 
 async function fetchLichessPgnUncached(
@@ -123,15 +129,13 @@ async function fetchLichessPgnUncached(
       signal: AbortSignal.timeout(LICHESS_REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
-    if (
-      error instanceof Error &&
-      (error.name === "TimeoutError" || error.name === "AbortError")
-    ) {
+    if (isRequestTimeout(error)) {
       throw new LichessApiError("Lichess took too long to respond.", 504);
     }
     throw new LichessApiError("Could not reach Lichess.", 502);
   }
 
+  if (!response.ok) void response.body?.cancel().catch(() => {});
   if (response.status === 429) {
     const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get("retry-after"));
     state.blockedUntil = Date.now() + Math.max(
@@ -153,10 +157,17 @@ async function fetchLichessPgnUncached(
     throw new LichessApiError("Lichess could not complete the request.", 502);
   }
 
-  return readBoundedText(
-    response,
-    Math.max(1, Math.trunc(options.maxResponseBytes ?? LICHESS_MAX_RESPONSE_BYTES)),
-  );
+  try {
+    return await readBoundedText(
+      response,
+      Math.max(1, Math.trunc(options.maxResponseBytes ?? LICHESS_MAX_RESPONSE_BYTES)),
+    );
+  } catch (error) {
+    if (isLichessApiError(error)) throw error;
+    if (isRequestTimeout(error))
+      throw new LichessApiError("Lichess took too long to respond.", 504);
+    throw new LichessApiError("Could not finish downloading the game.", 502);
+  }
 }
 
 export function fetchLichessPgn(

@@ -113,7 +113,7 @@ export function AccountDataControls() {
     try {
       await deleteCloudAccount({ confirmation });
 
-      clearLocalAccountData();
+      clearLocalAccountData({ deleting: true });
       clearLocalActivationState();
       await signOutLocally().catch(() => undefined);
       window.location.assign("/?account_deleted=1");
@@ -128,7 +128,7 @@ export function AccountDataControls() {
     confirmation.trim().toLowerCase() === expectedConfirmation.trim().toLowerCase();
 
   return (
-    <section className="rounded-md border border-white/10 bg-[#151515] p-5 sm:p-6">
+    <section className="rounded-md border border-white/10 bg-club-panel p-5 sm:p-6">
       <p className="text-[11px] uppercase tracking-[0.12em] text-white/60">Cloud account</p>
       <h3 className="mt-1 text-lg font-semibold text-white">Privacy and account controls</h3>
       <p className="mt-2 text-sm leading-6 text-white/65">
@@ -148,7 +148,7 @@ export function AccountDataControls() {
             type="button"
             onClick={() => void exportCloudData()}
             disabled={exporting || hasAccount !== true}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-emerald-300/30 bg-emerald-500/15 px-3 text-sm font-medium text-emerald-100 hover:bg-emerald-500/25 disabled:opacity-60"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-club-300/30 bg-club-500/15 px-3 text-sm font-medium text-club-100 hover:bg-club-500/25 disabled:opacity-60"
           >
             {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
             Export cloud data
@@ -169,7 +169,7 @@ export function AccountDataControls() {
               checked={marketingEnabled}
               onCheckedChange={(checked) => void toggleMarketingConsent(checked === true)}
               disabled={hasAccount !== true}
-              className="mt-1 shrink-0 border-white/30 data-[state=checked]:border-emerald-400 data-[state=checked]:bg-emerald-400 data-[state=checked]:text-black"
+              className="mt-1 shrink-0 border-white/30 data-[state=checked]:border-club-400 data-[state=checked]:bg-club-400 data-[state=checked]:text-black"
               aria-label="Receive occasional product updates"
             />
           )}
@@ -228,7 +228,7 @@ export function AccountDataControls() {
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
               autoComplete="off"
-              className="mt-2 border-red-300/20 bg-[#0d0d0d] text-white"
+              className="mt-2 border-red-300/20 bg-club-inset text-white"
             />
             <div className="mt-3 flex flex-wrap gap-2">
               <button

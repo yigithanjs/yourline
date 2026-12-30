@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { UiLocaleProvider } from "@/components/ui-locale-provider";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site-config";
 import "./globals.css";
+import "./club.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

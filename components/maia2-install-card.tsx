@@ -182,7 +182,7 @@ export function Maia2InstallCard({
   return (
     <aside className={containerClass}>
       <div className="flex items-start gap-3">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-300 text-emerald-950">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-300 text-club-950">
           {ready ? <CheckCircle2 size={18} /> : <Brain size={18} />}
         </div>
         <div className="min-w-0 flex-1">
@@ -229,7 +229,7 @@ export function Maia2InstallCard({
             type="button"
             onClick={() => void install()}
             disabled={pending || ready}
-            className="mt-3 inline-flex h-9 items-center gap-2 rounded-xl bg-amber-300 px-3 text-xs font-black text-emerald-950 shadow-[0_4px_0_rgba(180,83,9,0.32)] transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
+            className="mt-3 inline-flex h-9 items-center gap-2 rounded-xl bg-amber-300 px-3 text-xs font-black text-club-950 shadow-[0_4px_0_rgba(180,83,9,0.32)] transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
           >
             <Download size={15} />
             {ready ? "Installed" : pending ? "Installing..." : "Install Maia-2"}

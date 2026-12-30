@@ -101,9 +101,9 @@ export function SignUpForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="border-white/15 bg-[#121212]/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+      <Card className="border-white/15 bg-club-panel/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
         <CardHeader>
-          <CardTitle className="text-2xl text-white">Create your account</CardTitle>
+          <CardTitle role="heading" aria-level={1} className="text-2xl text-white">Create your account</CardTitle>
           <CardDescription className="text-white/70">
             Start your Mastery Path and sync progress across devices.
           </CardDescription>
@@ -129,7 +129,7 @@ export function SignUpForm({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="border-white/15 bg-[#0d0d0d] text-white placeholder:text-white/35"
+                  className="border-white/15 bg-club-inset text-white placeholder:text-white/35"
                 />
               </div>
               <div className="grid gap-2">
@@ -142,7 +142,7 @@ export function SignUpForm({
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="border-white/15 bg-[#0d0d0d] text-white"
+                  className="border-white/15 bg-club-inset text-white"
                 />
               </div>
               <div className="grid gap-2">
@@ -155,14 +155,14 @@ export function SignUpForm({
                   required
                   value={repeatPassword}
                   onChange={(e) => setRepeatPassword(e.target.value)}
-                  className="border-white/15 bg-[#0d0d0d] text-white"
+                  className="border-white/15 bg-club-inset text-white"
                 />
               </div>
               <label className="flex cursor-pointer items-start gap-3 rounded-md border border-white/10 bg-white/[0.03] px-3 py-3 text-sm text-white/75">
                 <Checkbox
                   checked={marketingConsent}
                   onCheckedChange={(checked) => setMarketingConsent(checked === true)}
-                  className="mt-0.5 border-white/30 data-[state=checked]:border-emerald-400 data-[state=checked]:bg-emerald-400 data-[state=checked]:text-black"
+                  className="mt-0.5 border-white/30 data-[state=checked]:border-club-400 data-[state=checked]:bg-club-400 data-[state=checked]:text-black"
                   aria-label="Receive occasional product updates"
                 />
                 <span>
@@ -173,7 +173,7 @@ export function SignUpForm({
               {error && <p className="text-sm text-red-300">{error}</p>}
               <Button
                 type="submit"
-                className="w-full bg-emerald-500 text-black font-semibold hover:bg-emerald-400"
+                className="w-full bg-club-500 text-black font-semibold hover:bg-club-400"
                 disabled={isLoading}
               >
                 {isLoading ? "Creating an account..." : "Sign up"}
@@ -183,7 +183,7 @@ export function SignUpForm({
               Already have an account?{" "}
               <Link
                 href={`/auth/login?next=${encodeURIComponent(nextPath)}`}
-                className="text-emerald-200 underline underline-offset-4"
+                className="text-club-200 underline underline-offset-4"
               >
                 Login
               </Link>

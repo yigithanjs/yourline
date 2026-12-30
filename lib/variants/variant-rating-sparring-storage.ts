@@ -1,3 +1,4 @@
+import { withTrainingStore, visibleTrainingSet, changeTrainingSet, type TrainingOwner } from "@/lib/training-store";
 import type { SupportedVariant } from "@/lib/variants/variant-runtime-types";
 import type {
   VariantRatingSparringMetadata,
@@ -6,6 +7,7 @@ import type {
 
 type StoredVariantRatingSparringSet = {
   schemaVersion: 1;
+  ownerId?: TrainingOwner;
   set: VariantRatingSparringSet<VariantRatingSparringMetadata>;
   updatedAt: number;
   variant: SupportedVariant;
@@ -34,45 +36,19 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function withStore<T>(
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => Promise<T>,
-): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        run(tx.objectStore(STORE)).then(resolve).catch(reject);
-        tx.oncomplete = () => db.close();
-        tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed."));
-        tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted."));
-      }),
-  );
-}
-
 export async function saveVariantRatingSparringSet<
   TSet extends VariantRatingSparringSet<VariantRatingSparringMetadata>,
->(variant: SupportedVariant, set: TSet): Promise<void> {
-  await withStore("readwrite", async (store) => {
-    await new Promise<void>((resolve, reject) => {
-      const record: StoredVariantRatingSparringSet = {
-        schemaVersion: 1,
-        set,
-        updatedAt: Date.now(),
-        variant,
-      };
-      const request = store.put(record);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error ?? new Error("Failed to save variant set."));
-    });
-  });
+>(variant: SupportedVariant, set: TSet, owner: TrainingOwner): Promise<void> {
+  await withTrainingStore(openDb, "readwrite", (store) =>
+    changeTrainingSet(store, set.id, owner, { schemaVersion: 1, set, updatedAt: Date.now(), variant }),
+  );
 }
 
 export async function listRecentVariantRatingSparringSets<
   TSet extends VariantRatingSparringSet<VariantRatingSparringMetadata>,
->(variant: SupportedVariant, limit: number): Promise<TSet[]> {
+>(variant: SupportedVariant, limit: number, owner: TrainingOwner): Promise<TSet[]> {
   const safeLimit = Math.max(1, Math.min(20, Math.floor(limit)));
-  return withStore("readonly", async (store) => {
+  return withTrainingStore(openDb, "readonly", async (store) => {
     return new Promise<TSet[]>((resolve, reject) => {
       const results: TSet[] = [];
       const request = store.index("updatedAt").openCursor(null, "prev");
@@ -84,7 +60,7 @@ export async function listRecentVariantRatingSparringSets<
           return;
         }
         const record = cursor.value as StoredVariantRatingSparringSet;
-        if (record.schemaVersion === 1 && record.variant === variant) {
+        if (visibleTrainingSet(record, owner) && record.schemaVersion === 1 && record.variant === variant) {
           results.push(record.set as TSet);
         }
         cursor.continue();
@@ -93,12 +69,6 @@ export async function listRecentVariantRatingSparringSets<
   });
 }
 
-export async function deleteVariantRatingSparringSet(id: string): Promise<void> {
-  await withStore("readwrite", async (store) => {
-    await new Promise<void>((resolve, reject) => {
-      const request = store.delete(id);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error ?? new Error("Failed to delete variant set."));
-    });
-  });
+export async function deleteVariantRatingSparringSet(id: string, owner: TrainingOwner): Promise<void> {
+  await withTrainingStore(openDb, "readwrite", (store) => changeTrainingSet(store, id, owner));
 }

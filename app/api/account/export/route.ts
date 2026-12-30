@@ -8,6 +8,7 @@ export const runtime = "nodejs";
 
 const CLOUD_DATA_TABLES = [
   "user_progress",
+  "course_progress",
   "user_lesson_stars",
   "user_weak_queue",
   "user_daily_quest_days",

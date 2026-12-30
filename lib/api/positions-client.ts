@@ -20,6 +20,7 @@ export async function searchPositions(
     fallbackMessage: "Could not load positions.",
     json: request,
     method: "POST",
+    timeoutMs: 15000,
     signal,
   });
   if ("error" in payload) throw new Error(payload.error);
@@ -34,6 +35,7 @@ export async function loadPositionsByIds(
     fallbackMessage: "Could not load review positions.",
     json: { ids },
     method: "POST",
+    timeoutMs: 15000,
     signal,
   });
   if ("error" in payload) throw new Error(payload.error);
@@ -47,6 +49,7 @@ export async function loadPositionReveal(
   const path = `/api/positions/reveal?id=${encodeURIComponent(id)}`;
   const payload = await apiJson<PositionRevealResponse>(path, {
     fallbackMessage: "Could not load position reveal context.",
+    timeoutMs: 15000,
     signal,
   });
   if ("error" in payload) throw new Error(payload.error);

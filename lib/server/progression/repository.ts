@@ -55,16 +55,24 @@ export function createProgressionRepository(
     },
 
     async loadWeakQueue(userId, since) {
-      const baseQuery = supabase
-        .from("user_weak_queue")
-        .select(
-          "position_id, next_review_at, interval_days, ease_factor, attempts, last_accuracy, fingerprint_slug, deleted_at, updated_at",
-        )
-        .eq("user_id", userId);
-      const query = since ? baseQuery.gte("updated_at", since) : baseQuery;
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as CloudWeakQueueRow[];
+      // A queue may exceed PostgREST's response cap. Continue by stable
+      // primary key until an empty page, even if the server caps below 500.
+      const rows: CloudWeakQueueRow[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        let query = supabase.from("user_weak_queue")
+          .select("position_id, next_review_at, interval_days, ease_factor, attempts, last_accuracy, fingerprint_slug, deleted_at, updated_at")
+          .eq("user_id", userId);
+        if (since) query = query.gte("updated_at", since);
+        if (cursor) query = query.gt("position_id", cursor);
+        const { data, error } = await query.order("position_id").limit(500);
+        if (error) throw error;
+        if (!data?.length) return rows;
+        const next: string = data[data.length - 1].position_id;
+        if (!next || (cursor && next <= cursor)) throw new Error("Review queue did not advance.");
+        rows.push(...data);
+        cursor = next;
+      }
     },
 
     async loadDailyQuestDays(userId, since) {

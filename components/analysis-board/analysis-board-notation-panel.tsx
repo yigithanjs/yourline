@@ -400,12 +400,12 @@ export function AnalysisBoardNotationPanel({
         {hasComputerReview &&
           !computerReviewRunning &&
           !hideAnalysisCompleteBadge && (
-            <div className="relative rounded-md border border-emerald-300/30 bg-emerald-500/10 py-1.5 pl-2.5 pr-7 text-[11px] text-emerald-100/90">
+            <div className="relative rounded-md border border-club-300/30 bg-club-500/10 py-1.5 pl-2.5 pr-7 text-[11px] text-club-100/90">
               {labels.analysisComplete}
               <button
                 type="button"
                 onClick={onDismissAnalysisComplete}
-                className="absolute right-1 top-1 inline-flex h-4 w-4 items-center justify-center rounded-sm text-emerald-100/80 hover:bg-emerald-400/20 hover:text-emerald-50"
+                className="absolute right-1 top-1 inline-flex h-4 w-4 items-center justify-center rounded-sm text-club-100/80 hover:bg-club-400/20 hover:text-club-50"
                 aria-label={labels.dismiss}
                 title={labels.dismiss}
               >
@@ -426,7 +426,7 @@ export function AnalysisBoardNotationPanel({
           </div>
           <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full bg-emerald-400/80 transition-[width] duration-200"
+              className="h-full bg-club-400/80 transition-[width] duration-200"
               style={{ width: `${computerReviewPercent}%` }}
             />
           </div>
@@ -458,7 +458,18 @@ export function AnalysisBoardNotationPanel({
       )}
 
       {rootEntries.length === 0 ? (
-        <div className="flex-1 text-xs text-white/45">{labels.noMovesYet}</div>
+        <div className="clubNotationEmpty">
+          <svg viewBox="0 0 208 148" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+            <circle cx="104" cy="76" r="59" strokeOpacity=".28"/>
+            <circle cx="104" cy="76" r="52" strokeDasharray="1 8"/>
+            <path d="M104 7v14m0 111v12M34 76h14m112 0h14" />
+            <path d="M68 107l39-39 30-26-19 34-50 31Z" fill="#b44d31" stroke="#b44d31"/>
+            <path d="M68 107l23-44 46-21Z" fill="currentColor"/>
+            <circle cx="104" cy="74" r="6" fill="#241f1b"/>
+            <path d="m26 29 3 10 8 3-8 3-3 9-3-9-8-3 8-3Zm153 62 2 8 6 2-6 2-2 8-2-8-6-2 6-2Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <span>{labels.noMovesYet}</span>
+        </div>
       ) : (
         <div
           ref={notationScrollRef}

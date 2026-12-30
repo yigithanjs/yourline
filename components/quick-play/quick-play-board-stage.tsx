@@ -40,7 +40,7 @@ export function QuickPlayBoardStage(props: QuickPlayBoardStageProps) {
       ref={props.boardShellRef}
       data-quick-play-board-stage
       className={`${chessBoardLayout.boardCard} ${chessBoardLayout.mobileEdgeToEdgeBoardCard} relative overflow-hidden transition ${
-        "!bg-[#12171d]"
+        "!bg-club-panel"
       } ${
         props.revealBranchMode ? "brightness-75" : ""
       }`}
@@ -51,7 +51,7 @@ export function QuickPlayBoardStage(props: QuickPlayBoardStageProps) {
           <div
             className={`flex items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 text-sm font-bold tracking-[0.01em] shadow-2xl backdrop-blur-md sm:px-4 sm:py-3.5 sm:text-base ${
               props.ephemeralNotice.tone === "success"
-                ? "border-emerald-100/90 bg-emerald-500/95 text-white ring-4 ring-emerald-200/40"
+                ? "border-club-100/90 bg-club-500/95 text-white ring-4 ring-club-200/40"
                 : "border-white/70 bg-zinc-900/90 text-white ring-4 ring-white/25"
             }`}
           >
@@ -66,7 +66,7 @@ export function QuickPlayBoardStage(props: QuickPlayBoardStageProps) {
         {props.boardAccessory}
         {props.revealMode && (
           <div
-            className={`relative hidden w-6 rounded-sm border border-white/10 bg-[#161616] p-[2px] transition-opacity md:flex ${
+            className={`relative hidden w-6 rounded-sm border border-white/10 bg-club-panel p-[2px] transition-opacity md:flex ${
               props.analysisEnabled ? "opacity-100" : "opacity-0"
             }`}
           >
@@ -79,7 +79,7 @@ export function QuickPlayBoardStage(props: QuickPlayBoardStageProps) {
             )}
           </div>
         )}
-        <div className="relative aspect-square w-full overflow-hidden rounded-md border border-white/10 bg-[#111111]">
+        <div className="relative aspect-square w-full self-start overflow-hidden rounded-md border border-white/10 bg-[#111111]">
           <div ref={props.boardRef} className="h-full w-full" />
           {props.targetLineShineActive && (
             <div className="pointer-events-none absolute inset-0 z-20">

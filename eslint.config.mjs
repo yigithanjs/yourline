@@ -16,6 +16,11 @@ export default defineConfig([
       "react-hooks/set-state-in-effect": "off",
     },
   },
+  {
+    files: ["scripts/journey/**/*.cjs"],
+    // Local browser checks run directly in Node as CommonJS.
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
   globalIgnores([
     ".next/**",
     "node_modules/**",

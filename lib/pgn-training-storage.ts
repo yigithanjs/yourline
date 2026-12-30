@@ -1,7 +1,9 @@
+import { withTrainingStore, visibleTrainingSet, changeTrainingSet, type TrainingOwner } from "@/lib/training-store";
 import { parsePositionRow, type PositionRow } from "@/lib/position-row";
 
 export type PgnTrainingStoredSet = {
   id: string;
+  ownerId?: TrainingOwner;
   title: string;
   createdAt: number;
   updatedAt: number;
@@ -40,38 +42,15 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function withStore<T>(
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => Promise<T>,
-): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const store = tx.objectStore(STORE);
-        run(store)
-          .then(resolve)
-          .catch(reject);
-        tx.oncomplete = () => db.close();
-        tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed."));
-        tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted."));
-      }),
+export async function savePgnTrainingSet(set: PgnTrainingStoredSet, owner: TrainingOwner): Promise<void> {
+  await withTrainingStore(openDb, "readwrite", (store) =>
+    changeTrainingSet(store, set.id, owner, set),
   );
 }
 
-export async function savePgnTrainingSet(set: PgnTrainingStoredSet): Promise<void> {
-  await withStore("readwrite", async (store) => {
-    await new Promise<void>((resolve, reject) => {
-      const request = store.put(set);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error ?? new Error("Failed to save PGN training set."));
-    });
-  });
-}
-
-export async function listRecentPgnTrainingSets(limit: number): Promise<PgnTrainingStoredSet[]> {
+export async function listRecentPgnTrainingSets(limit: number, kind: "sparring" | "imports", owner: TrainingOwner): Promise<PgnTrainingStoredSet[]> {
   const safeLimit = Math.max(1, Math.min(20, Math.floor(limit)));
-  return withStore("readonly", async (store) => {
+  return withTrainingStore(openDb, "readonly", async (store) => {
     return new Promise<PgnTrainingStoredSet[]>((resolve, reject) => {
       const results: PgnTrainingStoredSet[] = [];
       const index = store.index("updatedAt");
@@ -83,18 +62,19 @@ export async function listRecentPgnTrainingSets(limit: number): Promise<PgnTrain
           resolve(results);
           return;
         }
-        results.push(cursor.value as PgnTrainingStoredSet);
+        const set = cursor.value as PgnTrainingStoredSet;
+        if (visibleTrainingSet(set, owner) && Boolean(set.ratingSparring) === (kind === "sparring")) results.push(set);
         cursor.continue();
       };
     });
   });
 }
 
-export async function getPgnTrainingPositionsByIds(ids: string[]): Promise<PositionRow[]> {
+export async function getPgnTrainingPositionsByIds(ids: string[], owner: TrainingOwner): Promise<PositionRow[]> {
   const wantedIds = new Set(ids.map((id) => id.trim()).filter(Boolean));
   if (wantedIds.size === 0) return [];
 
-  return withStore("readonly", async (store) => {
+  return withTrainingStore(openDb, "readonly", async (store) => {
     return new Promise<PositionRow[]>((resolve, reject) => {
       const byId = new Map<string, PositionRow>();
       const request = store.openCursor();
@@ -112,7 +92,7 @@ export async function getPgnTrainingPositionsByIds(ids: string[]): Promise<Posit
         }
 
         const set = cursor.value as Partial<PgnTrainingStoredSet>;
-        if (Array.isArray(set.positions)) {
+        if ((set.ownerId === undefined || visibleTrainingSet(set, owner)) && Array.isArray(set.positions)) {
           for (const entry of set.positions) {
             const position = parsePositionRow(entry);
             if (position && wantedIds.has(position.id) && !byId.has(position.id)) {
@@ -127,12 +107,6 @@ export async function getPgnTrainingPositionsByIds(ids: string[]): Promise<Posit
   });
 }
 
-export async function deletePgnTrainingSet(id: string): Promise<void> {
-  await withStore("readwrite", async (store) => {
-    await new Promise<void>((resolve, reject) => {
-      const request = store.delete(id);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error ?? new Error("Failed to delete PGN training set."));
-    });
-  });
+export async function deletePgnTrainingSet(id: string, owner: TrainingOwner): Promise<void> {
+  await withTrainingStore(openDb, "readwrite", (store) => changeTrainingSet(store, id, owner));
 }

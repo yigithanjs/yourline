@@ -41,6 +41,18 @@ record("health endpoint", async () => {
   assert(!Number.isNaN(Date.parse(payload?.timestamp)), "health timestamp is invalid");
 });
 
+record("Classic and Journey", async () => {
+  for (const path of ["/classic", "/learn/philidor"]) {
+    const page = await request(path, { redirect: "manual" });
+    assert(page.status === 200, `${path} returned ${page.status}`);
+  }
+  const catalog = await request("/api/course?catalog");
+  assert(catalog.ok && (await catalog.json()).philidor > 0, "Philidor missing from catalog");
+  assert(catalog.headers.has("x-lesson-revision"), "Course storage unavailable, serving only the embedded copy");
+  const lesson = await request("/api/course?id=philidor");
+  assert(lesson.ok && (await lesson.json()).scenes?.length > 0, "Philidor could not be loaded");
+});
+
 record("security headers", async () => {
   const response = await request("/dashboard", { cache: "no-store" });
   assert(response.status === 200, `dashboard returned ${response.status}`);
@@ -65,7 +77,10 @@ record("canonical and social metadata", async () => {
 
   const imageMatch = html.match(/property="og:image" content="([^"]+)"/);
   assert(imageMatch?.[1], "Open Graph image URL could not be parsed");
-  const imageResponse = await request(imageMatch[1], { cache: "no-store" });
+  const image = new URL(imageMatch[1], baseUrl);
+  assert(image.origin === DEFAULT_BASE_URL || image.origin === baseUrl, "Unexpected Open Graph image host");
+  // Preview builds advertise the canonical host. Test the actual build under review.
+  const imageResponse = await request(image.pathname + image.search, { cache: "no-store" });
   assert(imageResponse.status === 200, `Open Graph image returned ${imageResponse.status}`);
   assert(imageResponse.headers.get("content-type")?.startsWith("image/"), "Open Graph response is not an image");
   assert((await imageResponse.arrayBuffer()).byteLength > 10_000, "Open Graph image is unexpectedly small");

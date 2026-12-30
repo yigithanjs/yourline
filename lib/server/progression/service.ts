@@ -98,6 +98,7 @@ export async function pushProgressionSnapshot(
     operation: () => Promise<number>,
   ): Promise<void> {
     try {
+      if (options.domains && !options.domains.includes(domain)) return;
       const changedRows = await operation();
       successfulDomains.push(domain);
       if (changedRows > 0) {

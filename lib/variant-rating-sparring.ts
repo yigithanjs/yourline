@@ -3,7 +3,7 @@ import "server-only";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { createPrivateDataClient } from "@/lib/supabase/private-data";
+import { sparringPool } from "@/lib/server/sparring-pool";
 import { fetchLichessPgn, isLichessApiError } from "@/lib/server/lichess-api";
 import type { SupportedVariant } from "@/lib/variants/variant-runtime-types";
 
@@ -77,7 +77,6 @@ const VARIANT_CONFIGS: Record<SupportedVariant, VariantFetchConfig> = {
 const MAX_USERNAME_ATTEMPTS = 3;
 const MAX_GAMES_PER_USERNAME = 20;
 const MIN_GAME_PLIES = 20;
-const bucketPoolCache = new Map<string, string[]>();
 const localPoolCache = new Map<SupportedVariant, Record<string, string[]>>();
 
 function getConfig(variant: SupportedVariant): VariantFetchConfig {
@@ -185,33 +184,8 @@ function pickRandomUsername(
   return remaining[Math.floor(random() * remaining.length)] ?? null;
 }
 
-function wait(milliseconds: number): Promise<void> {
-  if (milliseconds <= 0) return Promise.resolve();
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
 async function getPoolForBucket(variant: SupportedVariant, bucket: number): Promise<string[]> {
-  const cacheKey = `${variant}:${bucket}`;
-  const cached = bucketPoolCache.get(cacheKey);
-  if (cached) return cached;
-  let pool: string[] = [];
-  try {
-    const supabase = createPrivateDataClient();
-    const { data, error } = await supabase
-      .from("rating_sparring_pools")
-      .select("username")
-      .eq("variant", variant)
-      .eq("bucket", bucket);
-    if (error) throw error;
-    pool = ((data as { username: unknown }[] | null) ?? [])
-      .map((row) => (typeof row.username === "string" ? row.username.trim() : ""))
-      .filter(Boolean);
-  } catch {
-    pool = [];
-  }
-  if (!pool.length) pool = loadLocalPools(variant)[String(bucket)] ?? [];
-  bucketPoolCache.set(cacheKey, pool);
-  return pool;
+  return sparringPool(variant, bucket, () => loadLocalPools(variant)[String(bucket)] ?? []);
 }
 
 export async function normalizeVariantRatingSparringBucket(
@@ -263,7 +237,7 @@ function buildCandidateSelection<V extends SupportedVariant>(
   const { headers } = candidate;
   if (candidate.plyCount < MIN_GAME_PLIES) return null;
   if (headers.Variant?.toLowerCase() !== variant) return null;
-  if (!headers.Event?.toLowerCase().includes("rated")) return null;
+  if (!/\brated\b/i.test(headers.Event ?? "")) return null;
   const white = headers.White ?? "";
   const black = headers.Black ?? "";
   const whiteRating = parseRating(headers.WhiteElo);
@@ -325,37 +299,25 @@ export async function selectVariantRatingSparringGame<V extends SupportedVariant
   const random = dependencies.random ?? Math.random;
   const pool = await getPool(bucket);
   const attemptedUsers = new Set<string>();
-  const usernames: string[] = [];
-
   for (let attempt = 0; attempt < MAX_USERNAME_ATTEMPTS; attempt += 1) {
     const username = pickRandomUsername(pool, attemptedUsers, random);
     if (!username) break;
     attemptedUsers.add(username.toLowerCase());
-    usernames.push(username);
-  }
 
-  const lookups = usernames.map(async (username, index) => {
-    await wait(index * 750);
-    const pgnBatch = await fetchGames(username);
-    if (!pgnBatch) throw new Error(`No recent ${variant} games.`);
+    let pgnBatch: string | null;
+    try {
+      pgnBatch = await fetchGames(username);
+    } catch (error) {
+      if (isLichessApiError(error) && error.status === 404) continue;
+      throw error;
+    }
+    if (!pgnBatch) continue;
     const candidates = splitPgnBatch(pgnBatch)
       .map((pgn) => ({ headers: parseHeaders(pgn), pgn, plyCount: countPgnPlies(pgn) }))
       .map((candidate) => buildCandidateSelection(variant, candidate, username, bucket, trainAs))
       .filter((selection): selection is VariantRatingSparringSelection<V> => selection !== null);
     const selection = candidates[Math.floor(random() * candidates.length)] ?? candidates[0] ?? null;
-    if (!selection) throw new Error(`No matching ${variant} game.`);
-    return selection;
-  });
-
-  try {
-    return await Promise.any(lookups);
-  } catch (error) {
-    if (error instanceof AggregateError) {
-      const rateLimitError = error.errors.find(
-        (candidate) => isLichessApiError(candidate) && candidate.status === 429,
-      );
-      if (rateLimitError) throw rateLimitError;
-    }
-    return null;
+    if (selection) return selection;
   }
+  return null;
 }

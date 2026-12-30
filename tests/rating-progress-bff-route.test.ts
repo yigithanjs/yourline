@@ -54,6 +54,19 @@ describe("rating progress API", () => {
     );
   });
 
+  it("rejects requests started under a previous login", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "new-user" } }, error: null });
+    const response = await PUT(
+      new Request("https://www.yourline.app/api/rating-progress/standard", {
+        method:"PUT", body: JSON.stringify({entries: []}),
+        headers: {"Content-Type":"application/json", Origin:"https://www.yourline.app","X-Rating-Owner":"old-user"},
+      }),
+      {params:Promise.resolve({scope:"standard"})},
+    );
+    expect(response.status).toBe(401);
+    expect(saveRatingProgress).not.toHaveBeenCalled();
+  });
+
   it("rejects unknown scopes before session access", async () => {
     const response = await PUT(
       new Request("https://www.yourline.app/api/rating-progress/private-table", {

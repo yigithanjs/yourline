@@ -1,4 +1,5 @@
 "use client";
+import { useTrainingOwner } from "./training-account";
 
 import { VariantRatingSparringSession } from "@/components/train/variant-rating-sparring-session";
 import { incrementVariantRatingSparringCloudProgress } from "@/lib/variants/variant-rating-sparring-cloud-progress";
@@ -16,12 +17,13 @@ export function AtomicRatingSparringSession({
   onExit: () => void;
   set: AtomicRatingSparringSet;
 }) {
+  const owner = useTrainingOwner();
   return (
     <VariantRatingSparringSession
       config={ATOMIC_RATING_SPARRING_CONFIG}
       initialProgress={{ ...initialProgress, variant: "atomic" }}
       onCloudProgress={(params) => {
-        void incrementVariantRatingSparringCloudProgress({ ...params, variant: "atomic" });
+        void incrementVariantRatingSparringCloudProgress({ ...params, variant: "atomic" }, owner);
       }}
       onExit={onExit}
       presentation={ATOMIC_RATING_SPARRING_PRESENTATION}

@@ -1,9 +1,14 @@
 import {
   canUseClientStorage,
+  removeStorageKey,
   readStorageJson,
+  readStorageText,
   writeStorageJson,
 } from "@/lib/client-storage";
 
+import { isUuid } from "@/lib/progression-cloud-sync-utils";
+
+const ACTIVE_OWNER = "yourline.progression.active-user.v1";
 const SRS_STORAGE_KEY = "yourline.trainingSrs.v1";
 const MAX_ACTIVE_ITEMS = 2000;
 const MAX_FIXED_ITEMS = 1000;
@@ -29,6 +34,8 @@ type StoragePayload = {
 export type ReviewOutcome = "good" | "hard" | "again";
 export type WeakQueueMode = "active" | "fixed";
 
+let unsavedInMemory = false;
+let memoryOwner: string | null = null;
 let inMemoryPayload: StoragePayload = {
   version: 1,
   items: [],
@@ -78,9 +85,12 @@ function readPayload(): StoragePayload {
     clearOnCorrupt: true,
   });
   const normalizedItems = pruneStoredItems(payload.items);
-  if (normalizedItems.length === 0 && inMemoryPayload.items.length > 0) {
+  if (unsavedInMemory && memoryOwner === readStorageText(ACTIVE_OWNER)) {
+    // Keep changes made at quota even when storage still contains older rows.
+    inMemoryPayload = { version: 1, items: pruneStoredItems([...normalizedItems, ...inMemoryPayload.items]) };
     return inMemoryPayload;
   }
+  unsavedInMemory = false;
   inMemoryPayload = {
     version: 1,
     items: normalizedItems,
@@ -94,8 +104,9 @@ function writePayload(payload: StoragePayload): void {
     items: pruneStoredItems(payload.items),
   };
   inMemoryPayload = normalizedPayload;
+  memoryOwner = readStorageText(ACTIVE_OWNER);
   if (!canUseClientStorage()) return;
-  writeStorageJson<StoragePayload>(SRS_STORAGE_KEY, normalizedPayload);
+  unsavedInMemory = !writeStorageJson<StoragePayload>(SRS_STORAGE_KEY, normalizedPayload);
 }
 
 function toDeletedAtMs(value: number | null | undefined): number | null {
@@ -214,6 +225,33 @@ export function replaceWeakPositionQueue(items: WeakPositionReview[]): void {
     version: 1,
     items,
   });
+}
+
+// Preserve local PGNs and any server-backed changes which have not yet
+// been acknowledged. Reuse the legacy import key to retain existing schedules.
+const recoveryKey = (owner: string) => "yourline.importReviews.v1." + owner;
+export function preserveReviews(owner: string, confirmedAt: number | null) {
+  const items = readPayload().items.filter(item =>
+    item.positionId.startsWith("pgn-training:") ||
+    (isUuid(item.positionId) && (confirmedAt === null || item.updatedAt >= confirmedAt)),
+  );
+  const persist = () => writeStorageJson<StoragePayload>(recoveryKey(owner), { version: 1, items });
+  // At quota retry once the shared active queue has been released.
+  return persist() ? null : persist;
+}
+
+export function restoreReviews(owner: string): void {
+  const saved = readStorageJson<StoragePayload>(recoveryKey(owner), {
+    fallback: { version: 1, items: [] }, validate: isPayload, clearOnCorrupt: false,
+  });
+  const items = saved.items.filter(item =>
+    item.positionId.startsWith("pgn-training:") || isUuid(item.positionId),
+  );
+  if (items.length) replaceWeakPositionQueue([...readPayload().items, ...items]);
+}
+
+export function forgetReviews(owner: string): void {
+  removeStorageKey(recoveryKey(owner));
 }
 
 export function clearWeakPositionQueue(): void {

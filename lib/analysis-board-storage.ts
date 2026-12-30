@@ -67,23 +67,10 @@ export type AnalysisSnapshot = {
 const DB_NAME = "yourline-analysis";
 const DB_VERSION = 1;
 const STORE = "snapshots";
-const USER_ID_CACHE_TTL_MS = 15_000;
-
-let cachedUserId: { value: string | null; expiresAt: number } | null = null;
-
-function canResolveUserInRuntime(): boolean {
-  return Boolean(hasEnvVars) && typeof window !== "undefined";
-}
 
 async function resolveCurrentUserId(): Promise<string | null> {
-  if (!canResolveUserInRuntime()) return null;
-  const now = Date.now();
-  if (cachedUserId && cachedUserId.expiresAt > now) {
-    return cachedUserId.value;
-  }
-  const userId = await readBrowserSessionUserId();
-  cachedUserId = { value: userId, expiresAt: now + USER_ID_CACHE_TTL_MS };
-  return userId;
+  if (!hasEnvVars || typeof window === "undefined") return null;
+  return readBrowserSessionUserId();
 }
 
 function isSnapshotVisibleToUser(
@@ -115,34 +102,37 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function withStore<T>(
+async function withStore<T>(
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore) => Promise<T>,
 ): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const store = tx.objectStore(STORE);
-        run(store)
-          .then(resolve)
-          .catch(reject);
-        tx.oncomplete = () => db.close();
-        tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed."));
-        tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted."));
-      }),
-  );
+  const db = await openDb();
+  try {
+    const tx = db.transaction(STORE, mode);
+    // A successful request can still be rolled back at commit (e.g. quota).
+    const committed = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted."));
+    });
+    const [result] = await Promise.all([run(tx.objectStore(STORE)), committed]);
+    return result;
+  } finally {
+    db.close();
+  }
 }
 
 export async function saveAnalysisSnapshot(snapshot: AnalysisSnapshot): Promise<void> {
   const userId = await resolveCurrentUserId();
+  if (snapshot.ownerUserId !== undefined && snapshot.ownerUserId !== userId) {
+    throw new Error("Account changed. Please retry.");
+  }
   const scopedSnapshot: AnalysisSnapshot = {
     ...snapshot,
     ownerUserId: userId,
   };
   await withStore("readwrite", async (store) => {
     await new Promise<void>((resolve, reject) => {
-      const request = store.put(scopedSnapshot);
+      const request = store.add(scopedSnapshot);
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error ?? new Error("Failed to save snapshot."));
     });

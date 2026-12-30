@@ -8,6 +8,7 @@ import {
 import {
   createDomainSyncCursors,
   ensureLocalProgressionScope,
+  readActiveProgressionUser,
   readSyncMetadata,
   updateSyncMetadata,
   writeSyncMetadata,
@@ -47,7 +48,9 @@ export type {
 
 let syncTimerId: number | null = null;
 let syncInFlight: Promise<void> | null = null;
-let hasPendingSync = false;
+type SyncJob = { owner: string; attempt: number };
+let pendingSync: SyncJob | null = null;
+const retryDelays = [5000, 30000, 120000];
 
 function canSyncInThisRuntime(): boolean {
   return Boolean(hasEnvVars) && typeof window !== "undefined";
@@ -84,8 +87,8 @@ async function mergeCloudIntoLocal(userId: string): Promise<{
       SYNC_PULL_DELTA_SKEW_MS,
     ),
   };
-  const cloudPull = await fetchCloudSnapshot({ sinceByDomain });
-  if (await resolveCurrentUserId() !== userId) throw new Error("Account changed during sync");
+  const cloudPull = await fetchCloudSnapshot({ sinceByDomain }, undefined, userId);
+  if (await resolveCurrentUserId() !== userId || readActiveProgressionUser() !== userId) throw new Error("Account changed during sync");
   // Include any reviews completed while the network request was in flight.
   const localSnapshot = buildLocalSnapshot(Date.now());
   const merged = mergeSnapshots(localSnapshot, cloudPull.snapshot);
@@ -104,10 +107,11 @@ async function mergeCloudIntoLocal(userId: string): Promise<{
   };
 }
 
-async function runProgressionCloudSync(): Promise<void> {
-  if (!canSyncInThisRuntime()) return;
+async function runProgressionCloudSync(job?: SyncJob): Promise<boolean> {
+  if (!canSyncInThisRuntime()) return true;
   const userId = await resolveCurrentUserId();
-  if (!userId) return;
+  if (!userId) return true;
+  if (job && (job.owner !== userId || readActiveProgressionUser() !== job.owner)) return true;
   ensureLocalProgressionScope(userId);
   const metadataBeforeSync = readSyncMetadata();
 
@@ -126,15 +130,20 @@ async function runProgressionCloudSync(): Promise<void> {
     })(),
     syncVersion: previous.syncVersion + 1,
   }));
+  // Never overwrite a domain whose current server state could not be read.
+  if (!pullResult.pulledDomains.length) return false;
   const pushSyncedAt = Date.now();
   const pushResult = await pushMergedSnapshotToCloud(
     pullResult.merged,
     {
+      domains: pullResult.pulledDomains,
       forceFull: pullResult.merged.diagnostics.conflictRows > 0,
       sincePushAtByDomain: metadataBeforeSync.lastPushAtByDomain,
     },
+    undefined,
+    userId,
   );
-  if (await resolveCurrentUserId() !== userId) return;
+  if (await resolveCurrentUserId() !== userId || readActiveProgressionUser() !== userId) return true;
   updateSyncMetadata((previous) => ({
     ...previous,
     version: PROGRESSION_SYNC_METADATA_VERSION,
@@ -148,37 +157,52 @@ async function runProgressionCloudSync(): Promise<void> {
     })(),
     syncVersion: previous.syncVersion + 1,
   }));
+  return SYNC_DOMAINS.every(domain => pushResult.successfulDomains.includes(domain));
 }
 
-function startSyncIfIdle(): void {
+function schedule(job: SyncJob, delay: number) {
+  if (syncTimerId !== null) window.clearTimeout(syncTimerId);
+  syncTimerId = window.setTimeout(() => {
+    syncTimerId = null;
+    startSyncIfIdle(job);
+  }, delay);
+}
+
+function startSyncIfIdle(job: SyncJob): void {
+  if (job.owner !== readActiveProgressionUser()) return;
   if (syncInFlight) {
-    hasPendingSync = true;
+    pendingSync = job;
     return;
   }
 
-  syncInFlight = runProgressionCloudSync()
+  // Retry whole snapshots, never non-idempotent score increments. A new
+  // result or reconnect takes priority over a delayed background retry.
+  syncInFlight = runProgressionCloudSync(job)
     .catch((error) => {
       logProgressionSyncWarning("sync failed", error);
+      return error?.status === 401 || error?.status === 403 || error?.status === 429;
+    })
+    .then(complete => {
+      const delay = retryDelays[job.attempt];
+      if (!complete && delay && !pendingSync && syncTimerId === null &&
+          navigator.onLine !== false && job.owner === readActiveProgressionUser()) {
+        schedule({ owner: job.owner, attempt: job.attempt + 1 }, delay);
+      }
     })
     .finally(() => {
       syncInFlight = null;
-      if (hasPendingSync) {
-        hasPendingSync = false;
-        startSyncIfIdle();
+      if (pendingSync) {
+        const next = pendingSync;
+        pendingSync = null;
+        startSyncIfIdle(next);
       }
     });
 }
 
 export function requestProgressionCloudSync(delayMs = 300): void {
   if (!canSyncInThisRuntime()) return;
-  const safeDelay = Math.max(0, Math.floor(delayMs));
-  if (syncTimerId !== null) {
-    window.clearTimeout(syncTimerId);
-  }
-  syncTimerId = window.setTimeout(() => {
-    syncTimerId = null;
-    startSyncIfIdle();
-  }, safeDelay);
+  const owner = readActiveProgressionUser();
+  if (owner) schedule({ owner, attempt: 0 }, Math.max(0, Math.floor(delayMs)));
 }
 
 export async function syncProgressionCloudNow(): Promise<void> {
@@ -195,6 +219,7 @@ export async function pullProgressionCloudToLocal(): Promise<ProgressionCloudPul
     return {
       progressCounters: null,
       appliedAnyCloudState: false,
+      reviewsAvailable: true,
     };
   }
 
@@ -203,6 +228,7 @@ export async function pullProgressionCloudToLocal(): Promise<ProgressionCloudPul
     return {
       progressCounters: null,
       appliedAnyCloudState: false,
+      reviewsAvailable: true,
     };
   }
   ensureLocalProgressionScope(userId);
@@ -224,6 +250,7 @@ export async function pullProgressionCloudToLocal(): Promise<ProgressionCloudPul
   }));
   return {
     progressCounters: result.progressCounters,
+    reviewsAvailable: result.pulledDomains.includes("user_weak_queue"),
     appliedAnyCloudState: result.localApply.changedDomains.length > 0,
   };
 }

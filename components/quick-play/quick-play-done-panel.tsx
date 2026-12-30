@@ -47,17 +47,17 @@ type QuickPlayDonePanelProps = {
 export function QuickPlayDonePanel(props: QuickPlayDonePanelProps) {
   return (
     <div className="mx-auto max-w-3xl text-white">
-      <h1 className="mb-2 text-2xl">{props.setCompleteText}</h1>
+      <h1 className="mb-2 text-4xl font-serif text-club-50">{props.setCompleteText}</h1>
       <p className="mb-6 text-white/60">
         {props.completedPuzzles} / {props.totalPuzzles} {props.puzzlesCompletedText}
       </p>
 
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-md border border-white/10 bg-[#161616] px-3 py-2">
+        <div className="rounded-md border border-white/10 bg-club-panel px-3 py-2">
           <div className="mb-1 text-[11px] text-white/55">{props.setAccuracyText}</div>
           <div className="text-xl font-semibold">{props.setAccuracyValue}</div>
         </div>
-        <div className="rounded-md border border-white/10 bg-[#161616] px-3 py-2">
+        <div className="rounded-md border border-white/10 bg-club-panel px-3 py-2">
           <div className="mb-1 text-[11px] text-white/55">{props.trendText}</div>
           <div className="text-xl font-semibold">
             {props.trendLabel} ({props.trendDeltaValue})
@@ -65,10 +65,8 @@ export function QuickPlayDonePanel(props: QuickPlayDonePanelProps) {
         </div>
       </div>
 
-      <div className="mb-5 rounded-md border border-white/10 bg-[#161616] px-3 py-3">
-        <div className="mb-2 text-[11px] uppercase tracking-[0.08em] text-white/55">
-          {props.verdictDistributionText}
-        </div>
+      <details className="mb-3 border-b border-white/10 pb-3">
+        <summary className="cursor-pointer py-2 text-sm text-club-100">{props.verdictDistributionText}</summary>
         <div className="space-y-2">
           {props.tierRows.map((tier) => (
             <div key={tier.key}>
@@ -82,12 +80,10 @@ export function QuickPlayDonePanel(props: QuickPlayDonePanelProps) {
             </div>
           ))}
         </div>
-      </div>
+      </details>
 
-      <div className="mb-5 rounded-md border border-white/10 bg-[#161616] px-3 py-3">
-        <div className="mb-2 text-[11px] uppercase tracking-[0.08em] text-white/55">
-          {props.topCriticalMomentsText}
-        </div>
+      <details className="mb-3 border-b border-white/10 pb-3">
+        <summary className="cursor-pointer py-2 text-sm text-club-100">{props.topCriticalMomentsText}</summary>
         {props.criticalMoments.length === 0 ? (
           <p className="text-sm text-white/65">{props.noMajorDropsText}</p>
         ) : (
@@ -105,9 +101,9 @@ export function QuickPlayDonePanel(props: QuickPlayDonePanelProps) {
             ))}
           </div>
         )}
-      </div>
+      </details>
 
-      <div className="mb-6 rounded-md border border-emerald-300/25 bg-emerald-500/10 px-3 py-3 text-sm text-emerald-100/90">
+      <div className="mb-6 rounded-md border border-club-300/25 bg-club-500/10 px-3 py-3 text-sm text-club-100/90">
         {props.nextFocus}
       </div>
 
@@ -116,27 +112,27 @@ export function QuickPlayDonePanel(props: QuickPlayDonePanelProps) {
           <button
             type="button"
             onClick={props.onContinuePlan}
-            className="w-full rounded-md border border-emerald-300/25 bg-emerald-500/20 px-4 py-2 text-sm text-emerald-100 transition-colors hover:bg-emerald-500/30"
+            className="w-full rounded-full border border-club-300/25 bg-club-500/20 px-4 py-2 text-sm text-club-100 transition-colors hover:bg-club-500/30"
           >
             {props.continuePlanText} ({props.focusRecommendationTargetCount} positions)
           </button>
           <button
             type="button"
             onClick={props.onRunFixPack}
-            className="w-full rounded-md border border-amber-300/25 bg-amber-500/15 px-4 py-2 text-sm text-amber-100 transition-colors hover:bg-amber-500/25"
+            className="w-full rounded-full border border-amber-300/25 bg-amber-500/15 px-4 py-2 text-sm text-amber-100 transition-colors hover:bg-amber-500/25"
           >
             {props.runFixPackText}
           </button>
           <button
             type="button"
             onClick={props.onRunSpacedReview}
-            className="w-full rounded-md border border-sky-300/25 bg-sky-500/15 px-4 py-2 text-sm text-sky-100 transition-colors hover:bg-sky-500/25"
+            className="w-full rounded-full border border-club-300/25 bg-club-500/15 px-4 py-2 text-sm text-club-100 transition-colors hover:bg-club-500/25"
           >
             {props.reviewWeakPositionsText}
           </button>
         </div>
       ) : (
-        <div className="mb-3 rounded-md border border-white/10 bg-[#161616] px-3 py-2.5 text-xs text-white/70">
+        <div className="mb-3 rounded-md border border-white/10 bg-club-panel px-3 py-2.5 text-xs text-white/70">
           {props.needMoreDataText}
         </div>
       )}
@@ -145,14 +141,14 @@ export function QuickPlayDonePanel(props: QuickPlayDonePanelProps) {
         <button
           type="button"
           onClick={props.onRestart}
-          className="w-full rounded-md border border-white/10 bg-[#1a1a1a] px-4 py-2 text-sm text-white transition-colors hover:bg-[#252525] sm:w-auto"
+          className="w-full rounded-full border border-white/10 bg-[#1a1a1a] px-4 py-2 text-sm text-white transition-colors hover:bg-[#252525] sm:w-auto"
         >
           {props.restartSessionText}
         </button>
         <button
           type="button"
           onClick={props.onBackToDashboard}
-          className="w-full rounded-md border border-white/10 bg-[#1a1a1a] px-4 py-2 text-sm text-white transition-colors hover:bg-[#252525] sm:w-auto"
+          className="w-full rounded-full border border-white/10 bg-[#1a1a1a] px-4 py-2 text-sm text-white transition-colors hover:bg-[#252525] sm:w-auto"
         >
           {props.backToDashboardText}
         </button>

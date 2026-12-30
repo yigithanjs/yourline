@@ -26,7 +26,11 @@ function emitStorageWarning(detail: StorageWarningDetail) {
 }
 
 export function canUseClientStorage(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  try {
+    return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+  } catch {
+    return false;
+  }
 }
 
 export function readStorageText(key: string): string | null {

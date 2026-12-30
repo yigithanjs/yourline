@@ -1,3 +1,4 @@
+import { TrainingAccount } from "@/components/train/training-account";
 import { DashboardLayout } from "@/components/dashboard-layout";
 
 export default function RatingSparringTrainingLayout({
@@ -5,5 +6,5 @@ export default function RatingSparringTrainingLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardLayout>{children}</DashboardLayout>;
+  return <DashboardLayout><TrainingAccount>{children}</TrainingAccount></DashboardLayout>;
 }

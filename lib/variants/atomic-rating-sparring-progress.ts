@@ -24,8 +24,8 @@ export function createEmptyAtomicRatingSparringProgress(bucket: number): AtomicR
   return withoutVariant(createEmptyVariantRatingSparringProgress("atomic", bucket));
 }
 
-export function readAtomicRatingSparringProgress(bucket: number): AtomicRatingSparringProgress {
-  return withoutVariant(readVariantRatingSparringProgress("atomic", bucket));
+export function readAtomicRatingSparringProgress(bucket: number, owner: string | null = null): AtomicRatingSparringProgress {
+  return withoutVariant(readVariantRatingSparringProgress("atomic", bucket, owner));
 }
 
 export function readAllAtomicRatingSparringProgress(): AtomicRatingSparringProgress[] {

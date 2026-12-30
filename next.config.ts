@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+// Permit only the configured loopback API in isolated local rehearsals.
+const apiOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const localApi = /^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}$/.test(apiOrigin) ? " " + apiOrigin : "";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -10,7 +14,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https:",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
-  "connect-src 'self' https: wss: blob: https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  "connect-src 'self' https: wss: blob: https://va.vercel-scripts.com https://vitals.vercel-insights.com" + localApi,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "media-src 'self' data: blob:",

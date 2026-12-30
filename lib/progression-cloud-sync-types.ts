@@ -90,6 +90,7 @@ export type CloudFetchOptions = {
 };
 
 export type CloudPushOptions = {
+  domains?: SyncDomain[];
   forceFull: boolean;
   sincePushAtByDomain: DomainSyncCursors;
 };
@@ -129,6 +130,7 @@ export type CloudProgressCounters = {
 export type ProgressionCloudPullResult = {
   progressCounters: CloudProgressCounters | null;
   appliedAnyCloudState: boolean;
+  reviewsAvailable: boolean;
 };
 
 export type CloudFetchResult = {

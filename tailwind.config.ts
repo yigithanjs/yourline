@@ -13,6 +13,11 @@ export default {
   theme: {
     extend: {
       colors: {
+        club: {
+          panel: "#241f1b", inset: "#191613", raised: "#342c25",
+          50:"#fff4df",100:"#f6e6cc",200:"#f0d2a6",300:"#e8bd88",400:"#e1ad74",
+          500:"#d39b60",600:"#b44d31",700:"#92442e",800:"#693624",900:"#442d21",950:"#221913"
+        },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

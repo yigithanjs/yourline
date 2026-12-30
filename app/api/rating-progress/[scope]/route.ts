@@ -31,10 +31,12 @@ type RatingMutationContext =
   | { response: Response }
   | { scope: RatingProgressScope };
 
-async function authenticatedContext() {
+async function authenticatedContext(request: Request) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
+  const expected = request.headers.get("X-Rating-Owner");
+  if (expected && expected !== data.user.id) return null;
   return { repository: createRatingProgressRepository(supabase), userId: data.user.id };
 }
 
@@ -51,7 +53,7 @@ export async function GET(request: Request, context: RouteContext) {
   if (limited) return limited;
   const scope = parseRatingProgressScope((await context.params).scope);
   if (!scope) return errorResponse("Unknown rating progress scope.", 404);
-  const auth = await authenticatedContext();
+  const auth = await authenticatedContext(request);
   if (!auth) return errorResponse("Sign in first.", 401);
   const accountLimited = enforceRequestRateLimit(request, {
     identifier: auth.userId,
@@ -102,7 +104,7 @@ export async function PUT(request: Request, context: RouteContext) {
   if (!body.ok) return errorResponse(body.error, body.status);
   const entries = parseRatingProgressEntries(body.value);
   if (!entries) return errorResponse("Invalid rating progress snapshot.", 400);
-  const auth = await authenticatedContext();
+  const auth = await authenticatedContext(request);
   if (!auth) return errorResponse("Sign in first.", 401);
   const accountLimited = enforceRequestRateLimit(request, {
     identifier: auth.userId,
@@ -143,7 +145,7 @@ export async function POST(request: Request, context: RouteContext) {
       { status: 400 },
     );
   }
-  const auth = await authenticatedContext();
+  const auth = await authenticatedContext(request);
   if (!auth) {
     return NextResponse.json<RatingProgressIncrementResponse>(
       { error: "Sign in first." },

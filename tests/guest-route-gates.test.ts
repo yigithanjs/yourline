@@ -14,10 +14,7 @@ vi.mock("@/lib/server-route-auth", () => ({
   requireAuthenticatedUser: authMocks.requireAuthenticatedUser,
 }));
 
-vi.mock("@/components/dashboard-layout-with-quests", () => ({
-  DashboardLayoutWithQuests: ({ children }: { children: ReactNode }) =>
-    children,
-}));
+vi.mock("@/components/sidebar", () => ({ Sidebar: () => null }));
 
 vi.mock("@/components/dashboard-layout", () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => children,

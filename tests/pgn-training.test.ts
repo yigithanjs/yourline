@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { findImportMoments } from "@/lib/import-training-moments";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildPgnTrainingCandidates,
   buildPgnTrainingFallbackCandidatePool,
@@ -172,5 +173,46 @@ describe("pgn training", () => {
     expect(row.opponent_name).toBe("Bob");
     expect(row.starting_eval).toBe(0.42);
     expect(row.full_game_pgn).toContain("Ruy Lopez");
+  });
+});
+
+describe("import analysis", () => {
+  it("checks even short game fallbacks and orders them by game ply", async () => {
+    const evaluate = vi.fn(async () => ({ scoreCp: 10, mateIn: null }));
+    const result = await findImportMoments(parsePgnTrainingGame(SHORT_PLAYABLE_PGN), "white", "any",
+      new AbortController().signal, evaluate, vi.fn());
+    expect(result.selected).toHaveLength(4);
+    const plies = result.selected.map(item => item.candidate.ply);
+    expect(plies).toEqual([...plies].sort((a,b) => a - b));
+    expect(result.selected.every(item => item.scoreCp === 10)).toBe(true);
+    expect(evaluate).toHaveBeenCalledTimes(result.checked);
+  });
+
+  it("does not recycle known mates or lost positions when short of candidates", async () => {
+    let n = 0;
+    const evaluate = async () => ++n % 2 ? {scoreCp: null, mateIn: 2} : {scoreCp: -850, mateIn: null};
+    const result = await findImportMoments(parsePgnTrainingGame(SAMPLE_PGN), "white", "any",
+      new AbortController().signal, evaluate, vi.fn());
+    expect(n).toBeGreaterThan(3);
+    expect(n).toBeLessThanOrEqual(12);
+    expect(result.selected).toEqual([]);
+  });
+
+  it("reports an engine failure instead of returning unchecked positions", async () => {
+    await expect(findImportMoments(parsePgnTrainingGame(SAMPLE_PGN), "black", "any",
+      new AbortController().signal, async () => ({scoreCp: null, mateIn: null}), vi.fn())).rejects.toThrow("Stockfish");
+  });
+
+  it("stops after cancellation without emitting stale progress", async () => {
+    const controller = new AbortController();
+    const progress = vi.fn();
+    const evaluate = vi.fn(async () => {
+      controller.abort();
+      return {scoreCp: 0, mateIn: null};
+    });
+    await expect(findImportMoments(parsePgnTrainingGame(SAMPLE_PGN), "white", "any",
+      controller.signal, evaluate, progress)).rejects.toMatchObject({ name: "AbortError" });
+    expect(evaluate).toHaveBeenCalledTimes(1);
+    expect(progress).not.toHaveBeenCalled();
   });
 });

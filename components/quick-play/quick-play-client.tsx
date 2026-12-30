@@ -1,4 +1,7 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { readActiveProgressionUser } from "@/lib/progression-cloud-sync-metadata";
+import { useTrainingOwner } from "@/components/train/training-account";
 
 import {
   startTransition,
@@ -220,7 +223,7 @@ import {
   startAudioUnlockTracking,
   warmAudioContextOnFirstGesture,
 } from "@/lib/audio-unlock";
-import { playChessMoveSound, type ChessMoveSoundType } from "@/lib/chess-move-sound";
+import { playChessMoveSound, standardMoveSound, type ChessMoveSoundType } from "@/lib/chess-move-sound";
 import {
   createQuickPlaySummarySnapshot,
   normalizeEvalCp,
@@ -814,10 +817,14 @@ function buildPhaseTwoQualityFromMoveDetails({
 export function QuickPlayClient({
   positions: incomingPositions,
   sessionSource,
+  onReturn,
 }: {
   positions: PositionRow[];
   sessionSource?: QuickPlaySessionSource;
+  onReturn?: (another: boolean) => void;
 }) {
+  const router = useRouter();
+  const trainingOwner = useTrainingOwner();
   const { locale } = useUiLocale();
   const quickPlayText = useMemo(() => {
     if (locale === "tr") {
@@ -2636,14 +2643,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       setAutoReveal(false);
       setBoardFen(chess.fen());
       if (prev) {
-        const isCapture = /x/.test(prev.san);
-        const isCheck = /[+#]$/.test(prev.san);
-        const soundType: MoveSoundType = isCheck
-          ? "check"
-          : isCapture
-            ? "capture"
-            : "move";
-        playMoveSound(soundType);
+        playMoveSound(standardMoveSound(prev.san));
       }
     },
     [
@@ -3315,7 +3315,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         if (!move) return false;
         setOpponentReplySource(reply.source);
         setBoardFromChess({ deferUi: true, lockInteraction: true });
-        playMoveSound(move.san.includes("+") ? "check" : move.captured ? "capture" : "move");
+        playMoveSound(standardMoveSound(move.san));
         noticeSeqRef.current += 1;
         setEphemeralNotice({
           id: noticeSeqRef.current,
@@ -3643,12 +3643,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         userThinkStartedAtRef.current = null;
         setPromotionRequest(null);
         lastMoveRef.current = [move.from as Key, move.to as Key];
-        const soundType: MoveSoundType = move.san.includes("+")
-          ? "check"
-          : move.captured
-            ? "capture"
-            : "move";
-        playMoveSound(soundType);
+        playMoveSound(standardMoveSound(move.san));
         const nextUserMoveCount = userMoveCountRef.current + 1;
         userMoveCountRef.current = nextUserMoveCount;
         isBusyRef.current = true;
@@ -3726,14 +3721,7 @@ goDeeperAria: "Increase target analysis depth by 4",
               setBoardFen(nextFen);
             });
             if (nextMove) {
-              const isCapture = /x/.test(nextMove.san);
-              const isCheck = /[+#]$/.test(nextMove.san);
-              const soundType: MoveSoundType = isCheck
-                ? "check"
-                : isCapture
-                  ? "capture"
-                  : "move";
-              playMoveSound(soundType);
+              playMoveSound(standardMoveSound(nextMove.san));
             }
             lastMoveRef.current = nextMove ? [nextMove.from as Key, nextMove.to as Key] : undefined;
             return;
@@ -3815,12 +3803,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         if (!move) return;
         setPromotionRequest(null);
         lastMoveRef.current = [move.from as Key, move.to as Key];
-        const soundType: MoveSoundType = move.san.includes("+")
-          ? "check"
-          : move.captured
-            ? "capture"
-            : "move";
-        playMoveSound(soundType);
+        playMoveSound(standardMoveSound(move.san));
         const newMove: FullGameMove = {
           san: move.san,
           from: move.from,
@@ -4250,10 +4233,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       const nextFen = fullGameFens[resolvedCursor];
       const move = resolvedCursor > 0 ? fullGameMoves[resolvedCursor - 1] : undefined;
       if (options?.playSound && move) {
-        const isCapture = /x/.test(move.san);
-        const isCheck = /[+#]$/.test(move.san);
-        const soundType: MoveSoundType = isCheck ? "check" : isCapture ? "capture" : "move";
-        playMoveSound(soundType);
+        playMoveSound(standardMoveSound(move.san));
       }
       syncRevealBoardImmediate(nextFen, move);
       setFullGameCursor((prev) => (prev === resolvedCursor ? prev : resolvedCursor));
@@ -4353,14 +4333,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       }
       setBoardFen(built.chess.fen());
       if (prev) {
-        const isCapture = /x/.test(prev.san);
-        const isCheck = /[+#]$/.test(prev.san);
-        const soundType: MoveSoundType = isCheck
-          ? "check"
-          : isCapture
-            ? "capture"
-            : "move";
-        playMoveSound(soundType);
+        playMoveSound(standardMoveSound(prev.san));
       }
     },
     [
@@ -4781,7 +4754,7 @@ goDeeperAria: "Increase target analysis depth by 4",
             originalAccuracy: record.masterReferenceAccuracy ?? null,
             tier: record.tier,
           })),
-        });
+        }, trainingOwner);
         setRatingSparringSetScore({
           earned: sparringProgress.outplayedDelta,
           currentScore: sparringProgress.outplayed,
@@ -4791,7 +4764,7 @@ goDeeperAria: "Increase target analysis depth by 4",
           bucket: sparringProgress.bucket,
           outplayedDelta: sparringProgress.outplayedDelta,
           attemptsDelta: sparringProgress.attemptsDelta,
-        });
+        }, trainingOwner);
       } else {
         setRatingSparringSetScore(null);
       }
@@ -4809,13 +4782,16 @@ goDeeperAria: "Increase target analysis depth by 4",
         setLessonCompletionStars(null);
       }
       const reviewQueueMode = resolveReviewQueueMode(sessionSource?.setId);
+      const accountScoped = reviewQueueMode || sessionSource?.ratingSparring || sessionSource?.mode === "custom_pgn";
+      const canSaveHistory = !isGuestTrialSession &&
+        (!accountScoped || readActiveProgressionUser() === trainingOwner);
       let cleanupSummary: {
         attempted: number;
         positive: number;
         negative: number;
         queueMode: WeakQueueMode;
       } | null = null;
-      if (reviewQueueMode && !isGuestTrialSession && completedRecords.length) {
+      if (reviewQueueMode && canSaveHistory && completedRecords.length) {
         let positive = 0;
         completedRecords.forEach((record) => {
           const normalizedAccuracy = Number.isFinite(record.puzzleAccuracy)
@@ -4849,7 +4825,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         phase: position.phase,
         difficulty: position.difficulty,
       }));
-      if (!isGuestTrialSession && completedRecords.length) {
+      if (canSaveHistory && completedRecords.length) {
         const recentSessions = readTrainingSessions();
 
         const recommendation = deriveFocusRecommendation({
@@ -4949,7 +4925,7 @@ goDeeperAria: "Increase target analysis depth by 4",
     setPhase("play");
     setResetsRemaining(getInitialResetsRemaining());
     setIndex((prev) => prev + 1);
-  }, [cancelRevealAnalysisWork, clearBoardShapes, index, isGuestTrialSession, positions, sessionSource, scoringFailed, summaryScoringPending]);
+  }, [cancelRevealAnalysisWork, clearBoardShapes, index, isGuestTrialSession, positions, sessionSource, trainingOwner, scoringFailed, summaryScoringPending]);
 
   const canRevealPrev = useMemo(() => {
     if (phase !== "reveal") return false;
@@ -4983,74 +4959,61 @@ goDeeperAria: "Increase target analysis depth by 4",
     );
   }, [phase, branchMode, branchCursor, branchMoves.length, fullGameCursor, fullGameFens.length]);
 
-  const handleRestart = useCallback(() => {
-    if (typeof window !== "undefined") {
-      if (sessionSource?.mode === "guest_trial") {
-        window.location.href = "/dashboard";
-        return;
-      }
-      if (sessionSource?.mode === "custom_pgn") {
-        window.location.href = sessionSource.ratingSparring
-          ? "/train/rating-sparring"
-          : "/train/your-games";
-        return;
-      }
-      const restartLessonId = resolveLessonRestartId(sessionSource);
-      if (restartLessonId) {
-        markLessonEscapeReset(restartLessonId);
-        clearLessonContinuitySnapshots(restartLessonId);
-        window.location.href = buildLessonRestartHref({
-          lessonId: restartLessonId,
-          currentHref: window.location.href,
-        });
-        return;
-      }
-      if (sessionSource?.mode === "set" && sessionSource.setId) {
-        window.location.href = "/dashboard";
-        return;
-      }
-      if (sessionSource?.mode === "focus") {
-        const reviewMode = resolveReviewQueueMode(sessionSource.setId);
-        if (reviewMode) {
-          window.location.href = resolveReviewRestartHref(sessionSource.setId);
-          return;
-        }
-        window.location.href = sessionSource.setId === "fix-pack" ? "/train/fix-pack" : "/train/focus";
-        return;
-      }
-      window.location.href = "/train/quick-play";
-    }
-  }, [sessionSource]);
+  const navigate = useCallback((path: string) => {
+    // A restart on the same route needs fresh training state.
+    if (path.split("?")[0] === window.location.pathname) window.location.assign(path);
+    else router.push(path);
+  }, [router]);
 
-  const handleBackToLanding = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.location.href = "/";
+  const handleRestart = useCallback(() => {
+    if (sessionSource?.mode === "guest_trial") return navigate("/dashboard");
+    if (sessionSource?.mode === "custom_pgn") {
+      if (onReturn) return onReturn(true);
+      return navigate(sessionSource.ratingSparring ? "/train/rating-sparring" : "/train/your-games");
     }
-  }, []);
+    const restartLessonId = resolveLessonRestartId(sessionSource);
+    if (restartLessonId) {
+      markLessonEscapeReset(restartLessonId);
+      clearLessonContinuitySnapshots(restartLessonId);
+      return navigate(buildLessonRestartHref({
+        lessonId: restartLessonId,
+        currentHref: window.location.href,
+      }));
+    }
+    if (sessionSource?.mode === "set" && sessionSource.setId) return navigate("/dashboard");
+    if (sessionSource?.mode === "focus") {
+      if (resolveReviewQueueMode(sessionSource.setId)) return navigate(resolveReviewRestartHref(sessionSource.setId));
+      return navigate(sessionSource.setId === "fix-pack" ? "/train/fix-pack" : "/train/focus");
+    }
+    navigate("/train/quick-play");
+  }, [sessionSource, navigate, onReturn]);
+
+  const handleBackToLanding = useCallback(() => navigate("/"), [navigate]);
 
   const handleExitToDestination = useCallback(
     (destination: string) => {
-      if (typeof window === "undefined") return;
       if (isFinalRevealExit({ phase, index, positionsLength: positions.length })) {
         handleNextPosition();
-        window.location.href = destination;
+      } else {
+        const lessonId = sessionSource?.lessonId ?? null;
+        if (lessonId && shouldConfirmLessonExit({ lessonId, phase })) {
+          if (!window.confirm(LESSON_EXIT_CONFIRMATION_MESSAGE)) return;
+          markLessonEscapeReset(lessonId);
+          clearLessonContinuitySnapshots(lessonId);
+        }
+      }
+      if (onReturn && (destination === "/train/your-games" || destination === "/train/rating-sparring")) {
+        onReturn(false);
         return;
       }
-      const lessonId = sessionSource?.lessonId ?? null;
-      if (lessonId && shouldConfirmLessonExit({ lessonId, phase })) {
-        const shouldLeave = window.confirm(LESSON_EXIT_CONFIRMATION_MESSAGE);
-        if (!shouldLeave) return;
-        markLessonEscapeReset(lessonId);
-        clearLessonContinuitySnapshots(lessonId);
-      }
-      window.location.href = destination;
+      navigate(destination);
     },
-    [handleNextPosition, index, phase, positions.length, sessionSource?.lessonId],
+    [handleNextPosition, index, phase, positions.length, sessionSource?.lessonId, navigate, onReturn],
   );
 
   const handleBackToDashboard = useCallback(() => {
-    handleExitToDestination(isGuestTrialSession ? "/" : "/dashboard");
-  }, [handleExitToDestination, isGuestTrialSession]);
+    handleExitToDestination(isGuestTrialSession ? "/" : sessionSource?.lessonId ? "/classic" : "/dashboard");
+  }, [handleExitToDestination, isGuestTrialSession, sessionSource?.lessonId]);
 
   const handleBackToStats = useCallback(() => {
     handleExitToDestination("/review-lab");
@@ -5075,29 +5038,13 @@ goDeeperAria: "Increase target analysis depth by 4",
     }
   }, [phase, index]);
 
-  const handleSignUpFromTrial = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.location.href = "/auth/sign-up?next=%2Fdashboard";
-    }
-  }, []);
+  const handleSignUpFromTrial = useCallback(() => navigate("/auth/sign-up?next=%2Fdashboard"), [navigate]);
 
-  const handleContinuePlan = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.location.href = "/train/focus";
-    }
-  }, []);
+  const handleContinuePlan = useCallback(() => navigate("/train/focus"), [navigate]);
 
-  const handleRunFixPack = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.location.href = "/train/fix-pack";
-    }
-  }, []);
+  const handleRunFixPack = useCallback(() => navigate("/train/fix-pack"), [navigate]);
 
-  const handleRunSpacedReview = useCallback(() => {
-    if (typeof window !== "undefined") {
-      window.location.href = "/train/review-due?mode=active&limit=3&source=review_lab";
-    }
-  }, []);
+  const handleRunSpacedReview = useCallback(() => navigate("/train/review-due?mode=active&limit=3&source=review_lab"), [navigate]);
 
   const handleSaveRevealToAnalysis = useCallback(async (scope: SaveScope = "position") => {
     if (!position) return;
@@ -5286,14 +5233,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       const move = nextPly > 0 ? fullGameMoves[nextPly - 1] : undefined;
       if (move) {
         lastMoveRef.current = [move.from as Key, move.to as Key];
-        const isCapture = /x/.test(move.san);
-        const isCheck = /[+#]$/.test(move.san);
-        const soundType: MoveSoundType = isCheck
-          ? "check"
-          : isCapture
-            ? "capture"
-            : "move";
-        playMoveSound(soundType);
+        playMoveSound(standardMoveSound(move.san));
       }
       const nextFen = fullGameFens[nextPly];
       syncRevealBoardImmediate(nextFen, move);
@@ -5328,14 +5268,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       const nextFen = fullGameFens[nextPly];
       const move = nextPly > 0 ? fullGameMoves[nextPly - 1] : undefined;
       if (move) {
-        const isCapture = /x/.test(move.san);
-        const isCheck = /[+#]$/.test(move.san);
-        const soundType: MoveSoundType = isCheck
-          ? "check"
-          : isCapture
-            ? "capture"
-            : "move";
-        playMoveSound(soundType);
+        playMoveSound(standardMoveSound(move.san));
       }
       syncRevealBoardImmediate(nextFen, move);
       startTransition(() => {
@@ -6676,15 +6609,15 @@ goDeeperAria: "Increase target analysis depth by 4",
       summaryMasterReferenceDisplayStatus === "calculating" ||
       summaryMasterReferenceDisplayStatus === "refining"
     ) {
-      return "border-cyan-300/35 bg-cyan-500/12";
+      return "border-club-300/35 bg-club-500/12";
     }
     if (summaryMasterComparisonVerdict === "better") {
-      return "border-emerald-300/35 bg-emerald-500/15";
+      return "border-club-300/35 bg-club-500/15";
     }
     if (summaryMasterComparisonVerdict === "worse") {
       return "border-red-300/35 bg-red-500/15";
     }
-    return "border-cyan-300/35 bg-cyan-500/12";
+    return "border-club-300/35 bg-club-500/12";
   }, [summaryMasterComparisonVerdict, summaryMasterReferenceDisplayStatus]);
 
   const summaryUserAccuracy = summaryPuzzleAccuracy?.puzzleAccuracy ?? null;
@@ -7103,6 +7036,13 @@ goDeeperAria: "Increase target analysis depth by 4",
 
   const playPhasePanel = (
     <QuickPlayPlayPanel
+      line={{
+        side: playerColor,
+        count: userMoveCount,
+        label: sessionSource?.ratingSparring
+          ? (playerColor === "white" ? sessionSource.ratingSparring.whiteRating : sessionSource.ratingSparring.blackRating) + " Lichess"
+          : gameReferenceDisplayName,
+      }}
       playPromptSegments={playPromptSegments}
       showPreparingReview={summaryScoringPending || (isLoadingEval && userMoveCount > 0)}
       preparingReviewText={quickPlayText.preparingReview}
@@ -7303,6 +7243,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         ) : replyDialog
       }
       header={{
+        onLeave: isCustomPgnSession ? handleBackToYourGames : isReviewCleanupSession ? handleBackToStats : undefined,
         puzzleLabel,
         showDailyReset: isQuickPlaySession,
         dailyResetInText: quickPlayText.dailyResetIn,

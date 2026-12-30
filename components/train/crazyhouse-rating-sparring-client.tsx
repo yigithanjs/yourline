@@ -1,6 +1,9 @@
 "use client";
+import { useTrainingOwner } from "./training-account";
+import { sparringLogin, useSparringReturn } from "@/lib/sparring-return";
+import { useRouter } from "next/navigation";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useModeBriefDisclosure } from "@/components/mode-brief";
 import { CrazyhouseRatingSparringSession } from "@/components/train/crazyhouse-rating-sparring-session";
@@ -60,6 +63,9 @@ function readStoredBucket(): number {
 }
 
 export function CrazyhouseRatingSparringClient() {
+  const owner = useTrainingOwner();
+  const search = useRef<AbortController | null>(null);
+  const bucketRef = useRef(1500);
   const ratingBrief = useModeBriefDisclosure("Rating Sparring Crazyhouse");
   const [bucket, setBucket] = useState(1500);
   const [trainAs, setTrainAs] = useState<"white" | "black">("white");
@@ -86,25 +92,48 @@ export function CrazyhouseRatingSparringClient() {
   useEffect(() => {
     let active = true;
     const storedBucket = readStoredBucket();
+    bucketRef.current = storedBucket;
     setBucket(storedBucket);
-    setProgress(readVariantRatingSparringProgress("crazyhouse", storedBucket));
+    setProgress(readVariantRatingSparringProgress("crazyhouse", storedBucket, owner));
     setBucketHydrated(true);
-    void syncVariantRatingSparringProgressWithCloud("crazyhouse").then(() => {
+    void syncVariantRatingSparringProgressWithCloud("crazyhouse", owner).then(() => {
       if (!active) return;
-      setProgress(readVariantRatingSparringProgress("crazyhouse", storedBucket));
+      setProgress(readVariantRatingSparringProgress("crazyhouse", bucketRef.current, owner));
     });
     return () => {
       active = false;
+      search.current?.abort();
     };
-  }, []);
+  }, [owner]);
 
   const loadRecentSets = useCallback(async () => {
     try {
-      setRecentSets(await listRecentVariantRatingSparringSets<CrazyhouseRatingSparringSet>("crazyhouse", 12));
+      setRecentSets(await listRecentVariantRatingSparringSets<CrazyhouseRatingSparringSet>("crazyhouse", 12, owner));
     } catch {
       setRecentSets([]);
     }
-  }, []);
+  }, [owner]);
+
+  const router = useRouter();
+  useSparringReturn<CrazyhouseRatingSparringSet>(
+    "crazyhouse",
+    owner,
+    set => saveVariantRatingSparringSet("crazyhouse", set, owner),
+    () => setStatus("loading"),
+    set => {
+      if (set) {
+        setActiveSet(set);
+        setBucket(set.metadata.sampledBucket);
+        setTrainAs(set.metadata.trainSide);
+        void loadRecentSets();
+      }
+      setStatus(set ? "ready" : "idle");
+    },
+    message => {
+      setStatus("error");
+      setMessage(message);
+    },
+  );
 
   useEffect(() => {
     void loadRecentSets();
@@ -112,15 +141,17 @@ export function CrazyhouseRatingSparringClient() {
 
   useEffect(() => {
     if (!bucketHydrated) return;
-    setProgress(readVariantRatingSparringProgress("crazyhouse", bucket));
+    bucketRef.current = bucket;
+    setProgress(readVariantRatingSparringProgress("crazyhouse", bucket, owner));
     try {
       window.localStorage.setItem(CRAZYHOUSE_SELECTED_BUCKET_KEY, String(bucket));
     } catch {
       // Best-effort preference.
     }
-  }, [bucket, bucketHydrated]);
+  }, [bucket, bucketHydrated, owner]);
 
   const clearGame = useCallback(() => {
+    search.current?.abort();
     setPgn("");
     setGame(null);
     setPreparedSet(null);
@@ -138,6 +169,10 @@ export function CrazyhouseRatingSparringClient() {
   }), []);
 
   const fetchGame = useCallback(async () => {
+    search.current?.abort();
+    const controller = new AbortController();
+    search.current = controller;
+    const { signal } = controller;
     setStatus("finding");
     setMessage(null);
     setPgn("");
@@ -146,62 +181,54 @@ export function CrazyhouseRatingSparringClient() {
     try {
       for (let attempt = 0; attempt < MAX_GAME_PREPARATION_ATTEMPTS; attempt += 1) {
         const params = new URLSearchParams({ bucket: String(bucket), trainAs });
-        const { payload, response } = await requestCrazyhouseRatingSparring(params);
+        const { payload, response } = await requestCrazyhouseRatingSparring(params, signal);
+        if (signal.aborted) return;
         if (!response.ok || !payload) continue;
         if (typeof payload.pgn !== "string" || !payload.pgn.trim()) continue;
         if (!isCrazyhouseMetadata(payload.metadata)) continue;
         if (payload.metadata.trainSide !== trainAs) continue;
         try {
           const set = await prepareGame(payload.metadata, payload.pgn, trainAs);
+          if (signal.aborted) return;
           setPgn(payload.pgn);
           setGame(payload.metadata);
           setPreparedSet(set);
           setStatus("ready");
           return;
         } catch {
+          if (signal.aborted) return;
           // Try another recent game when this one cannot produce four legal moments.
         }
       }
-      throw new Error("Could not find an Crazyhouse game with 4 playable positions. Try again.");
+      throw new Error("Could not find a Crazyhouse game with 4 playable positions. Try again.");
     } catch (error) {
+      if (signal.aborted) return;
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Could not load an Crazyhouse game.");
+      setMessage(error instanceof Error ? error.message : "Could not load a Crazyhouse game.");
     }
   }, [bucket, prepareGame, trainAs]);
 
-  const changeTrainAs = useCallback(async (side: "white" | "black") => {
+  const changeTrainAs = (side: "white" | "black") => {
+    if (side === trainAs) return;
+    clearGame();
     setTrainAs(side);
-    if (!game || !pgn) return;
-    setStatus("finding");
-    setMessage(null);
-    setGame(null);
-    setPreparedSet(null);
-    try {
-      const set = await prepareGame(game, pgn, side);
-      setGame({ ...game, trainSide: side });
-      setPreparedSet(set);
-      setStatus("ready");
-    } catch {
-      setPgn("");
-      setStatus("error");
-      setMessage(`This game does not contain 4 playable ${side} Crazyhouse positions. Get another game.`);
-    }
-  }, [game, pgn, prepareGame]);
+  };
 
   const startSession = useCallback(async () => {
-    const user = await readBrowserSessionUser();
-    if (!user) {
-      window.location.href = `/auth/login?next=${encodeURIComponent("/train/rating-sparring/crazyhouse")}`;
-      return;
-    }
     if (!game || !pgn || !preparedSet) {
-      setMessage("Get an Crazyhouse game first.");
+      setMessage("Get a Crazyhouse game first.");
       return;
     }
     setStatus("loading");
     setMessage(null);
     try {
-      await saveVariantRatingSparringSet("crazyhouse", preparedSet);
+      const user = await readBrowserSessionUser();
+      if (!user) {
+        router.push(sparringLogin("crazyhouse", preparedSet));
+        return;
+      }
+      if (user.id !== owner) return;
+      await saveVariantRatingSparringSet("crazyhouse", preparedSet, owner);
       setActiveSet(preparedSet);
       setStatus("ready");
       void loadRecentSets();
@@ -209,7 +236,7 @@ export function CrazyhouseRatingSparringClient() {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "Could not save the Crazyhouse set.");
     }
-  }, [game, loadRecentSets, pgn, preparedSet]);
+  }, [game, loadRecentSets, owner, pgn, preparedSet, router]);
 
   if (activeSet) {
     return (
@@ -217,7 +244,7 @@ export function CrazyhouseRatingSparringClient() {
         set={activeSet}
         initialProgress={progress}
         onExit={() => {
-          setProgress(readVariantRatingSparringProgress("crazyhouse", bucket));
+          setProgress(readVariantRatingSparringProgress("crazyhouse", bucket, owner));
           setActiveSet(null);
           clearGame();
         }}
@@ -243,6 +270,7 @@ export function CrazyhouseRatingSparringClient() {
         clearGame();
       }}
       onDismissBrief={ratingBrief.dismiss}
+      onCancel={clearGame}
       onGetGame={() => void fetchGame()}
       onRestoreBrief={ratingBrief.restore}
       onStart={() => void startSession()}
@@ -261,13 +289,13 @@ export function CrazyhouseRatingSparringClient() {
               <div key={set.id} className="rounded-lg border border-white/10 bg-black/20 p-3">
                 <button type="button" onClick={() => {
                   setBucket(set.metadata.sampledBucket);
-                  setProgress(readVariantRatingSparringProgress("crazyhouse", set.metadata.sampledBucket));
+                  setProgress(readVariantRatingSparringProgress("crazyhouse", set.metadata.sampledBucket, owner));
                   setActiveSet(set);
-                }} className="block w-full text-left font-semibold text-white hover:text-emerald-300">
+                }} className="block w-full text-left font-semibold text-white hover:text-club-300">
                   {set.title}
                 </button>
                 <div className="mt-1 text-xs text-white/45">{set.moments.length} positions</div>
-                <button type="button" onClick={async () => { await deleteVariantRatingSparringSet(set.id); await loadRecentSets(); }} className="mt-2 text-xs text-red-200/80 hover:text-red-100">
+                <button type="button" onClick={async () => { await deleteVariantRatingSparringSet(set.id, owner); await loadRecentSets(); }} className="mt-2 text-xs text-red-200/80 hover:text-red-100">
                   Delete
                 </button>
               </div>

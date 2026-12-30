@@ -1,0 +1,426 @@
+[
+  {
+    "name": "Pre-Romantic era",
+    "openings": [
+      {
+        "title": "Bishop’s Opening",
+        "game": "Brühl – Philidor · London 1783",
+        "source": "Philidor",
+        "idea": "The bishop points at f7. With the knight still at home, White can play f4 to challenge the center. A knight on f3 would block that pawn.",
+        "hits": 2,
+        "total": 6,
+        "group": [
+          "Philidor"
+        ],
+        "moves": "e4 e5 Bc4",
+        "position": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR"
+      },
+      {
+        "title": "Queen’s Gambit Accepted",
+        "game": "Atwood – Philidor · London 1794",
+        "source": "Philidor",
+        "idea": "Black gives up the center to take a wing pawn. If White spends a move getting it back, Black has time to challenge d4.",
+        "hits": 1,
+        "total": 6,
+        "group": [
+          "Philidor"
+        ],
+        "moves": "d4 d5 c4 dxc4",
+        "position": "rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR"
+      }
+    ],
+    "players": [
+      {
+        "id": "philidor",
+        "name": "François‑André Philidor",
+        "year": "1783",
+        "bio": "Philidor wrote operas and played chess. He taught that where you put your pawns determines what your pieces can do.",
+        "game": "Brühl · Philidor",
+        "moves": "",
+        "x": 52,
+        "style": "early",
+        "vignette": 0
+      }
+    ]
+  },
+  {
+    "name": "Romantic era",
+    "openings": [
+      {
+        "title": "King’s Gambit",
+        "game": "Anderssen – Slous · London 1851",
+        "source": "London1851",
+        "idea": "White weakens the king to draw Black’s e-pawn away from the center. That makes it easier to play d4.",
+        "hits": 55,
+        "total": 404,
+        "group": [
+          "London1851",
+          "London1862"
+        ],
+        "moves": "e4 e5 f4",
+        "position": "rnbqkbnr/pppp1ppp/8/4p3/4PP2/8/PPPP2PP/RNBQKBNR"
+      },
+      {
+        "title": "Evans Gambit",
+        "game": "Mayet – Staunton · London 1851",
+        "source": "London1851",
+        "idea": "If the bishop takes on b4, White can play c3 with tempo. That pawn also supports d4.",
+        "hits": 22,
+        "total": 404,
+        "group": [
+          "London1851",
+          "London1862"
+        ],
+        "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 b4",
+        "position": "r1bqk1nr/pppp1ppp/2n5/2b1p3/1PB1P3/5N2/P1PP1PPP/RNBQK2R"
+      }
+    ],
+    "players": [
+      {
+        "id": "anderssen",
+        "name": "Adolf Anderssen",
+        "year": "1852",
+        "bio": "Anderssen taught mathematics in Germany. He became famous for giving up pieces to keep an attack going.",
+        "game": "Anderssen · Dufresne",
+        "moves": "e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O d3 Qb3 Qf6 e5 Qg6 Re1 Nge7 Ba3 b5 Qxb5 Rb8 Qa4 Bb6 Nbd2 Bb7 Ne4 Qf5 Bxd3 Qh5 Nf6+ gxf6 exf6 Rg8 Rad1 Qxf3 Rxe7+ Nxe7 Qxd7+ Kxd7 Bf5+ Ke8 Bd7+ Kf8 Bxe7#",
+        "x": 58,
+        "style": "early",
+        "vignette": 1
+      },
+      {
+        "id": "morphy",
+        "name": "Paul Morphy",
+        "year": "1858",
+        "bio": "Morphy was a young American who beat Europe’s leading players. He often had all his pieces in play while his opponents were still getting started.",
+        "game": "Morphy · Brunswick and Isouard",
+        "moves": "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#",
+        "x": 39,
+        "style": "early",
+        "vignette": 2
+      }
+    ]
+  },
+  {
+    "name": "Classical era",
+    "openings": [
+      {
+        "title": "Ruy López",
+        "game": "Winawer – Rosenthal · London 1883",
+        "source": "London1883",
+        "idea": "White develops with pressure on the knight that protects e5. Keeping the bishop often makes that pressure last longer.",
+        "hits": 137,
+        "total": 612,
+        "group": [
+          "London1883",
+          "Hastings1895",
+          "StPetersburg1914"
+        ],
+        "moves": "e4 e5 Nf3 Nc6 Bb5",
+        "position": "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R"
+      },
+      {
+        "title": "Queen’s Gambit Declined",
+        "game": "Steinitz – Mortimer · London 1883",
+        "source": "London1883",
+        "idea": "Black keeps a pawn in the center. The cost is visible on c8. How will that bishop get out?",
+        "hits": 43,
+        "total": 612,
+        "group": [
+          "London1883",
+          "Hastings1895",
+          "StPetersburg1914"
+        ],
+        "moves": "d4 d5 c4 e6",
+        "position": "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR"
+      }
+    ],
+    "players": [
+      {
+        "id": "steinitz",
+        "name": "Wilhelm Steinitz",
+        "year": "1883",
+        "bio": "Steinitz was the first official world chess champion. He studied what made an attack work and when it made sense to wait.",
+        "game": "Englisch · Steinitz",
+        "moves": "e4 e5 Nf3 Nc6 Bb5 g6 d4 exd4 Nxd4 Bg7 Be3 Nf6 Nc3 O-O O-O Ne7 Qd2 d5 exd5 Nexd5 Nxd5 Qxd5 Be2 Ng4 Bxg4 Bxg4 Nb3 Qxd2 Nxd2 Rad8 c3 Rfe8 Nb3 b6 h3 Be6 Rfd1 c5 Bg5 f6 Bf4 Kf7 f3 g5 Rxd8 Rxd8 Be3 h6 Re1 f5 f4 Bf6 g3 a5 Nc1 a4 a3 Bc4 Kf2 gxf4 Bxf4 Bg5 Bxg5 hxg5 Ke3 Kf6 h4 gxh4 gxh4 Re8+ Kf2 Rxe1 Kxe1 Ke5 Ne2 Bxe2 Kxe2 Kf4 c4 Kg4 Ke3 f4+ Ke4 f3 Ke3 Kg3",
+        "x": 44,
+        "style": "early",
+        "vignette": 3
+      },
+      {
+        "id": "capablanca",
+        "name": "José Raúl Capablanca",
+        "year": "1921",
+        "bio": "Capablanca was a Cuban world champion. He had a knack for seeing which pieces to trade and which ones to keep.",
+        "game": "Lasker · Capablanca",
+        "moves": "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7 Qc2 c5 Rd1 Qa5 Bd3 h6 Bh4 cxd4 exd4 dxc4 Bxc4 Nb6 Bb3 Bd7 O-O Rac8 Ne5 Bb5 Rfe1 Nbd5 Bxd5 Nxd5 Bxe7 Nxe7 Qb3 Bc6 Nxc6 bxc6 Re5 Qb6 Qc2 Rfd8 Ne2 Rd5 Rxd5 cxd5 Qd2 Nf5 b3 h5 h3 h4 Qd3 Rc6 Kf1 g6 Qb1 Qb4 Kg1 a5 Qb2 a4 Qd2 Qxd2 Rxd2 axb3 axb3 Rb6 Rd3 Ra6 g4 hxg3 fxg3 Ra2 Nc3 Rc2 Nd1 Ne7 Nc3 Rc1+ Kf2 Nc6 Nd1 Rb1 Ke2 Rxb3 Ke3 Rb4 Nc3 Ne7 Ne2 Nf5+ Kf2 g5 g4 Nd6 Ng1 Ne4+ Kf1 Rb1+ Kg2 Rb2+ Kf1 Rf2+ Ke1 Ra2 Kf1 Kg7 Re3 Kg6 Rd3 f6 Re3 Kf7 Rd3 Ke7 Re3 Kd6 Rd3 Rf2+ Ke1 Rg2 Kf1 Ra2 Re3 e5 Rd3 exd4 Rxd4 Kc5 Rd1 d4 Rc1+ Kd5",
+        "x": 58,
+        "style": "early",
+        "vignette": null
+      }
+    ]
+  },
+  {
+    "name": "Hypermodern era",
+    "openings": [
+      {
+        "title": "Réti Opening",
+        "game": "Réti – Bogoljubow · New York 1924",
+        "source": "NewYork1924",
+        "idea": "Black occupies the center first. White immediately attacks it from the side, keeping both central pawns flexible.",
+        "hits": 6,
+        "total": 341,
+        "group": [
+          "NewYork1924",
+          "Karlsbad1929"
+        ],
+        "moves": "Nf3 d5 c4",
+        "position": "rnbqkbnr/ppp1pppp/8/3p4/2P5/5N2/PP1PPPPP/RNBQKB1R"
+      },
+      {
+        "title": "Nimzo-Indian Defense",
+        "game": "Capablanca – Matisons · Karlsbad 1929",
+        "source": "Karlsbad1929",
+        "idea": "The knight on c3 supports e4. Black pins it, slowing White’s expansion without putting a pawn on d5.",
+        "hits": 22,
+        "total": 341,
+        "group": [
+          "NewYork1924",
+          "Karlsbad1929"
+        ],
+        "moves": "d4 Nf6 c4 e6 Nc3 Bb4",
+        "position": "rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N5/PP2PPPP/R1BQKBNR"
+      }
+    ],
+    "players": [
+      {
+        "id": "reti",
+        "name": "Richard Réti",
+        "year": "1924",
+        "bio": "Réti was a chess writer and a leading hypermodern player. He showed how to control the center with pieces from a distance.",
+        "game": "Réti · Capablanca",
+        "moves": "Nf3 Nf6 c4 g6 b4 Bg7 Bb2 O-O g3 b6 Bg2 Bb7 O-O d6 d3 Nbd7 Nbd2 e5 Qc2 Re8 Rfd1 a5 a3 h6 Nf1 c5 b5 Nf8 e3 Qc7 d4 Be4 Qc3 exd4 exd4 N6d7 Qd2 cxd4 Bxd4 Qxc4 Bxg7 Kxg7 Qb2+ Kg8 Rxd6 Qc5 Rad1 Ra7 Ne3 Qh5 Nd4 Bxg2 Kxg2 Qe5 Nc4 Qc5 Nc6 Rc7 Ne3 Ne5 R1d5",
+        "x": 55,
+        "style": "early",
+        "vignette": null
+      },
+      {
+        "id": "nimzowitsch",
+        "name": "Aron Nimzowitsch",
+        "year": "1926",
+        "bio": "Nimzowitsch wrote My System. He explained how to stop an opponent’s plans before they became threats.",
+        "game": "Johner · Nimzowitsch",
+        "moves": "d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 c5 Nf3 Nc6 O-O Bxc3 bxc3 d6 Nd2 b6 Nb3 e5 f4 e4 Be2 Qd7 h3 Ne7 Qe1 h5 Bd2 Qf5 Kh2 Qh7 a4 Nf5 g3 a5 Rg1 Nh6 Bf1 Bd7 Bc1 Rac8 d5 Kh8 Nd2 Rg8 Bg2 g5 Nf1 Rg7 Ra2 Nf5 Bh1 Rcg8 Qd1 gxf4 exf4 Bc8 Qb3 Ba6 Re2 Nh4 Re3 Bc8 Qc2 Bxh3 Bxe4 Bf5 Bxf5 Nxf5 Re2 h4 Rgg2 hxg3+ Kg1 Qh3 Ne3 Nh4 Kf1 Re8",
+        "x": 40,
+        "style": "early",
+        "vignette": null
+      }
+    ]
+  },
+  {
+    "name": "Soviet era",
+    "openings": [
+      {
+        "title": "King’s Indian Defense",
+        "game": "Taimanov – Najdorf · Zürich 1953",
+        "source": "Candidates1953",
+        "idea": "White has a big center. Black can choose whether to challenge it with e5 or c5. Each choice opens different lines.",
+        "hits": 21,
+        "total": 435,
+        "group": [
+          "Candidates1953",
+          "Candidates1959",
+          "Candidates1962"
+        ],
+        "moves": "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6",
+        "position": "rnbqk2r/ppp1ppbp/3p1np1/8/2PPP3/2N5/PP3PPP/R1BQKBNR"
+      },
+      {
+        "title": "Sicilian Najdorf",
+        "game": "Smyslov – Kotov · Zürich 1953",
+        "source": "Candidates1953",
+        "idea": "The pawn on a6 keeps a knight or bishop off b5. Black can now consider pushing the b-pawn or striking in the center.",
+        "hits": 24,
+        "total": 435,
+        "group": [
+          "Candidates1953",
+          "Candidates1959",
+          "Candidates1962"
+        ],
+        "moves": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6",
+        "position": "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R"
+      }
+    ],
+    "players": [
+      {
+        "id": "botvinnik",
+        "name": "Mikhail Botvinnik",
+        "year": "1938",
+        "bio": "Botvinnik was an electrical engineer and world champion. He studied the positions he expected to face long before a match began.",
+        "game": "Botvinnik · Capablanca",
+        "moves": "d4 Nf6 c4 e6 Nc3 Bb4 e3 d5 a3 Bxc3+ bxc3 c5 cxd5 exd5 Bd3 O-O Ne2 b6 O-O Ba6 Bxa6 Nxa6 Bb2 Qd7 a4 Rfe8 Qd3 c4 Qc2 Nb8 Rae1 Nc6 Ng3 Na5 f3 Nb3 e4 Qxa4 e5 Nd7 Qf2 g6 f4 f5 exf6 Nxf6 f5 Rxe1 Rxe1 Re8 Re6 Rxe6 fxe6 Kg7 Qf4 Qe8 Qe5 Qe7 Ba3 Qxa3 Nh5+ gxh5 Qg5+ Kf8 Qxf6+ Kg8 e7 Qc1+ Kf2 Qc2+ Kg3 Qd3+ Kh4 Qe4+ Kxh5 Qe2+ Kh4 Qe4+ g4 Qe1+ Kh5",
+        "x": 47,
+        "style": "printEra",
+        "vignette": null
+      },
+      {
+        "id": "tal",
+        "name": "Mikhail Tal",
+        "year": "1960",
+        "bio": "Tal was a world champion from Riga. He loved sacrificing pieces, even when he couldn’t calculate every possible reply.",
+        "game": "Botvinnik · Tal",
+        "moves": "c4 Nf6 Nf3 g6 g3 Bg7 Bg2 O-O d4 d6 Nc3 Nbd7 O-O e5 e4 c6 h3 Qb6 d5 cxd5 cxd5 Nc5 Ne1 Bd7 Nd3 Nxd3 Qxd3 Rfc8 Rb1 Nh5 Be3 Qb4 Qe2 Rc4 Rfc1 Rac8 Kh2 f5 exf5 Bxf5 Ra1 Nf4 gxf4 exf4 Bd2 Qxb2 Rab1 f3 Rxb2 fxe2 Rb3 Rd4 Be1 Be5+ Kg1 Bf4 Nxe2 Rxc1 Nxd4 Rxe1+ Bf1 Be4 Ne2 Be5 f4 Bf6 Rxb7 Bxd5 Rc7 Bxa2 Rxa7 Bc4 Ra8+ Kf7 Ra7+ Ke6 Ra3 d5 Kf2 Bh4+ Kg2 Kd6 Ng3 Bxg3 Bxc4 dxc4 Kxg3 Kd5 Ra7 c3 Rc7 Kd4",
+        "x": 59,
+        "style": "printEra",
+        "vignette": null
+      },
+      {
+        "id": "petrosian",
+        "name": "Tigran Petrosian",
+        "year": "1963",
+        "bio": "Petrosian was an Armenian world champion. He often spotted what his opponent was planning early enough to stop it with a quiet move.",
+        "game": "Petrosian · Botvinnik",
+        "moves": "c4 g6 d4 Nf6 Nc3 d5 Nf3 Bg7 e3 O-O Be2 dxc4 Bxc4 c5 d5 e6 dxe6 Qxd1+ Kxd1 Bxe6 Bxe6 fxe6 Ke2 Nc6 Rd1 Rad8 Rxd8 Rxd8 Ng5 Re8 Nge4 Nxe4 Nxe4 b6 Rb1 Nb4 Bd2 Nd5 a4 Rc8 b3 Bf8 Rc1 Be7 b4 c4 b5 Kf7 Bc3 Ba3 Rc2 Nxc3+ Rxc3 Bb4 Rc2 Ke7 Nd2 c3 Ne4 Ba5 Kd3 Rd8+ Kc4 Rd1 Nxc3 Rh1 Ne4 Rxh2 Kd4 Kd7 g3 Bb4 Ke5 Rh5+ Kf6 Be7+ Kg7 e5 Rc6 Rh1 Kf7 Ra1 Re6 Bd8 Rd6+ Kc8 Ke8 Bc7 Rc6 Rd1 Ng5 Rd8+ Kf7 Rd7+ Kg8",
+        "x": 44,
+        "style": "printEra",
+        "vignette": null
+      }
+    ]
+  },
+  {
+    "name": "World championship rivalries",
+    "openings": [
+      {
+        "title": "English Opening",
+        "game": "Fischer – Spassky · Reykjavík 1972",
+        "source": "WorldChamp1972",
+        "idea": "Fischer started game six with a side pawn. A few moves later they were playing a Queen’s Gambit Declined. The first move left that choice open.",
+        "hits": 21,
+        "total": 76,
+        "group": [
+          "WorldChamp1972",
+          "WorldChamp1978",
+          "WorldChamp1985"
+        ],
+        "moves": "c4",
+        "position": "rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR"
+      },
+      {
+        "title": "Open Spanish",
+        "game": "Karpov – Korchnoi · Baguio 1978",
+        "source": "WorldChamp1978",
+        "idea": "Compare this with the earlier Ruy López. Black takes the pawn and invites White to open the center with d4.",
+        "hits": 8,
+        "total": 76,
+        "group": [
+          "WorldChamp1972",
+          "WorldChamp1978",
+          "WorldChamp1985"
+        ],
+        "moves": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Nxe4",
+        "position": "r1bqkb1r/1ppp1ppp/p1n5/4p3/B3n3/5N2/PPPP1PPP/RNBQ1RK1"
+      }
+    ],
+    "players": [
+      {
+        "id": "fischer",
+        "name": "Bobby Fischer",
+        "year": "1972",
+        "bio": "Fischer was an American world champion. He studied Russian so he could read Soviet chess magazines.",
+        "game": "Fischer · Spassky",
+        "moves": "c4 e6 Nf3 d5 d4 Nf6 Nc3 Be7 Bg5 O-O e3 h6 Bh4 b6 cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5 Rc1 Be6 Qa4 c5 Qa3 Rc8 Bb5 a6 dxc5 bxc5 O-O Ra7 Be2 Nd7 Nd4 Qf8 Nxe6 fxe6 e4 d4 f4 Qe7 e5 Rb8 Bc4 Kh8 Qh3 Nf8 b3 a5 f5 exf5 Rxf5 Nh7 Rcf1 Qd8 Qg3 Re7 h4 Rbb7 e6 Rbc7 Qe5 Qe8 a4 Qd8 R1f2 Qe8 R2f3 Qd8 Bd3 Qe8 Qe4 Nf6 Rxf6 gxf6 Rxf6 Kg8 Bc4 Kh8 Qf4",
+        "x": 41,
+        "style": "printEra",
+        "vignette": null
+      },
+      {
+        "id": "karpov",
+        "name": "Anatoly Karpov",
+        "year": "1974",
+        "bio": "Karpov was a world champion known for restricting his opponents. He could leave them with very few good moves without taking a single piece.",
+        "game": "Karpov · Unzicker",
+        "moves": "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Na5 Bc2 c5 d4 Qc7 Nbd2 Nc6 d5 Nd8 a4 Rb8 axb5 axb5 b4 Nb7 Nf1 Bd7 Be3 Ra8 Qd2 Rfc8 Bd3 g6 Ng3 Bf8 Ra2 c4 Bb1 Qd8 Ba7 Ne8 Bc2 Nc7 Rea1 Qe7 Bb1 Be8 Ne2 Nd8 Nh2 Bg7 f4 f6 f5 g5 Bc2 Bf7 Ng3 Nb7 Bd1 h6 Bh5 Qe8 Qd1 Nd8 Ra3 Kf8 R1a2 Kg8 Ng4 Kf8 Ne3 Kg8 Bxf7+ Nxf7 Qh5 Nd8 Qg6 Kh8 Nh5",
+        "x": 56,
+        "style": "printEra",
+        "vignette": null
+      },
+      {
+        "id": "kasparov",
+        "name": "Garry Kasparov",
+        "year": "1999",
+        "bio": "Kasparov became world champion at 22. He combined detailed opening preparation with an aggressive attacking style.",
+        "game": "Kasparov · Topalov",
+        "moves": "e4 d6 d4 Nf6 Nc3 g6 Be3 Bg7 Qd2 c6 f3 b5 Nge2 Nbd7 Bh6 Bxh6 Qxh6 Bb7 a3 e5 O-O-O Qe7 Kb1 a6 Nc1 O-O-O Nb3 exd4 Rxd4 c5 Rd1 Nb6 g3 Kb8 Na5 Ba8 Bh3 d5 Qf4+ Ka7 Rhe1 d4 Nd5 Nbxd5 exd5 Qd6 Rxd4 cxd4 Re7+ Kb6 Qxd4+ Kxa5 b4+ Ka4 Qc3 Qxd5 Ra7 Bb7 Rxb7 Qc4 Qxf6 Kxa3 Qxa6+ Kxb4 c3+ Kxc3 Qa1+ Kd2 Qb2+ Kd1 Bf1 Rd2 Rd7 Rxd7 Bxc4 bxc4 Qxh8 Rd3 Qa8 c3 Qa4+ Ke1 f4 f5 Kc1 Rd2 Qa7",
+        "x": 52,
+        "style": "screen",
+        "vignette": null
+      }
+    ]
+  },
+  {
+    "name": "Computer and modern era",
+    "openings": [
+      {
+        "title": "Catalan Opening",
+        "game": "Kramnik – Carlsen · London 2013",
+        "source": "Candidates2013",
+        "idea": "White combines a Queen’s Gambit center with a bishop aimed across the board. If Black takes on c4, that bishop can see all the way to b7.",
+        "hits": 2,
+        "total": 257,
+        "group": [
+          "Candidates2013",
+          "Candidates2018",
+          "WijkaanZee2024",
+          "WorldChamp2018",
+          "WorldChamp2021",
+          "WorldChamp2023",
+          "WorldChamp2024"
+        ],
+        "moves": "d4 Nf6 c4 e6 g3 d5 Bg2",
+        "position": "rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/6P1/PP2PPBP/RNBQK1NR"
+      },
+      {
+        "title": "London System",
+        "game": "Ding – Nepomniachtchi · Astana 2023",
+        "source": "WorldChamp2023",
+        "idea": "Remember the trapped bishop in the Queen’s Gambit Declined? White brings this bishop out before playing e3, avoiding the same problem.",
+        "hits": 3,
+        "total": 257,
+        "group": [
+          "Candidates2013",
+          "Candidates2018",
+          "WijkaanZee2024",
+          "WorldChamp2018",
+          "WorldChamp2021",
+          "WorldChamp2023",
+          "WorldChamp2024"
+        ],
+        "moves": "d4 Nf6 Nf3 d5 Bf4",
+        "position": "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R"
+      }
+    ],
+    "players": [
+      {
+        "id": "carlsen",
+        "name": "Magnus Carlsen",
+        "year": "2013",
+        "bio": "Norway’s Magnus Carlsen won the world title five times. He’s known for winning endgames that look drawn.",
+        "game": "Carlsen · Anand",
+        "moves": "c4 e6 d4 d5 Nc3 c6 e4 dxe4 Nxe4 Bb4+ Nc3 c5 a3 Ba5 Nf3 Nf6 Be3 Nc6 Qd3 cxd4 Nxd4 Ng4 O-O-O Nxe3 fxe3 Bc7 Nxc6 bxc6 Qxd8+ Bxd8 Be2 Ke7 Bf3 Bd7 Ne4 Bb6 c5 f5 cxb6 fxe4 b7 Rab8 Bxe4 Rxb7 Rhf1 Rb5 Rf4 g5 Rf3 h5 Rdf1 Be8 Bc2 Rc5 Rf6 h4 e4 a5 Kd2 Rb5 b3 Bh5 Kc3 Rc5+ Kb2 Rd8 R1f2 Rd4 Rh6 Bd1 Bb1 Rb5 Kc3 c5 Rb2 e5 Rg6 a4 Rxg5 Rxb3+ Rxb3 Bxb3 Rxe5+ Kd6 Rh5 Rd1 e5+ Kd5 Bh7 Rc1+ Kb2 Rg1 Bg8+ Kc6 Rh6+ Kd7 Bxb3 axb3 Kxb3 Rxg2 Rxh4 Ke6 a4 Kxe5 a5 Kd6 Rh7 Kd5 a6 c4+ Kc3 Ra2 a7 Kc5 h4",
+        "x": 43,
+        "style": "screen",
+        "vignette": null
+      },
+      {
+        "id": "alphazero",
+        "name": "AlphaZero",
+        "year": "2017",
+        "bio": "AlphaZero was a chess program developed by DeepMind. It learned to play by competing against itself.",
+        "game": "AlphaZero · Stockfish",
+        "moves": "d4 e6 Nc3 Nf6 e4 d5 e5 Nfd7 f4 c5 Nf3 cxd4 Nb5 Bb4+ Bd2 Bc5 b4 Be7 Nbxd4 Nc6 c3 a5 b5 Nxd4 cxd4 Nb6 a4 Nc4 Bd3 Nxd2 Kxd2 Bd7 Ke3 b6 g4 h5 Qg1 hxg4 Qxg4 Bf8 h4 Qe7 Rhc1 g6 Rc2 Kd8 Rac1 Qe8 Rc7 Rc8 Rxc8+ Bxc8 Rc6 Bb7 Rc2 Kd7 Ng5 Be7 Bxg6 Bxg5 Qxg5 fxg6 f5 Rg8 Qh6 Qf7 f6 Kd8 Kd2 Kd7 Rc1 Kd8 Qe3 Qf8 Qc3 Qb4 Qxb4 axb4 Rg1 b3 Kc3 Bc8 Kxb3 Bd7 Kb4 Be8 Ra1 Kc7 a5 Bd7 axb6+ Kxb6 Ra6+ Kb7 Kc5 Rd8 Ra2 Rc8+ Kd6 Be8 Ke7 g5 hxg5",
+        "x": 59,
+        "style": "screen",
+        "vignette": null
+      }
+    ]
+  }
+]

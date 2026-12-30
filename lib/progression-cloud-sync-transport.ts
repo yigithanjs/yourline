@@ -1,6 +1,6 @@
 "use client";
 
-import { isUuid } from "@/lib/progression-cloud-sync-utils";
+import { isUuid, shouldIncludeLocalRowByUpdatedAt, toDeltaSinceMs } from "@/lib/progression-cloud-sync-utils";
 import { apiJson } from "@/lib/api/client";
 import type {
   ProgressionPushRequest,
@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api/contracts/progression";
 import {
   SYNC_DOMAINS,
+  SYNC_PUSH_DELTA_SKEW_MS,
   type CloudFetchOptions,
   type CloudFetchResult,
   type CloudPushOptions,
@@ -29,11 +30,14 @@ function buildSnapshotPath(options: CloudFetchOptions): string {
 export async function fetchCloudSnapshot(
   options: CloudFetchOptions,
   signal?: AbortSignal,
+  expectedOwner?: string,
 ): Promise<CloudFetchResult> {
   const payload = await apiJson<ProgressionSnapshotResponse>(
     buildSnapshotPath(options),
     {
       cache: "no-store",
+      timeoutMs: 15000,
+      headers: expectedOwner ? { "X-Progression-Owner": expectedOwner } : undefined,
       fallbackMessage: "Could not load progression data.",
       signal,
     },
@@ -46,27 +50,46 @@ export async function pushMergedSnapshotToCloud(
   merged: MergeOutcome,
   options: CloudPushOptions,
   signal?: AbortSignal,
+  expectedOwner?: string,
 ): Promise<CloudPushResult> {
-  const request: ProgressionPushRequest = {
-    options,
-    snapshot: {
-      dailyQuestDays: Object.values(merged.mergedDailyQuestHistory.days),
-      lessonStars: Object.values(merged.mergedTrainingPathProgress.lessons),
-      progress: merged.mergedProgress,
-      // PGN records (including removals) belong to IndexedDB on this device.
-      // Keep them in the merged local state, never in the database snapshot.
-      weakQueue: merged.mergedWeakQueue.filter((row) => isUuid(row.positionId)),
-    },
-  };
-  const payload = await apiJson<ProgressionPushResponse>(
-    "/api/progression/snapshot",
-    {
-      fallbackMessage: "Could not save progression data.",
-      json: request,
-      method: "PUT",
-      signal,
-    },
+  const since = toDeltaSinceMs(options.sincePushAtByDomain.user_weak_queue, SYNC_PUSH_DELTA_SKEW_MS);
+  // PGN reviews belong to this device. Send only pending cloud reviews,
+  // keeping large queues within the snapshot endpoint's request limit.
+  const domains = options.domains ?? [...SYNC_DOMAINS];
+  const reviews = !domains.includes("user_weak_queue") ? [] : merged.mergedWeakQueue.filter((row) =>
+    isUuid(row.positionId) && shouldIncludeLocalRowByUpdatedAt(row.updatedAt, since, options.forceFull),
   );
-  if ("error" in payload) throw new Error(payload.error);
-  return payload;
+  const batchSize = 400;
+  let successful = [...domains];
+  const changed = new Set<CloudPushResult["changedDomains"][number]>();
+  let affectedRows = 0;
+  for (let offset = 0; offset === 0 || offset < reviews.length; offset += batchSize) {
+    const request: ProgressionPushRequest = {
+      options: offset ? { ...options, domains: ["user_weak_queue"] } : options,
+      snapshot: {
+        dailyQuestDays: offset ? [] : Object.values(merged.mergedDailyQuestHistory.days),
+        lessonStars: offset ? [] : Object.values(merged.mergedTrainingPathProgress.lessons),
+        progress: merged.mergedProgress,
+        weakQueue: reviews.slice(offset, offset + batchSize),
+      },
+    };
+    const payload = await apiJson<ProgressionPushResponse>(
+      "/api/progression/snapshot",
+      {
+        headers: expectedOwner ? { "X-Progression-Owner": expectedOwner } : undefined,
+        fallbackMessage: "Could not save progression data.",
+        json: request,
+        method: "PUT",
+        timeoutMs: 15000,
+        signal,
+      },
+    );
+    if ("error" in payload) throw new Error(payload.error);
+    successful = successful.filter((domain) =>
+      (offset > 0 && domain !== "user_weak_queue") || payload.successfulDomains.includes(domain),
+    );
+    for (const domain of payload.changedDomains) changed.add(domain);
+    affectedRows += payload.affectedRows;
+  }
+  return { affectedRows, changedDomains: [...changed], successfulDomains: successful };
 }

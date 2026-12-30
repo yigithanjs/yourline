@@ -1,6 +1,6 @@
 import "client-only";
 
-import { apiJson, apiJsonResponse, type ApiJsonResponse } from "@/lib/api/client";
+import { apiJson, apiJsonResponse, readRetryAfterSeconds, type ApiJsonResponse } from "@/lib/api/client";
 import type {
   DisconnectLichessAccountResponse,
   LichessAccountResponse,
@@ -18,6 +18,7 @@ export async function loadLinkedLichessAccount(
 ): Promise<LichessLinkedAccount | null> {
   const payload = await apiJson<LichessAccountResponse>("/api/auth/lichess/account", {
     cache: "no-store",
+    timeoutMs: 10000,
     fallbackMessage: "Could not load Lichess account.",
     signal,
   });
@@ -46,6 +47,7 @@ export async function loadRecentLichessGames(
   const payload = await apiJson<LichessRecentGamesResponse>(
     `/api/lichess/recent-games?${params.toString()}`,
     {
+      timeoutMs: 25000,
       fallbackMessage: "Could not import recent games.",
       signal,
     },
@@ -62,12 +64,44 @@ type RatingSparringPayload = {
   sampledUsername?: unknown;
 };
 
-function requestRatingSparringPath(
+const cooldownKey = "yourline.sparring.retryAt";
+
+function checkCooldown() {
+  let until = 0;
+  try { until = Number(sessionStorage.getItem(cooldownKey)); } catch {}
+  const left = Math.ceil((until - Date.now()) / 1000);
+  if (Number.isFinite(left) && left > 0)
+    throw new Error(`Lichess is busy. Try again in ${left} second${left === 1 ? "" : "s"}.`);
+}
+
+async function requestRatingSparringPath(
   path: string,
   params: URLSearchParams,
   signal?: AbortSignal,
 ): Promise<ApiJsonResponse<RatingSparringPayload>> {
-  return apiJsonResponse<RatingSparringPayload>(`${path}?${params.toString()}`, { signal });
+  checkCooldown();
+  const result = await apiJsonResponse<RatingSparringPayload>(
+    `${path}?${params.toString()}`, { signal, timeoutMs: 30000 },
+  ).catch(error => {
+    if (!signal?.aborted && error?.name === "TimeoutError")
+      throw new Error("The game search timed out. Please try again.");
+    throw error;
+  });
+  if (result.response.status === 429) {
+    const seconds = readRetryAfterSeconds(result.response);
+    if (seconds) {
+      try { sessionStorage.setItem(cooldownKey, String(Date.now() + seconds * 1000)); } catch {}
+    }
+  }
+  // Only an exhausted player sample warrants trying another one.
+  if ((!result.response.ok && result.response.status !== 404) || !result.payload) {
+    throw new Error(
+      typeof result.payload?.error === "string"
+        ? result.payload.error
+        : "Could not load a sparring game. Please try again later.",
+    );
+  }
+  return result;
 }
 
 export function requestStandardRatingSparring(

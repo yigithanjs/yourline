@@ -80,7 +80,7 @@ describe("progression snapshot API", () => {
       changedDomains: [],
       successfulDomains: [],
     });
-    const response = await PUT(
+    const request =
       new Request("https://www.yourline.app/api/progression/snapshot", {
         body: JSON.stringify({
           options: {
@@ -114,9 +114,15 @@ describe("progression snapshot API", () => {
           Origin: "https://www.yourline.app",
         },
         method: "PUT",
-      }),
-    );
+      });
 
+    const stale = request.clone();
+    stale.headers.set("X-Progression-Owner", "previous-account");
+    expect((await PUT(stale)).status).toBe(409);
+    expect((await GET(new Request(request.url, { headers: stale.headers }))).status).toBe(409);
+    expect(pushProgressionSnapshot).not.toHaveBeenCalled();
+    expect(loadProgressionSnapshot).not.toHaveBeenCalled();
+    const response = await PUT(request);
     expect(response.status).toBe(200);
     expect(pushProgressionSnapshot).toHaveBeenCalledWith(
       repository,

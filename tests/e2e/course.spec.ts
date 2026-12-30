@@ -1,0 +1,197 @@
+import { expect, test } from "@playwright/test";
+
+test("only student moves get badges and the main game resumes automatically", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Mute voice" }).click();
+  await page.locator(".courseIndex").click();
+  await page
+    .locator(".chapters button")
+    .filter({ hasText: "Brühl · Your line" })
+    .click();
+  await expect(page.locator(".coach small, .coach strong")).toHaveCount(0);
+  await expect(page.locator(".coach button")).toHaveCount(0);
+  const board = page.locator("cg-board");
+  async function play(from: string, to: string) {
+    const square = await board.evaluate(
+      (el) => el.getBoundingClientRect().width / 8,
+    );
+    for (const sq of [from, to])
+      await board.click({
+        position: {
+          x: (104.5 - sq.charCodeAt(0)) * square,
+          y: (Number(sq[1]) - 0.5) * square,
+        },
+      });
+  }
+  await page.waitForTimeout(1200);
+  const cue = page.locator(".courseBoard[data-your-turn]");
+  await expect(cue).toBeVisible();
+  await play("d6", "d5");
+  await expect(cue).toHaveCount(0);
+  await expect(page.locator(".courseBadge")).toBeVisible();
+  await expect(page.locator(".coach")).toContainText("White’s won a pawn");
+  await expect(page.locator(".courseBoard")).toHaveClass(/alternate/);
+  await expect(page.locator(".courseBadge")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Continue", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".filmTimer")).toBeVisible({ timeout: 11000 });
+  await expect(page.locator(".coach")).toContainText("how Philidor played it", {
+    timeout: 13500,
+  });
+  await expect(page.locator(".courseBoard")).not.toHaveClass(/alternate/);
+  await expect(page.locator(".courseBadge")).toHaveCount(0);
+  await expect(page.locator(".coach")).toContainText(
+    "Remember those two bishops",
+    { timeout: 13500 },
+  );
+  await page.getByRole("button", { name: "Previous scene" }).click();
+  for (const [a, b] of [
+    ["e5", "e4"],
+    ["d6", "d5"],
+    ["f8", "d6"],
+  ]) {
+    await expect(page.locator(".coach [role=status]")).toHaveText("Your line");
+    await expect(cue).toBeVisible();
+    await play(a, b);
+    await expect(cue).toHaveCount(0);
+    await expect(
+      page.getByRole("img", { name: "Matched the master" }),
+    ).toBeVisible();
+    if (a !== "f8")
+      await expect(page.locator(".coach [role=status]")).toHaveText(
+        "Opponent’s reply",
+      );
+  }
+  await expect(page.locator(".coach")).toContainText(
+    "You’ve just played it yourself",
+  );
+  await expect(page.locator(".filmTimer")).toBeVisible({ timeout: 10000 });
+  await expect(page.locator(".coach")).toContainText(
+    "Remember those two bishops",
+    { timeout: 7500 },
+  );
+});
+
+test("anonymous users cannot view staff data or write drafts", async ({
+  request,
+  baseURL,
+}) => {
+  expect((await request.get("/api/course/admin?users=1")).status()).toBe(403);
+  expect(
+    (
+      await request.post("/api/course/admin", {
+        headers: { Origin: new URL(baseURL!).origin },
+        data: { action: "draft" },
+      })
+    ).status(),
+  ).toBe(403);
+});
+
+test("pause holds narration, countdown hold is local and manual mode persists", async ({
+  page,
+}) => {
+  await page.goto("/learn/philidor");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const audio = page.locator(".coach audio");
+  await button("Pause lesson").click();
+  await expect
+    .poll(() => audio.evaluate((a: HTMLAudioElement) => a.paused))
+    .toBe(true);
+  const at = await audio.evaluate((a: HTMLAudioElement) => a.currentTime);
+  await button("Resume lesson").click();
+  await expect
+    .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime))
+    .toBeGreaterThan(at + 0.15);
+  const finish = () =>
+    audio.evaluate((a: HTMLAudioElement) => {
+      a.currentTime = a.duration - 0.15;
+    });
+  await finish();
+  const timer = button("Pause countdown");
+  await expect(timer).toHaveText("3");
+  await expect(timer).toHaveText("2");
+  await timer.click();
+  await expect(timer).toHaveCount(0);
+  await page.waitForTimeout(3100);
+  await expect(page.locator(".courseIndex")).toContainText("1 /");
+  await button("Continue").click();
+  await expect(button("Auto-advance")).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime))
+    .toBeGreaterThan(0);
+  await finish();
+  await expect(timer).toHaveText("3");
+  await button("Auto-advance").click();
+  await expect(timer).toHaveCount(0);
+  await page.reload();
+  await expect(button("Auto-advance")).toHaveAttribute("aria-pressed", "false");
+  await expect(button("Continue")).toBeVisible();
+});
+
+test("a guest resumes a newly published master from the path and starts fresh after revision", async ({ page }) => {
+  let revision = 100;
+  await page.route("**/api/course?*", route => {
+    const params = new URL(route.request().url()).searchParams;
+    const scene = {
+      label: "Fixture", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      side: "white", mode: "talk", variation: false, line: [], branches: [],
+      success: "", auto: false, pace: 1600, text: "Fixture", audio: "", times: [], cues: []
+    };
+    return route.fulfill({
+      headers: { "X-Lesson-Revision": String(revision) },
+      json: params.has("catalog") ? { morphy: revision } : {
+        id: "morphy", version: 1, title: "Fixture", sources: "", scenes: [scene, scene]
+      }
+    });
+  });
+  const continueButton = page.getByRole("button", { name: "Continue", exact: true });
+  await page.goto("/learn/morphy");
+  await continueButton.click();
+  await expect(page.locator(".courseIndex")).toContainText("2 /");
+  await page.getByRole("button", { name: "Leave lesson" }).click();
+  const portrait = page.locator('[data-player="morphy"] .entryButton');
+  await portrait.click();
+  const bar = page.getByRole("progressbar", { name: "Lesson progress" });
+  const restart = page.getByRole("button", { name: "Start over" });
+  await expect(bar).toHaveJSProperty("position", 0.5);
+  await restart.click();
+  await expect(page.locator(".courseIndex")).toContainText("1 /");
+  await expect(page.locator(".courseBoard[data-your-turn]")).toHaveCount(0);
+  await expect(page).toHaveURL(/learn\/morphy$/);
+  await page.getByRole("button", { name: "Leave lesson" }).click();
+  await portrait.click();
+  await expect(bar).toHaveJSProperty("position", 0.5);
+  await page.getByRole("button", { name: "Continue lesson" }).click();
+  await expect(page.locator(".courseIndex")).toContainText("2 /");
+  await page.getByRole("button", {name: "Finish lesson"}).click();
+  await portrait.click();
+  await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
+  await expect(restart).toHaveCount(0);
+  await expect(bar).toHaveCount(0);
+  revision++;
+  await page.goto("/learn/morphy");
+  await expect(page.locator(".courseIndex")).toContainText("1 /");
+});
+
+test("scene navigation can be dismissed by keyboard or touch without advancing", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/learn/philidor");
+  const toggle = page.locator(".courseIndex");
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("dialog", { name: "Scenes and sources" });
+  await expect(menu.locator('[aria-current="true"]')).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await page.mouse.click(15, 18);
+  await expect(menu).toHaveCount(0);
+  await expect(toggle).toContainText("1 /");
+  await expect(page).toHaveURL(/learn\/philidor/);
+});

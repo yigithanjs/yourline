@@ -1,0 +1,391 @@
+/* Shared club surfaces. Board squares and engine marks retain their own palette. */
+.club {
+  --paper: #f3e6ce;
+  --gold: #e8bd88;
+  --muted: #c1b4a1;
+  --rust: #b44d31;
+  --edge: #eadabe28;
+  --primary: 13 57% 45%;
+  --primary-foreground: 38 73% 92%;
+  --ring: 34 67% 70%;
+  --card: 27 15% 12%;
+  --card-foreground: 37 59% 88%;
+  --popover: 26 16% 14%;
+  --background: 30 10% 9%;
+  --foreground: 37 59% 88%;
+  --border: 30 13% 25%;
+  --input: 30 13% 25%;
+  --muted-foreground: 34 20% 71%;
+  --secondary: 30 13% 19%;
+  --accent: 30 14% 21%;
+  color-scheme: dark;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  color: var(--paper);
+}
+.clubMain,
+.clubLegal,
+.clubAccount,
+.matchSession {
+  background:
+    radial-gradient(ellipse at 38% 44%, #33281f, transparent 73%), #171513;
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+}
+.clubMain:before,
+.clubLegal:before,
+.clubAccount:before,
+.matchSession:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='grain'%3E%3CfeTurbulence baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.13'/%3E%3C/svg%3E");
+}
+.clubMain {
+  scrollbar-color: #675749 transparent;
+}
+.clubMain :where(button, a, select, input, textarea):focus-visible,
+.clubAccount :focus-visible,
+.clubLegal :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.clubMain :where(select, input, textarea),
+.accountForm input:not([type="checkbox"]) {
+  accent-color: var(--gold);
+}
+.clubMain select option {
+  background: #211d19;
+  color: var(--paper);
+}
+.club :where(button:disabled) {
+  cursor: not-allowed;
+}
+.clubMain :where(.font-black, .font-extrabold) {
+  font-weight: 620;
+}
+.clubDetails,
+.clubRecent {
+  color: var(--muted);
+  width: min(100%, 350px);
+  margin-top: 24px;
+  font-size: 14px;
+}
+.clubDetails summary {
+  cursor: pointer;
+}
+.clubDetails summary:hover,
+.clubDetails a,
+.clubRecent button {
+  color: var(--gold);
+}
+.clubDetails dl {
+  margin: 14px 0;
+}
+.clubDetails dl > div,
+.clubRecent > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+  gap: 18px;
+  padding: 9px 0;
+}
+.clubDetails dd {
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.clubRecent > div {
+  font-size: 13px;
+}
+.clubRecent button {
+  white-space: nowrap;
+}
+.clubRecent {
+  max-height: 196px;
+  overflow: auto;
+  padding-right: 8px;
+}
+.rs .clubRecent h2 {
+  font: italic 17px Georgia;
+  letter-spacing: 0;
+  color: var(--paper);
+}
+.clubMain .clubImport h1,
+.clubMain .clubSettings h1,
+.clubLegal h1,
+.clubMain > div > div:not(.rs, .matchSession) > h1 {
+  color: var(--paper);
+  font: normal clamp(40px, 4vw, 64px)/1.08 Georgia;
+  letter-spacing: -0.045em;
+}
+.clubImport h2,
+.clubSettings section h2,
+.clubLegal h2 {
+  color: var(--paper);
+  font: normal 24px/1.25 Georgia;
+  letter-spacing: -0.025em;
+}
+.clubImport,
+.clubSettings {
+  padding: clamp(6px, 3vh, 52px) 0;
+}
+.clubImport section,
+.clubSettings nav + div,
+.clubImport aside > div {
+  border-color: var(--edge);
+  box-shadow: 0 14px 32px #0001;
+  border-radius: 16px;
+}
+.clubSettings nav button {
+  color: var(--muted);
+  background-color: transparent;
+  font: 16px system-ui;
+  border-color: transparent;
+  border-radius: 9px;
+}
+.clubSettings nav button:hover {
+  color: var(--paper);
+}
+.clubSettings nav button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #efbe7912;
+}
+.clubImport button.bg-club-500,
+.clubImport label.bg-club-500,
+.clubSettings button.bg-club-500 {
+  background: var(--rust);
+  border-radius: 24px;
+  color: var(--paper);
+}
+.clubImport button.bg-club-500:hover,
+.clubSettings button.bg-club-500:hover {
+  background: #c95b3b;
+}
+.clubImport .text-white\/35,
+.clubImport .text-white\/25,
+.clubSettings .text-white\/40 {
+  color: #b3a48e;
+}
+.clubMain [data-quick-play-side-panel] > div {
+  border-color: var(--edge);
+}
+.clubAccount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(20px, 3vw, 40px);
+}
+.clubHome {
+  font: bold 31px/1 Georgia;
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  letter-spacing: -0.06em;
+  color: var(--paper);
+  align-self: flex-start;
+}
+.accountPage {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  max-width: 1070px;
+  width: 100%;
+  gap: clamp(36px, 7vw, 126px);
+}
+.accountPage > .duel {
+  display: block;
+  width: 100%;
+}
+.accountForm {
+  width: 100%;
+  min-width: 0;
+}
+.accountForm .bg-card,
+.accountForm [class*="bg-club-panel"] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.accountForm .text-2xl {
+  font: normal clamp(36px, 3.2vw, 54px)/1.08 Georgia;
+  letter-spacing: -0.045em;
+  color: var(--paper);
+}
+.accountForm input {
+  background: #18141190;
+  color: var(--paper);
+  border-radius: 10px;
+  height: 46px;
+  border: 1px solid #ecd7b339;
+}
+.accountForm button {
+  min-height: 44px;
+  border-radius: 24px;
+}
+.accountForm button[type="submit"] {
+  background: var(--rust);
+  color: #fff0dc;
+}
+.accountForm button[type="submit"]:hover {
+  background: #ca6041;
+}
+.accountForm a,
+.clubLegal a:not(.clubHome) {
+  color: var(--gold);
+}
+.clubAccount footer {
+  display: flex;
+  gap: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.clubLegal section {
+  color: #d2c5b1;
+  font: 16px/1.75 system-ui;
+}
+.clubLegal section section {
+  padding-top: 20px;
+  border-top: 1px solid var(--edge);
+}
+.clubLegal .clubHome {
+  font-size: 26px;
+}
+.clubLegal .clubHome:hover,
+.clubAccount footer a:hover {
+  color: var(--gold);
+}
+@media (max-width: 920px) {
+  .accountPage {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 440px;
+    gap: 4px;
+  }
+  .accountPage > .duel {
+    width: min(50%, 180px);
+    justify-self: center;
+  }
+  .clubAccount {
+    gap: 22px;
+  }
+  .clubAccount .clubHome {
+    font-size: 25px;
+  }
+  .clubAccount .clubHome img {
+    width: 27px;
+  }
+  .accountForm .p-6 {
+    padding: 16px 6px;
+  }
+  .clubImport,
+  .clubSettings {
+    padding-bottom: 60px;
+  }
+  .clubDetails > div {
+    justify-content: center;
+  }
+}
+@media (max-width: 480px) {
+  .clubMain .rsSetup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .clubMain .setupCopy {
+    max-width: 100%;
+    width: 100%;
+  }
+  .clubMain .rs .rsPicker {
+    max-width: 100%;
+  }
+  .clubMain .rsSetup fieldset {
+    min-width: 0;
+  }
+}
+
+.accountForm input[type="checkbox"] {
+  accent-color: var(--gold);
+  width: 16px;
+  height: 16px;
+}
+.clubMain [data-quick-play-side-panel] .text-2xl {
+  font: normal 29px/1.1 Georgia;
+  letter-spacing: -0.035em;
+  color: var(--paper);
+}
+.clubMain [data-quick-play-side-panel] button.bg-club-600 {
+  border-radius: 32px;
+}
+.clubMain [data-quick-play-side-panel] > div:has(.matchLine) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.clubMain [data-completed="true"] {
+  background: var(--gold);
+}
+.clubMain .rs h1 {
+  overflow-wrap: anywhere;
+}
+
+.clubNotationEmpty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #baaa96;
+  font: italic 18px Georgia;
+}
+.clubNotationEmpty svg {
+  width: 144px;
+  max-height: 50%;
+  color: #dbb583;
+  opacity: 0.8;
+}
+@media (max-height: 620px) {
+  .clubNotationEmpty svg {
+    display: none;
+  }
+}
+
+.clubSwatch { background-size: 100% 100%; }
+.clubSwatch > .cg-wrap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+button:is(:hover, :focus-visible, [aria-pressed="true"]) .clubSwatch {
+  background-size: 25% 25%;
+}
+button:is(:hover, :focus-visible, [aria-pressed="true"]) .clubSwatch > .cg-wrap {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:is(:hover, :focus-visible) .clubSwatch > .cg-wrap { transition: opacity 120ms ease-out; }
+}
+@media (hover: none) {
+  .clubSwatch { background-size: 25% 25%; }
+  .clubSwatch > .cg-wrap { opacity: 1; }
+}
+
+.clubImport button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none;
+}
+.clubImport button[type="submit"] { box-shadow: none; }
+@media (max-width: 480px) {
+  .clubImport input:not([type="file"]), .clubImport textarea { font-size: 16px; }
+  .clubImport { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .clubImport section button, .clubImport section input { scroll-margin-block: 76px; }
+  .clubImport section button.importNext { width: auto; min-width: 60%; }
+}

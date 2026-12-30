@@ -56,6 +56,10 @@ export async function GET(request: Request) {
       { status: 401 },
     );
   }
+  const expectedOwner = request.headers.get("X-Progression-Owner");
+  if (expectedOwner && expectedOwner !== context.user.id) {
+    return NextResponse.json({ error: "Account changed during sync." }, { status: 409 });
+  }
   const accountLimited = enforceRequestRateLimit(request, {
     identifier: context.user.id,
     limit: 120,
@@ -120,6 +124,10 @@ export async function PUT(request: Request) {
       { error: "Sign in first." },
       { status: 401 },
     );
+  }
+  const expectedOwner = request.headers.get("X-Progression-Owner");
+  if (expectedOwner && expectedOwner !== context.user.id) {
+    return NextResponse.json({ error: "Account changed during sync." }, { status: 409 });
   }
   const accountLimited = enforceRequestRateLimit(request, {
     identifier: context.user.id,

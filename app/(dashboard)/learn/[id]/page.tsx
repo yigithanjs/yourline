@@ -1,0 +1,74 @@
+"use client";
+import { useState, useEffect, use } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Player } from "@/components/course/player";
+import { useCourseProgress } from "@/components/course/use-course-progress";
+import { loadLesson } from "@/lib/api/course-client";
+import { resume, type Catalog } from "@/lib/course/progress";
+import type { Lesson } from "@/lib/course/model";
+
+export default function Learn({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  return <LessonPage key={id} id={id} />;
+}
+
+function LessonPage({ id }: { id: string }) {
+  const router = useRouter();
+  const fromStart = useSearchParams().get("start") === "beginning";
+  const [loaded, set] = useState<{ lesson: Lesson; catalog: Catalog }>();
+  const [error, fail] = useState(false);
+  const [attempt, retry] = useState(0);
+  const progress = useCourseProgress(loaded?.catalog ?? null);
+  const close = () => router.push("/dashboard");
+  useEffect(() => {
+    const controller = new AbortController();
+    loadLesson(id, controller.signal)
+      .then(({ lesson, revision }) => {
+        if (!controller.signal.aborted) set({ lesson, catalog: { [id]: revision } });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true);
+      });
+    return () => controller.abort();
+  }, [id, attempt]);
+  useEffect(() => {
+    if (!error) return;
+    const tryAgain = () => {
+      fail(false);
+      retry(n => n + 1);
+    };
+    window.addEventListener("online", tryAgain);
+    return () => window.removeEventListener("online", tryAgain);
+  }, [error]);
+  const ready = !!loaded && !!progress;
+  useEffect(() => {
+    if (!fromStart || !ready) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("start");
+    window.history.replaceState(null, "", url);
+  }, [ready, fromStart]);
+  if (!loaded || !progress)
+    return (
+      <div className="course grid place-items-center">
+        {error ? (
+          <div className="text-center">
+            <p role="alert">This lesson couldn’t load.</p>
+            <div className="mt-4">
+              <button className="go" onClick={() => { fail(false); retry(n => n + 1); }}>Try again</button>
+              <button onClick={close}>Return to path</button>
+            </div>
+          </div>
+        ) : <span role="status">Loading lesson…</span>}
+      </div>
+    );
+  const total = loaded.lesson.scenes.length;
+  return (
+    <Player
+      key={progress.owner ?? "guest"}
+      lesson={loaded.lesson}
+      start={fromStart ? 0 : resume(progress.rows[id], total)}
+      close={close}
+      report={(i) => progress.report({ lesson: id, revision: loaded.catalog[id], reached: i + 1, total })}
+    />
+  );
+}

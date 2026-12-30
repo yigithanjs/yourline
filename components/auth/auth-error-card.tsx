@@ -57,20 +57,20 @@ export function AuthErrorCard({
   const encodedNextPath = encodeURIComponent(nextPath);
 
   return (
-    <Card className="border-white/15 bg-[#121212]/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+    <Card className="border-white/15 bg-club-panel/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
       <CardHeader className="gap-4">
         <div className="flex size-11 items-center justify-center rounded-md border border-amber-300/25 bg-amber-400/10 text-amber-200">
           <AlertCircle className="size-5" aria-hidden="true" />
         </div>
         <div className="space-y-2">
-          <CardTitle className="text-2xl text-white">{details.title}</CardTitle>
+          <CardTitle role="heading" aria-level={1} className="text-2xl text-white">{details.title}</CardTitle>
           <CardDescription className="leading-6 text-white/65">
             {details.description}
           </CardDescription>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 sm:flex-row">
-        <Button asChild className="bg-emerald-500 font-semibold text-black hover:bg-emerald-400">
+        <Button asChild className="bg-club-500 font-semibold text-black hover:bg-club-400">
           <Link href={`/auth/login?next=${encodedNextPath}`}>
             <LogIn className="size-4" aria-hidden="true" />
             Back to login

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import Link from "next/link";
+import { TrainingEmpty as EmptyShell } from "./training-empty";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QuickPlayClient } from "@/components/quick-play/quick-play-client";
@@ -91,39 +91,6 @@ async function fetchPositionsByFilters(
   seed: number,
 ): Promise<PositionRow[]> {
   return searchPositions({ filters, targetCount, seed });
-}
-
-function EmptyShell({
-  title,
-  body,
-  primaryHref,
-  primaryLabel,
-}: {
-  title: string;
-  body: string;
-  primaryHref: string;
-  primaryLabel: string;
-}) {
-  return (
-    <div className="max-w-3xl mx-auto rounded-xl border border-white/10 bg-[#141414] p-6 sm:p-8">
-      <h1 className="text-white text-xl sm:text-2xl font-semibold mb-3">{title}</h1>
-      <p className="text-white/70 text-sm sm:text-base mb-6">{body}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href={primaryHref}
-          className="inline-flex items-center justify-center rounded-md border border-emerald-300/20 bg-emerald-500/15 px-4 py-2 text-sm text-emerald-100 hover:bg-emerald-500/20"
-        >
-          {primaryLabel}
-        </Link>
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center justify-center rounded-md border border-white/15 px-4 py-2 text-sm text-white/85 hover:bg-white/5"
-        >
-          Back to dashboard
-        </Link>
-      </div>
-    </div>
-  );
 }
 
 export function AdaptiveFocusTrainClient({ mode }: AdaptiveFocusTrainClientProps) {
@@ -229,8 +196,8 @@ export function AdaptiveFocusTrainClient({ mode }: AdaptiveFocusTrainClientProps
       <EmptyShell
         title={state.title}
         body={state.message}
-        primaryHref="/train/quick-play"
-        primaryLabel="Start Quick Play"
+        primaryHref="/train/rating-sparring"
+        primaryLabel="Start sparring"
       />
     );
   }
@@ -251,8 +218,8 @@ export function AdaptiveFocusTrainClient({ mode }: AdaptiveFocusTrainClientProps
       <EmptyShell
         title="No positions matched this plan"
         body={`${state.recommendation.label} currently has no matching positions in your dataset.`}
-        primaryHref="/train/quick-play"
-        primaryLabel="Start Quick Play"
+        primaryHref="/train/rating-sparring"
+        primaryLabel="Start sparring"
       />
     );
   }

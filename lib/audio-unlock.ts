@@ -1,12 +1,13 @@
 "use client";
 
+import { prepareBoardSounds } from "./chess-move-sound";
 import type { MutableRefObject } from "react";
 
 type BrowserAudioWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
 };
 
-const GESTURE_EVENTS = ["pointerdown", "mousedown", "touchstart", "keydown"] as const;
+const GESTURE_EVENTS = ["pointerdown", "mousedown", "touchstart", "touchend", "pointerup", "keydown"] as const;
 
 let audioGestureTrackingStarted = false;
 let audioGestureActivated = false;
@@ -44,8 +45,11 @@ export function warmAudioContextOnFirstGesture(
 ): () => void {
   if (typeof window === "undefined") return () => undefined;
   const warm = () => {
-    getUnlockedAudioContext(audioRef);
-    teardown();
+    const context = getUnlockedAudioContext(audioRef);
+    if (!context) return;
+    prepareBoardSounds(context);
+    // Some mobile browsers accept activation only on release.
+    if (context.state === "running") teardown();
   };
   const teardown = () => {
     GESTURE_EVENTS.forEach((eventName) => {
@@ -86,7 +90,7 @@ export function getUnlockedAudioContext(
     }
   }
 
-  if (audioRef.current.state === "suspended") {
+  if (audioRef.current.state !== "running") {
     void audioRef.current.resume().catch(() => undefined);
   }
 

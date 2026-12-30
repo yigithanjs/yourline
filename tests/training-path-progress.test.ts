@@ -77,7 +77,7 @@ describe("training path progress", () => {
     expect(upgraded.attempts).toBe(2);
   });
 
-  it("prunes lesson progress entries for removed curriculum lessons", () => {
+  it("keeps retired lessons on disk without showing them on the path", () => {
     window.localStorage.setItem(
       "yourline.trainingPathProgress.v2",
       JSON.stringify({
@@ -105,5 +105,7 @@ describe("training path progress", () => {
     const progress = readTrainingPathProgress();
     expect(progress.lessons["legacy-removed-lesson"]).toBeUndefined();
     expect(progress.lessons[firstLessonId]).toBeDefined();
+    recordTrainingPathLessonResult({ lessonId: firstLessonId, accuracy: 90 });
+    expect(localStorage.getItem("yourline.trainingPathProgress.v2")).toContain("legacy-removed-lesson");
   });
 });

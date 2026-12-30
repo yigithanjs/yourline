@@ -1,4 +1,4 @@
-import { canUseClientStorage, removeStorageKey } from "@/lib/client-storage";
+import { canUseClientStorage, readStorageJson, removeStorageKey, writeStorageJson } from "@/lib/client-storage";
 import {
   readSchema,
   registerStorageSchema,
@@ -85,24 +85,36 @@ export function computeLessonStarsFromAccuracy(accuracy: number): 0 | 1 | 2 | 3 
 export function readTrainingPathProgress(): TrainingPathProgress {
   if (!canUseStorage()) return { lessons: {} };
   const progress = readSchema(trainingPathProgressSchema);
-  let hasRemovedLessons = false;
-  const prunedLessons: Record<string, TrainingPathLessonProgress> = {};
+  // Only show published lessons. Reading Classic must never erase earlier results.
+  return { lessons: Object.fromEntries(Object.entries(progress.lessons)
+    .filter(([id]) => VALID_LESSON_IDS.has(id))) };
+}
 
-  for (const [lessonId, lessonProgress] of Object.entries(progress.lessons)) {
-    if (!VALID_LESSON_IDS.has(lessonId)) {
-      hasRemovedLessons = true;
-      continue;
-    }
-    prunedLessons[lessonId] = lessonProgress;
+const recoveryKey = (owner: string) => "yourline.classic.pending.v1." + owner;
+
+export function preserveClassic(owner: string, confirmed?: number) {
+  const stored = readSchema(trainingPathProgressSchema);
+  const lessons = Object.fromEntries(Object.entries(stored.lessons).filter(([id, row]) =>
+    !VALID_LESSON_IDS.has(id) || typeof confirmed !== "number" || !Number.isFinite(confirmed) || row.updatedAt >= confirmed,
+  ));
+  if (!Object.keys(lessons).length) {
+    forgetClassic(owner);
+    return null;
   }
+  const persist = () => writeStorageJson(recoveryKey(owner), { lessons });
+  return persist() ? null : persist;
+}
 
-  if (!hasRemovedLessons) {
-    return progress;
-  }
+// Only called after the active slot has been cleared and its owner verified.
+export function restoreClassic(owner: string) {
+  const saved = readStorageJson<TrainingPathProgress>(recoveryKey(owner), {
+    fallback: { lessons: {} }, validate: isTrainingPathProgress,
+  });
+  if (Object.keys(saved.lessons).length) writeSchema(trainingPathProgressSchema, saved);
+}
 
-  const prunedProgress: TrainingPathProgress = { lessons: prunedLessons };
-  writeSchema(trainingPathProgressSchema, prunedProgress);
-  return prunedProgress;
+export function forgetClassic(owner: string) {
+  removeStorageKey(recoveryKey(owner));
 }
 
 export function readTrainingPathLessonProgress(
@@ -114,7 +126,11 @@ export function readTrainingPathLessonProgress(
 
 export function writeTrainingPathProgress(progress: TrainingPathProgress): void {
   if (!canUseStorage()) return;
-  writeSchema(trainingPathProgressSchema, progress);
+  const archived = Object.entries(readSchema(trainingPathProgressSchema).lessons)
+    .filter(([id]) => !VALID_LESSON_IDS.has(id));
+  writeSchema(trainingPathProgressSchema, {
+    lessons: { ...Object.fromEntries(archived), ...progress.lessons },
+  });
 }
 
 export function recordTrainingPathLessonResult(params: {

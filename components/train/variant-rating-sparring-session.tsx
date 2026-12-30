@@ -1,4 +1,5 @@
 "use client";
+import { useTrainingOwner } from "./training-account";
 
 import {
   useCallback,
@@ -263,7 +264,7 @@ function TrendScoreMeter({
   tone: "cyan" | "gold";
 }) {
   const filledSegments = Math.round((score / maximum) * segments);
-  const filledClass = tone === "cyan" ? "bg-cyan-300" : "bg-amber-300";
+  const filledClass = tone === "cyan" ? "bg-club-300" : "bg-amber-300";
   return (
     <div className={`transition duration-500 ${active ? "translate-y-0 opacity-100" : "translate-y-1 opacity-25"}`}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -411,6 +412,7 @@ export function VariantRatingSparringSession({
   presentation: VariantRatingSparringPresentationHooks;
   set: VariantRatingSparringSet<VariantSessionMetadata>;
 }) {
+  const owner = useTrainingOwner();
   const boardRef = useRef<HTMLDivElement | null>(null);
   const boardShellRef = useRef<HTMLDivElement | null>(null);
   const sidePanelRef = useRef<HTMLElement | null>(null);
@@ -1414,13 +1416,20 @@ export function VariantRatingSparringSession({
       });
   }, [config.label, moment, resetsRemaining, runtime, setBoardState, status]);
 
+  const finished = useRef(false);
   const completeSession = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    if (config.scoring.mode === "unscored") {
+      setComplete(true);
+      return;
+    }
     const nextProgress = recordVariantRatingSparringProgress({
       attemptsDelta: reviews.length,
       bucket: set.metadata.sampledBucket,
       outplayedDelta: outplayedCount,
       variant: config.variant,
-    });
+    }, owner);
     const performanceScores =
       config.scoring.mode === "trend"
         ? reviews
@@ -1446,10 +1455,8 @@ export function VariantRatingSparringSession({
       focus: null,
       openingStats: [],
     };
-    if (config.scoring.mode !== "unscored") {
-      appendTrainingSession(sessionEntry);
-      recordDailyQuestSession(sessionEntry);
-    }
+    appendTrainingSession(sessionEntry);
+    recordDailyQuestSession(sessionEntry);
     setProgress(nextProgress);
     onCloudProgress?.({
       attemptsDelta: reviews.length,
@@ -1457,7 +1464,7 @@ export function VariantRatingSparringSession({
       outplayedDelta: outplayedCount,
     });
     setComplete(true);
-  }, [config.scoring.mode, config.variant, onCloudProgress, outplayedCount, reviews, set.id, set.metadata.sampledBucket, set.title]);
+  }, [config.scoring.mode, config.variant, onCloudProgress, owner, outplayedCount, reviews, set.id, set.metadata.sampledBucket, set.title]);
 
   const nextPosition = useCallback(() => {
     if (momentIndex + 1 < set.moments.length) {
@@ -2027,7 +2034,7 @@ export function VariantRatingSparringSession({
         bestStars={earnedStars}
         sessionKind="rating_sparring"
         modeLabel={`${config.label} Rating Sparring`}
-        footerNote={`${config.label} progress remains separate from Standard Rating Sparring.`}
+        footerNote={scoringUnavailable ? undefined : `${config.label} progress remains separate from Standard Rating Sparring.`}
         onContinue={onExit}
         sparringPointsEarned={scoringUnavailable ? null : outplayedCount}
         sparringCurrentScore={scoringUnavailable ? null : progress.outplayed}
@@ -2078,10 +2085,10 @@ export function VariantRatingSparringSession({
         : "similar";
   const summaryCardClass =
     comparisonVerdict === "better"
-      ? "border-emerald-300/35 bg-emerald-500/15"
+      ? "border-club-300/35 bg-club-500/15"
       : comparisonVerdict === "worse"
         ? "border-red-300/35 bg-red-500/15"
-        : "border-cyan-300/35 bg-cyan-500/12";
+        : "border-club-300/35 bg-club-500/12";
   const analysisLines =
     !revealPositionTerminal && displayedAnalysisResult && displayedAnalysisBestMoveSan
       ? [
@@ -2182,7 +2189,7 @@ export function VariantRatingSparringSession({
       masterAccuracyLabel={formatAccuracy(review?.originalAccuracy ?? null)}
       comparisonMetrics={
         scoringUnavailable ? (
-          <div className="mb-3 rounded-xl border border-cyan-300/20 bg-cyan-500/10 px-3 py-3 text-sm leading-6 text-cyan-50/85">
+          <div className="mb-3 rounded-xl border border-club-300/20 bg-club-500/10 px-3 py-3 text-sm leading-6 text-club-50/85">
             {scoringUnavailable}
           </div>
         ) : trendScoring && review?.userTrend && review.originalTrend ? (
@@ -2238,7 +2245,7 @@ export function VariantRatingSparringSession({
       }
       masterReferenceStatusClass={
         (scoringUnavailable || (trendScoring ? trendReferenceAvailable : referenceAvailable))
-          ? "border-emerald-300/25 bg-emerald-500/10 text-emerald-100"
+          ? "border-club-300/25 bg-club-500/10 text-club-100"
           : "border-amber-300/25 bg-amber-500/10 text-amber-100"
       }
       masterReferenceStatusLine={
@@ -2466,6 +2473,10 @@ export function VariantRatingSparringSession({
   return (
     <DecisionTrainingSessionView
       header={{
+        onLeave: () => {
+          if (phase === "reveal" && momentIndex + 1 === set.moments.length) completeSession();
+          onExit();
+        },
         puzzleLabel: `Puzzle ${Math.min(momentIndex + 1, set.moments.length)} / ${set.moments.length}`,
         showDailyReset: false,
         dailyResetInText: "",

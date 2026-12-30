@@ -55,7 +55,7 @@ export function QuickPlayRevealControls(props: QuickPlayRevealControlsProps) {
     return (
       <>
         <div className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:hidden">
-          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#151515]/95 px-2 py-2 shadow-lg backdrop-blur">
+          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-club-panel/95 px-2 py-2 shadow-lg backdrop-blur">
             <RevealControlButton
               mobile
               onClick={props.onFirst}
@@ -93,7 +93,7 @@ export function QuickPlayRevealControls(props: QuickPlayRevealControlsProps) {
         <button
           type="button"
           onClick={props.onNextPosition}
-          className="fixed bottom-3 right-3 z-40 rounded-lg border border-white/15 bg-[#12171d]/95 px-4 py-3 text-sm font-medium text-white shadow-lg backdrop-blur transition-colors hover:bg-white/[0.04] xl:hidden"
+          className="fixed bottom-3 right-3 z-40 rounded-lg border border-white/15 bg-club-panel/95 px-4 py-3 text-sm font-medium text-white shadow-lg backdrop-blur transition-colors hover:bg-white/[0.04] xl:hidden"
         >
           {props.nextPuzzleText}
         </button>

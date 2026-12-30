@@ -83,7 +83,7 @@ export function LichessAccountCard() {
     <section className="rounded-md border border-white/10 bg-white/[0.03] p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-200/70">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-club-200/70">
             Account linking
           </div>
           <h2 className="mt-1 text-base font-semibold text-white">Lichess</h2>
@@ -111,7 +111,7 @@ export function LichessAccountCard() {
         ) : (
           <a
             href={connectHref}
-            className="inline-flex h-10 items-center justify-center rounded-md bg-emerald-400 px-4 text-sm font-semibold text-black hover:bg-emerald-300"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-club-400 px-4 text-sm font-semibold text-black hover:bg-club-300"
           >
             Connect Lichess
           </a>
@@ -122,7 +122,7 @@ export function LichessAccountCard() {
         <p
           className={`mt-4 rounded-md border px-3 py-2 text-sm ${
             statusMessage.tone === "success"
-              ? "border-emerald-300/25 bg-emerald-400/10 text-emerald-100"
+              ? "border-club-300/25 bg-club-400/10 text-club-100"
               : "border-red-300/25 bg-red-500/10 text-red-100"
           }`}
         >
@@ -137,13 +137,13 @@ export function LichessAccountCard() {
       ) : null}
 
       {!loading && account ? (
-        <div className="mt-4 rounded-md border border-white/10 bg-[#101010] px-4 py-3">
+        <div className="mt-4 rounded-md border border-white/10 bg-club-inset px-4 py-3">
           <div className="text-xs uppercase tracking-[0.12em] text-white/45">Connected as</div>
           <a
             href={account.profile_url}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-2 text-lg font-semibold text-emerald-200 hover:text-emerald-100"
+            className="mt-1 inline-flex items-center gap-2 text-lg font-semibold text-club-200 hover:text-club-100"
           >
             {account.username}
             <ExternalLink size={15} />

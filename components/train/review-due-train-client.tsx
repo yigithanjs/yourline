@@ -1,6 +1,8 @@
 "use client";
+import { TrainingAccount, useTrainingOwner } from "./training-account";
+import { readActiveProgressionUser } from "@/lib/progression-cloud-sync-metadata";
 
-import Link from "next/link";
+import { TrainingEmpty as EmptyShell } from "./training-empty";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QuickPlayClient } from "@/components/quick-play/quick-play-client";
@@ -21,41 +23,14 @@ type LoadState =
   | { status: "error"; message: string }
   | { status: "ready"; dueCount: number; positions: PositionRow[] };
 
-function EmptyShell({
-  title,
-  body,
-  retry,
-}: {
-  title: string;
-  body: string;
-  retry?: () => void;
-}) {
-  return (
-    <div className="max-w-3xl mx-auto rounded-xl border border-white/10 bg-[#141414] p-6 sm:p-8">
-      <h1 className="text-white text-xl sm:text-2xl font-semibold mb-3">{title}</h1>
-      <p className="text-white/70 text-sm sm:text-base mb-6">{body}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        {retry && <button type="button" className="rounded-md border border-white/25 px-4 py-2" onClick={retry}>Retry</button>}
-        <Link
-          href="/train/quick-play"
-          className="inline-flex items-center justify-center rounded-md border border-emerald-300/20 bg-emerald-500/15 px-4 py-2 text-sm text-emerald-100 hover:bg-emerald-500/20"
-        >
-          Start Quick Play
-        </Link>
-        <Link
-          href="/review-lab"
-          className="inline-flex items-center justify-center rounded-md border border-white/15 px-4 py-2 text-sm text-white/85 hover:bg-white/5"
-        >
-          Back to Review Lab
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 export function ReviewDueTrainClient() {
   const searchParams = useSearchParams();
   const { limit, mode } = parseReviewDueRouteParams(searchParams);
+  return <TrainingAccount><ReviewSession key={mode + limit} mode={mode} limit={limit} /></TrainingAccount>;
+}
+
+function ReviewSession({ mode, limit }: Pick<ReturnType<typeof parseReviewDueRouteParams>, "mode" | "limit">) {
+  const owner = useTrainingOwner();
   const reviewSessionSource = resolveReviewDueSessionSource(mode);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -65,7 +40,8 @@ export function ReviewDueTrainClient() {
   };
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
 
     const load = async () => {
       try {
@@ -73,17 +49,19 @@ export function ReviewDueTrainClient() {
         // missing source was removed or successfully reviewed.
         let offline = false;
         try {
-          await pullProgressionCloudToLocal();
+          offline = !(await pullProgressionCloudToLocal()).reviewsAvailable;
         } catch {
           offline = true;
         }
-        if (cancelled) return;
+        if (signal.aborted) return;
+        if (readActiveProgressionUser() !== owner) throw new Error("Account changed. Please retry.");
         const ids = collectDueByMode(mode, 3000).map((item) => item.positionId);
         const ordered = await loadDueReviewPack({
-          ids, limit, loadDatabase: loadPositionsByIds, loadLocal: getPgnTrainingPositionsByIds,
-          cancelled: () => cancelled,
+          ids, limit, loadDatabase: (batch) => loadPositionsByIds(batch, signal), loadLocal: (batch) => getPgnTrainingPositionsByIds(batch, owner),
+          cancelled: () => signal.aborted,
         });
-        if (cancelled) return;
+        if (signal.aborted) return;
+        if (readActiveProgressionUser() !== owner) throw new Error("Account changed. Please retry.");
         if (offline && !ids.length) throw new Error("Sync unavailable. Please retry.");
         if (!ordered.length) {
           setState({ status: "empty", dueCount: ids.length, queuedCount: ids.length });
@@ -98,7 +76,7 @@ export function ReviewDueTrainClient() {
           positions: limited,
         });
       } catch (error) {
-        if (!cancelled) {
+        if (!signal.aborted) {
           setState({
             status: "error",
             message: error instanceof Error ? error.message : "Unknown error",
@@ -110,9 +88,9 @@ export function ReviewDueTrainClient() {
     void load();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, [limit, mode, attempt]);
+  }, [limit, mode, attempt, owner]);
 
   if (state.status === "loading") {
     return (
@@ -133,14 +111,13 @@ export function ReviewDueTrainClient() {
   }
 
   if (state.status === "empty") {
-    const title =
-      mode === "fixed" ? "No fixed positions due for retention." : "No active weaknesses ready.";
+    const title = "You’re caught up.";
     const body =
       state.queuedCount > 0
         ? "Your reviews are saved. Retry when connected or open the browser where you imported the games."
         : mode === "fixed"
           ? "You’re caught up on retention reviews."
-          : "You’re caught up. Come back when the next review is due.";
+          : "Your next position will appear here when it’s due.";
     return <EmptyShell retry={state.queuedCount ? retry : undefined} title={state.queuedCount ? "Positions temporarily unavailable" : title} body={body} />;
   }
 

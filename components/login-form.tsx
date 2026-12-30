@@ -66,9 +66,9 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="border-white/15 bg-[#121212]/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+      <Card className="border-white/15 bg-club-panel/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
         <CardHeader>
-          <CardTitle className="text-2xl text-white">Welcome back</CardTitle>
+          <CardTitle role="heading" aria-level={1} className="text-2xl text-white">Welcome back</CardTitle>
           <CardDescription className="text-white/70">
             Sign in to continue your Mastery Path.
           </CardDescription>
@@ -94,7 +94,7 @@ export function LoginForm({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="border-white/15 bg-[#0d0d0d] text-white placeholder:text-white/35"
+                  className="border-white/15 bg-club-inset text-white placeholder:text-white/35"
                 />
               </div>
               <div className="grid gap-2">
@@ -102,7 +102,7 @@ export function LoginForm({
                   <Label htmlFor="password" className="text-white/85">Password</Label>
                   <Link
                     href="/auth/forgot-password"
-                    className="ml-auto inline-block text-sm text-emerald-200/80 underline-offset-4 hover:underline"
+                    className="ml-auto inline-block text-sm text-club-200/80 underline-offset-4 hover:underline"
                   >
                     Forgot your password?
                   </Link>
@@ -113,13 +113,13 @@ export function LoginForm({
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="border-white/15 bg-[#0d0d0d] text-white"
+                  className="border-white/15 bg-club-inset text-white"
                 />
               </div>
               {error && <p className="text-sm text-red-300">{error}</p>}
               <Button
                 type="submit"
-                className="w-full bg-emerald-500 text-black font-semibold hover:bg-emerald-400"
+                className="w-full bg-club-500 text-black font-semibold hover:bg-club-400"
                 disabled={isLoading}
               >
                 {isLoading ? "Logging in..." : "Login"}
@@ -129,7 +129,7 @@ export function LoginForm({
               Don&apos;t have an account?{" "}
               <Link
                 href={`/auth/sign-up?next=${encodeURIComponent(nextPath)}`}
-                className="text-emerald-200 underline underline-offset-4"
+                className="text-club-200 underline underline-offset-4"
               >
                 Sign up
               </Link>

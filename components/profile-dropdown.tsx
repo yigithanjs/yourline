@@ -1,4 +1,5 @@
 "use client";
+import { checkCourseStaff } from "@/lib/api/course-client";
 
 import { useState, useRef, useEffect } from "react";
 import { Settings, LogOut } from "lucide-react";
@@ -28,6 +29,14 @@ export function ProfileDropdown({
   const [handle, setHandle] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [staff, setStaff] = useState(false);
+  useEffect(() => {
+    if (!isOpen || !isAuthenticated) return;
+    const controller = new AbortController();
+    checkCourseStaff(controller.signal)
+      .then(r => setStaff(r.ok)).catch(() => {});
+    return () => controller.abort();
+  }, [isOpen, isAuthenticated]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -114,8 +123,19 @@ export function ProfileDropdown({
   }`;
 
   return (
-    <div ref={dropdownRef} className="relative">
+    <div ref={dropdownRef} className="relative"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !isOpen) return;
+        event.preventDefault();
+        setIsOpen(false);
+        dropdownRef.current?.querySelector("button")?.focus();
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+      }}
+    >
       <button
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className={`flex h-11 w-full items-center overflow-hidden rounded-md transition-colors hover:bg-white/5 ${
           isCollapsed ? "justify-center p-2" : "justify-start pl-[18px] pr-2"
@@ -141,7 +161,7 @@ export function ProfileDropdown({
 
       {isOpen && (
         <div
-          className={`absolute bottom-full mb-2 w-56 bg-[#1a1a1a] border border-white/10 rounded-lg shadow-xl overflow-hidden z-50 ${
+          className={`absolute bottom-full mb-2 w-56 bg-[#28221d] border border-white/10 rounded-lg shadow-xl overflow-hidden z-50 ${
             isCollapsed ? "left-full ml-2 bottom-0 mb-0" : "left-0"
           }`}
         >
@@ -153,6 +173,7 @@ export function ProfileDropdown({
 
           {isAuthenticated ? (
             <>
+              {staff && <Link href="/admin" className="block px-4 py-2 text-sm text-club-200 hover:bg-white/5" onClick={() => setIsOpen(false)}>Course Studio</Link>}
               {/* Menu Items */}
               <div className="py-1">
                 <Link

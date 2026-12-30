@@ -5,7 +5,7 @@ import { ArrowUpRight, RefreshCw } from "lucide-react";
 const analysisIconButtonClass =
   "inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/75 transition-colors hover:bg-white/[0.04] hover:text-white disabled:cursor-default disabled:opacity-45";
 const analysisSelectClass =
-  "rounded-md border border-white/10 bg-[#0b1018] px-2 py-1.5 text-xs font-semibold text-sky-50 outline-none focus:border-sky-400/70";
+  "rounded-md border border-white/10 bg-club-inset px-2 py-1.5 text-xs font-semibold text-club-50 outline-none focus:border-club-400/70";
 
 export type AnalysisBoardMaiaMove = {
   uci: string;
@@ -163,7 +163,7 @@ export function AnalysisBoardMaiaPanel({
       ) : null}
 
       {installing ? (
-        <div className="mt-4 rounded-md border border-cyan-300/25 bg-cyan-500/10 p-3 text-xs leading-5 text-cyan-50/85">
+        <div className="mt-4 rounded-md border border-club-300/25 bg-club-500/10 p-3 text-xs leading-5 text-club-50/85">
           {installProgressLabel ?? labels.maiaInstalling}
         </div>
       ) : null}
@@ -199,7 +199,7 @@ export function AnalysisBoardMaiaPanel({
                   <div className="text-sm font-semibold text-white/90">{move.san}</div>
                   <div className="text-[11px] text-white/40">{move.uci}</div>
                 </div>
-                <div className="text-sm font-bold text-emerald-100">
+                <div className="text-sm font-bold text-club-100">
                   {formatProbability(move.probability)}
                 </div>
               </div>

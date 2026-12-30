@@ -1,10 +1,10 @@
-import { removeStorageKey } from "@/lib/client-storage";
+import { readStorageJson, readStorageText, removeStorageKey } from "@/lib/client-storage";
 import { emitDashboardTrainingDataRefresh } from "@/lib/dashboard-data-events";
 import { clearDailyQuestHistory } from "@/lib/daily-quest-history-storage";
 import { clearTrainingFocus } from "@/lib/training-focus-storage";
-import { clearTrainingPathProgress } from "@/lib/training-path-progress";
+import { clearTrainingPathProgress, forgetClassic, preserveClassic } from "@/lib/training-path-progress";
 import { clearTrainingSessions } from "@/lib/training-session-storage";
-import { clearWeakPositionQueue } from "@/lib/training-spaced-repetition";
+import { clearWeakPositionQueue, preserveReviews, forgetReviews } from "@/lib/training-spaced-repetition";
 
 const ACTIVE_PROGRESSION_USER_KEY = "yourline.progression.active-user.v1";
 const PROGRESSION_SYNC_METADATA_KEY = "yourline.progression.sync-meta.v1";
@@ -12,12 +12,29 @@ const DASHBOARD_SCROLL_POSITION_KEY = "yourline.dashboard.training-path.scrollY.
 const DASHBOARD_LESSON_STATUS_SNAPSHOT_KEY =
   "yourline.dashboard.training-path.lesson-statuses.v1";
 
-export function clearLocalAccountData(): void {
+export function clearLocalAccountData({ deleting = false } = {}): void {
+  const owner = readStorageText(ACTIVE_PROGRESSION_USER_KEY);
+  let retry: (() => boolean) | null = null;
+  let retryClassic: (() => boolean) | null = null;
+  if (owner && deleting) {
+    forgetReviews(owner);
+    forgetClassic(owner);
+  }
+  if (owner && !deleting) {
+    const metadata = readStorageJson<{ lastPushAtByDomain?: { user_weak_queue?: number; user_lesson_stars?: number } } | null>(
+      PROGRESSION_SYNC_METADATA_KEY, { fallback: null },
+    );
+    retryClassic = preserveClassic(owner, metadata?.lastPushAtByDomain?.user_lesson_stars);
+    const confirmed = metadata?.lastPushAtByDomain?.user_weak_queue;
+    retry = preserveReviews(owner, typeof confirmed === "number" && Number.isFinite(confirmed) ? confirmed : null);
+  }
   clearTrainingFocus();
   clearTrainingPathProgress();
   clearTrainingSessions();
   clearDailyQuestHistory();
   clearWeakPositionQueue();
+  retry?.();
+  retryClassic?.();
 
   if (typeof window !== "undefined") {
     try {

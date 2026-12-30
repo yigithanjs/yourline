@@ -43,9 +43,16 @@ function assertApiPath(path: string): void {
   }
 }
 
-function readRetryAfterSeconds(response: Response): number | null {
-  const value = Number(response.headers.get("retry-after"));
-  return Number.isFinite(value) && value >= 0 ? value : null;
+export function readRetryAfterSeconds(response: Response): number | null {
+  const header = response.headers.get("retry-after")?.trim();
+  if (!header) return null;
+  if (/^\d+$/.test(header)) {
+    const seconds = Number(header);
+    return Number.isSafeInteger(seconds) ? seconds : null;
+  }
+  if (!header.endsWith("GMT")) return null;
+  const date = Date.parse(header);
+  return Number.isFinite(date) ? Math.max(0, Math.ceil((date - Date.now()) / 1000)) : null;
 }
 
 function readErrorMessage(payload: unknown, fallback: string): string {
@@ -96,10 +103,11 @@ function createRequestSignal(
   };
 }
 
-export async function apiRequest(
+async function requestWithReader<T>(
   path: string,
-  options: ApiRequestOptions = {},
-): Promise<Response> {
+  options: ApiRequestOptions,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   assertApiPath(path);
   const {
     body,
@@ -121,16 +129,27 @@ export async function apiRequest(
 
   const requestSignal = createRequestSignal(sourceSignal, timeoutMs);
   try {
-    return await fetch(path, {
+    const response = await fetch(path, {
       ...requestInit,
       body: json === undefined ? body : JSON.stringify(json),
       credentials: "same-origin",
       headers,
       signal: requestSignal.signal,
     });
+    // A server may send headers and stall before the JSON body arrives.
+    const result = await read(response);
+    requestSignal.signal?.throwIfAborted();
+    return result;
+  } catch (error) {
+    requestSignal.signal?.throwIfAborted();
+    throw error;
   } finally {
     requestSignal.cleanup();
   }
+}
+
+export function apiRequest(path: string, options: ApiRequestOptions = {}): Promise<Response> {
+  return requestWithReader(path, options, async response => response);
 }
 
 export async function readApiJson<T>(response: Response): Promise<T | null> {
@@ -141,8 +160,9 @@ export async function apiJsonResponse<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<ApiJsonResponse<T>> {
-  const response = await apiRequest(path, options);
-  return { payload: await readApiJson<T>(response), response };
+  return requestWithReader(path, options, async response => ({
+    payload: await readApiJson<T>(response), response,
+  }));
 }
 
 export async function requireApiResponse(

@@ -135,9 +135,9 @@ export function SignUpSuccessCard() {
   return (
     <div className="w-full max-w-md">
       <div className="flex flex-col gap-6">
-        <Card className="border-white/15 bg-[#121212]/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+        <Card className="border-white/15 bg-club-panel/95 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
           <CardHeader>
-            <CardTitle className="text-2xl text-white">
+            <CardTitle role="heading" aria-level={1} className="text-2xl text-white">
               Check your inbox
             </CardTitle>
             <CardDescription className="text-white/70">
@@ -161,7 +161,7 @@ export function SignUpSuccessCard() {
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
                   autoComplete="email"
-                  className="border-white/15 bg-[#0d0d0d] text-white placeholder:text-white/35"
+                  className="border-white/15 bg-club-inset text-white placeholder:text-white/35"
                 />
                 <Button
                   type="button"
@@ -190,7 +190,7 @@ export function SignUpSuccessCard() {
             </div>
             <Link
               href={`/auth/login?next=${encodeURIComponent(nextPath)}`}
-              className="mt-5 inline-flex items-center justify-center rounded-md border border-emerald-300/30 bg-emerald-500/20 px-4 py-2 text-sm font-semibold text-emerald-100 hover:bg-emerald-500/30"
+              className="mt-5 inline-flex items-center justify-center rounded-md border border-club-300/30 bg-club-500/20 px-4 py-2 text-sm font-semibold text-club-100 hover:bg-club-500/30"
             >
               Back to login
             </Link>

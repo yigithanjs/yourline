@@ -1,25 +1,30 @@
 "use client";
 
+import { subscribeToAuthState } from "@/lib/auth/browser-client";
+import { hasEnvVars } from "@/lib/utils";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Home,
-  Target,
-  FileText,
-  BarChart3,
+  Route,
   Swords,
-  Zap,
   BookOpen,
+  ScanSearch,
+  Files,
+  Grid2X2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
   ChevronDown,
   ChevronUp,
-  ChevronLeft,
   ChevronRight,
   Menu,
+  Archive,
   MoreVertical,
 } from "lucide-react";
 import { ProfileDropdown } from "./profile-dropdown";
 import { useSidebar } from "./sidebar-context";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useUiLocale, type UiTextKey } from "@/components/ui-locale-provider";
 import {
   deleteAnalysisSnapshot,
@@ -27,78 +32,41 @@ import {
   renameAnalysisSnapshot,
   type AnalysisSnapshot,
 } from "@/lib/analysis-board-storage";
-import { formatDailySetCountdown } from "@/lib/daily-set-countdown";
+import "./club-sidebar.css";
 import { emitNavigationLoadingStart } from "@/lib/navigation-loading-event";
 
-type SidebarNavItem = {
-  href: string;
-  labelKey: UiTextKey;
-  icon: typeof Home;
-  color: string;
-  bgColor: string;
-};
-
-type SidebarNavGroup = {
-  labelKey: UiTextKey;
-  items: SidebarNavItem[];
-};
-
-// Colorful nav items like Duolingo
-const navGroups: SidebarNavGroup[] = [
+const navGroups: {
+  labelKey?: UiTextKey;
+  items: { href: string; labelKey: UiTextKey; icon: typeof Route }[];
+}[] = [
   {
-    labelKey: "nav.category_main_modes",
-    items: [
-      {
-        href: "/dashboard",
-        labelKey: "nav.training_path",
-        icon: Home,
-        color: "#ff4b4b",
-        bgColor: "rgba(255, 75, 75, 0.15)",
-      },
-      {
-        href: "/train/rating-sparring",
-        labelKey: "nav.rating_sparring",
-        icon: Swords,
-        color: "#10b981",
-        bgColor: "rgba(16, 185, 129, 0.15)",
-      },
-    ],
+    items: [{ href: "/dashboard", labelKey: "nav.training_path", icon: Route }],
   },
   {
     labelKey: "nav.category_train",
     items: [
       {
-        href: "/review-lab",
-        labelKey: "nav.stats",
-        icon: BarChart3,
-        color: "#ff9600",
-        bgColor: "rgba(255, 150, 0, 0.15)",
+        href: "/train/rating-sparring",
+        labelKey: "nav.rating_sparring",
+        icon: Swords,
       },
       {
         href: "/train/guess-the-move",
         labelKey: "nav.guess_the_move",
         icon: BookOpen,
-        color: "#a78bfa",
-        bgColor: "rgba(167, 139, 250, 0.15)",
       },
+      { href: "/review-lab", labelKey: "nav.stats", icon: ScanSearch },
     ],
   },
   {
     labelKey: "nav.category_tools",
     items: [
-      {
-        href: "/train/your-games",
-        labelKey: "nav.your_games",
-        icon: FileText,
-        color: "#38bdf8",
-        bgColor: "rgba(56, 189, 248, 0.15)",
-      },
+      { href: "/classic", labelKey: "nav.classic", icon: Archive },
+      { href: "/train/your-games", labelKey: "nav.your_games", icon: Files },
       {
         href: "/analysis-board",
         labelKey: "nav.analysis_board",
-        icon: Target,
-        color: "#2b70c9",
-        bgColor: "rgba(43, 112, 201, 0.15)",
+        icon: Grid2X2,
       },
     ],
   },
@@ -109,18 +77,62 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isCollapsed, toggleCollapsed, isMobileOpen, setIsMobileOpen } = useSidebar();
+  const { isCollapsed, toggleCollapsed, isMobileOpen, setIsMobileOpen } =
+    useSidebar();
+  const drawer = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const opener = trigger.current;
+    const panel = drawer.current;
+    if (!panel) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const close = () => setIsMobileOpen(false);
+    if (desktop.matches) {
+      close();
+      return;
+    }
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus({ preventScroll: true });
+    function keydown(event: KeyboardEvent) {
+      if (event.defaultPrevented) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = Array.from(panel!.querySelectorAll<HTMLElement>("a[href], button:enabled"))
+        .filter(node => node.tabIndex >= 0 && node.getClientRects().length);
+      const first = items[0], last = items.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+    desktop.addEventListener("change", close);
+    document.addEventListener("keydown", keydown);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("keydown", keydown);
+      document.body.style.overflow = previous;
+      if (!desktop.matches) opener?.focus({ preventScroll: true });
+    };
+  }, [isMobileOpen, setIsMobileOpen]);
   const sidebarCollapsed = isCollapsed && !isMobileOpen;
   const [analysisExpanded, setAnalysisExpanded] = useState(false);
-  const [recentSnapshots, setRecentSnapshots] = useState<AnalysisSnapshot[]>([]);
+  const [recentSnapshots, setRecentSnapshots] = useState<AnalysisSnapshot[]>(
+    [],
+  );
   const [loadingSnapshots, setLoadingSnapshots] = useState(false);
-  const [openSnapshotMenuId, setOpenSnapshotMenuId] = useState<string | null>(null);
-  const [dailySetCountdown, setDailySetCountdown] = useState("00:00:00");
-  const [expandedTextVisible, setExpandedTextVisible] = useState(!sidebarCollapsed);
-  const [compactLayout, setCompactLayout] = useState(sidebarCollapsed);
-  const useExpandedLayout = !compactLayout;
-  const isCollapsing = sidebarCollapsed && !compactLayout;
-
+  const [openSnapshotMenuId, setOpenSnapshotMenuId] = useState<string | null>(
+    null,
+  );
   const analysisHref = "/analysis-board";
   const isAnalysisRoute = pathname?.startsWith(analysisHref) ?? false;
   const activeSnapshotId = searchParams.get("snapshot");
@@ -129,76 +141,52 @@ export function Sidebar() {
     setIsMobileOpen(false);
   }, [setIsMobileOpen]);
 
+  const snapshotRequest = useRef(0);
   const loadRecentSnapshots = useCallback(async () => {
+    const request = ++snapshotRequest.current;
     setLoadingSnapshots(true);
     try {
       const items = await listRecentAnalysisSnapshots(10);
-      setRecentSnapshots(items);
+      if (request === snapshotRequest.current) setRecentSnapshots(items);
     } catch {
-      setRecentSnapshots([]);
+      if (request === snapshotRequest.current) setRecentSnapshots([]);
     } finally {
-      setLoadingSnapshots(false);
+      if (request === snapshotRequest.current) setLoadingSnapshots(false);
     }
   }, []);
 
-  // Load snapshots when expanded or on analysis route
   useEffect(() => {
-    if (analysisExpanded) {
-      loadRecentSnapshots();
-    }
+    if (!analysisExpanded) return;
+    let timer: number | undefined;
+    const refresh = () => void loadRecentSnapshots();
+    const invalidate = () => { snapshotRequest.current += 1; };
+    refresh();
+    window.addEventListener("analysis-snapshots-updated", refresh);
+    const subscription = hasEnvVars ? subscribeToAuthState((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
+      invalidate();
+      setRecentSnapshots([]);
+      setOpenSnapshotMenuId(null);
+      // Read the new session once the auth callback has released its lock.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 0);
+    }) : null;
+    return () => {
+      invalidate();
+      window.clearTimeout(timer);
+      subscription?.unsubscribe();
+      window.removeEventListener("analysis-snapshots-updated", refresh);
+    };
   }, [analysisExpanded, loadRecentSnapshots]);
 
   // Auto-expand when entering analysis route
   useEffect(() => {
     if (isAnalysisRoute) {
-      loadRecentSnapshots();
       setAnalysisExpanded(true);
     } else {
       setAnalysisExpanded(false);
     }
-  }, [isAnalysisRoute, loadRecentSnapshots]);
-
-  useEffect(() => {
-    const tick = () => setDailySetCountdown(formatDailySetCountdown(Date.now()));
-    tick();
-    const intervalId = window.setInterval(tick, 1000);
-    return () => window.clearInterval(intervalId);
-  }, []);
-
-  useEffect(() => {
-    if (sidebarCollapsed) {
-      setExpandedTextVisible(false);
-
-      if (isMobileOpen) {
-        setCompactLayout(false);
-        return;
-      }
-
-      const timeoutId = window.setTimeout(() => setCompactLayout(true), 300);
-      return () => window.clearTimeout(timeoutId);
-    }
-
-    setCompactLayout(false);
-
-    if (isMobileOpen) {
-      setExpandedTextVisible(true);
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => setExpandedTextVisible(true), 250);
-    return () => window.clearTimeout(timeoutId);
-  }, [isMobileOpen, sidebarCollapsed]);
-
-  const expandedTextClassName = `min-w-0 whitespace-nowrap transition-[opacity,transform] duration-150 ${
-    expandedTextVisible
-      ? "opacity-100 translate-x-0"
-      : "pointer-events-none opacity-0 -translate-x-1"
-  }`;
-  const quickPlayTextClassName = `inline-block overflow-hidden whitespace-nowrap text-left transition-[width,margin,opacity,transform] duration-200 ${
-    expandedTextVisible
-      ? "ml-2 w-[78px] opacity-100 translate-x-0"
-      : "ml-0 w-0 pointer-events-none opacity-0 -translate-x-1"
-  }`;
+  }, [isAnalysisRoute]);
 
   return (
     <>
@@ -212,106 +200,68 @@ export function Sidebar() {
 
       {/* Sidebar - Fixed position that scrolls with viewport */}
       <aside
+        ref={drawer}
+        data-open={isMobileOpen}
+        role={isMobileOpen ? "dialog" : undefined}
+        aria-modal={isMobileOpen || undefined}
+        aria-label="Navigation"
+        data-compact={sidebarCollapsed}
         className={`
-          fixed top-0 left-0 z-[90] lg:z-50
-          w-[260px] ${sidebarCollapsed ? "lg:w-[92px]" : "lg:w-[260px]"} h-[100dvh] bg-[#0f0f0f] border-r border-white/5
+          clubSidebar fixed top-0 left-0 z-[90] lg:z-50
+          w-[250px] ${sidebarCollapsed ? "lg:w-[92px]" : "lg:w-[250px]"} h-[100dvh] bg-[#1b1917] border-r border-white/5
           flex flex-col overflow-visible
-          transition-[transform,width] duration-300
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
-        {/* Logo */}
-        <div
-          className="flex flex-shrink-0 items-center justify-between gap-2 p-4"
-        >
-          <Link href="/dashboard" scroll={false} className="flex min-w-0 flex-1 items-center gap-2">
-            <span
-              className={`inline-block min-w-0 font-bold text-white transition-[font-size] ${
-                useExpandedLayout ? "text-2xl" : "text-xl"
-              }`}
-            >
-              {useExpandedLayout ? (
-                <span className={expandedTextClassName}>yourline</span>
-              ) : (
-                "yl"
-              )}
+        <div className="clubBrand">
+          <Link
+            href="/dashboard"
+            aria-label="Yourline"
+            onClick={handleNavClick}
+            scroll={false}
+          >
+            <Image src="/icon.png" alt="" width={34} height={34} unoptimized />
+            <span className="clubLabel">
+              yourline<i>.</i>
             </span>
           </Link>
           <button
-            type="button"
+            className="hidden lg:block"
+            aria-expanded={!isCollapsed}
             onClick={toggleCollapsed}
-            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-white/60 hover:text-white hover:bg-white/5"
-            aria-label={isCollapsed ? t("nav.expand_sidebar") : t("nav.collapse_sidebar")}
+            aria-label={
+              isCollapsed ? t("nav.expand_sidebar") : t("nav.collapse_sidebar")
+            }
           >
-            {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            {isCollapsed ? (
+              <PanelLeftOpen size={17} />
+            ) : (
+              <PanelLeftClose size={17} />
+            )}
+          </button>
+          <button
+            ref={closeButton}
+            className="lg:hidden"
+            onClick={handleNavClick}
+            aria-label={t("nav.collapse_sidebar")}
+          >
+            <X size={19} />
           </button>
         </div>
-
-        {/* Quick Play Button */}
-        <div
-          className="flex-shrink-0 overflow-hidden px-3 pb-5"
-        >
-          <Link
-            href="/train/quick-play"
-            onClick={handleNavClick}
-            className="
-              flex h-11 items-center justify-center w-full overflow-hidden
-              px-4 py-3 rounded-xl
-              bg-gradient-to-r from-emerald-500 to-emerald-400
-              text-white font-bold text-sm uppercase tracking-wide
-              transition-all duration-200
-              hover:from-emerald-400 hover:to-emerald-300
-              hover:shadow-lg
-              active:scale-95
-            "
-            title={sidebarCollapsed ? t("nav.quick_play") : undefined}
-          >
-            <Zap
-              size={18}
-              fill="white"
-              className="shrink-0"
-            />
-            {useExpandedLayout && (
-              <span className={quickPlayTextClassName}>
-                {t("nav.quick_play")}
-              </span>
-            )}
-          </Link>
-          <div
-            data-sidebar-countdown
-            className={`mt-1 h-4 overflow-hidden whitespace-nowrap text-center text-[11px] leading-4 text-white/55 ${
-              useExpandedLayout && expandedTextVisible
-                ? "opacity-100 translate-x-0 transition-[opacity,transform] duration-150"
-                : "invisible opacity-0"
-            }`}
-            aria-hidden={!useExpandedLayout}
-          >
-            {useExpandedLayout ? `${t("nav.quick_play_resets_in")} ${dailySetCountdown} UTC` : "\u00a0"}
-          </div>
-        </div>
-
-        {/* Navigation - Scrollable */}
-        <nav
-          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-5"
-        >
-          <div className="space-y-5">
+        <nav className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-2">
+          <div>
             {navGroups.map((group) => (
-              <div
-                key={group.labelKey}
-                className={`relative rounded-t-lg border-x border-t px-1 pb-3 pt-4 transition-colors duration-150 ${
-                  useExpandedLayout && !isCollapsing ? "border-white/10" : "border-transparent"
-                }`}
-                style={{ borderColor: useExpandedLayout && !isCollapsing ? undefined : "transparent" }}
-              >
-                {useExpandedLayout && (
-                  <div className={`absolute -top-2.5 left-3 bg-[#0f0f0f] px-2 text-[11px] font-black uppercase tracking-[0.18em] text-white/45 ${expandedTextClassName}`}>
-                    {t(group.labelKey)}
-                  </div>
+              <div key={group.items[0].href}>
+                {group.labelKey && (
+                  <small>
+                    <span className="clubLabel">{t(group.labelKey)}</span>
+                  </small>
                 )}
-
-                <div className="space-y-1">
+                <div>
                   {group.items.map((item) => {
-                    const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    const isActive =
+                      pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
                     const Icon = item.icon;
                     const isAnalysisItem = item.href === analysisHref;
                     const showRecent = isAnalysisItem && analysisExpanded;
@@ -321,14 +271,18 @@ export function Sidebar() {
                         <div className="flex items-center gap-1">
                           <Link
                             href={item.href}
-                            scroll={item.href === "/dashboard" ? false : undefined}
+                            scroll={
+                              item.href === "/dashboard" ? false : undefined
+                            }
                             onClick={(e) => {
                               if (isAnalysisItem) {
                                 e.preventDefault();
                                 handleNavClick();
                                 if (isAnalysisRoute && !activeSnapshotId) {
                                   emitNavigationLoadingStart();
-                                  router.push(`/analysis-board?new=${Date.now()}`);
+                                  router.push(
+                                    `/analysis-board?new=${Date.now()}`,
+                                  );
                                   return;
                                 }
                                 emitNavigationLoadingStart();
@@ -337,59 +291,59 @@ export function Sidebar() {
                               }
                               handleNavClick();
                             }}
-                            className={`
-                              flex-1 flex items-center ${useExpandedLayout ? "gap-3" : "justify-center"} px-3 py-3 rounded-xl border
-                              transition-all duration-200
-                              ${isActive && !isCollapsing
-                                ? "border-white/20 shadow-[0_0_0_1px_rgba(255,255,255,0.04)_inset]"
-                                : "border-transparent hover:border-white/10 hover:bg-white/5"
-                              }
-                            `}
-                            style={{
-                              backgroundColor: isActive && !isCollapsing ? item.bgColor : "transparent",
-                            }}
-                            title={sidebarCollapsed ? t(item.labelKey) : undefined}
+                            className="clubLink"
+                            aria-current={isActive ? "page" : undefined}
+                            aria-label={t(item.labelKey)}
+                            title={
+                              sidebarCollapsed ? t(item.labelKey) : undefined
+                            }
                           >
-                            <div
-                              className="w-10 h-10 rounded-xl flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
-                              style={{ backgroundColor: item.color }}
-                            >
-                              <Icon size={20} className="text-white" />
-                            </div>
-                            {useExpandedLayout && (
-                              <span
-                                className={`font-bold tracking-wide text-sm ${expandedTextClassName}`}
-                                style={{ color: isActive ? item.color : "#fff" }}
-                              >
-                                {t(item.labelKey)}
-                              </span>
+                            <Icon size={19} strokeWidth={1.6} />
+                            <span className="clubLabel">
+                              {t(item.labelKey)}
+                            </span>
+                            {isActive && !isAnalysisItem && (
+                              <ChevronRight
+                                size={14}
+                                className="clubLabel ml-auto"
+                              />
                             )}
                           </Link>
 
                           {/* Expand button for Analysis */}
-                          {isAnalysisItem && useExpandedLayout && (
+                          {isAnalysisItem && (
                             <button
                               type="button"
-                              onClick={() => setAnalysisExpanded((prev) => !prev)}
-                              className="h-10 w-8 rounded-lg border border-white/10 text-white/60 hover:text-white hover:bg-white/5 flex items-center justify-center"
+                              onClick={() =>
+                                setAnalysisExpanded((prev) => !prev)
+                              }
+                              className="clubAnalysis clubLabel h-10 w-6 rounded-lg text-white/60 hover:text-white hover:bg-white/5 flex items-center justify-center"
                               aria-label={
                                 analysisExpanded
                                   ? t("nav.collapse_saved_analyses")
                                   : t("nav.expand_saved_analyses")
                               }
                             >
-                              {analysisExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                              {analysisExpanded ? (
+                                <ChevronUp size={14} />
+                              ) : (
+                                <ChevronDown size={14} />
+                              )}
                             </button>
                           )}
                         </div>
 
                         {/* Recent snapshots under Analysis */}
-                        {showRecent && useExpandedLayout && (
-                          <div className={`ml-3 pl-3 border-l border-white/10 space-y-1 ${expandedTextClassName}`}>
+                        {showRecent && !sidebarCollapsed && (
+                          <div className="ml-3 pl-3 border-l border-white/10 space-y-1">
                             {loadingSnapshots ? (
-                              <div className="text-[11px] text-white/45 py-1">{t("nav.loading")}</div>
+                              <div className="text-[11px] text-white/45 py-1">
+                                {t("nav.loading")}
+                              </div>
                             ) : recentSnapshots.length === 0 ? (
-                              <div className="text-[11px] text-white/45 py-1">{t("nav.no_saved_analyses")}</div>
+                              <div className="text-[11px] text-white/45 py-1">
+                                {t("nav.no_saved_analyses")}
+                              </div>
                             ) : (
                               recentSnapshots.map((snapshot) => (
                                 <div
@@ -402,12 +356,15 @@ export function Sidebar() {
                                       onClick={() => {
                                         handleNavClick();
                                         emitNavigationLoadingStart();
-                                        router.push(`/analysis-board?snapshot=${snapshot.id}`);
+                                        router.push(
+                                          `/analysis-board?snapshot=${snapshot.id}`,
+                                        );
                                       }}
                                       className={`flex-1 text-left text-[12px] px-2 py-1.5 rounded-md truncate transition-colors
-                                        ${activeSnapshotId === snapshot.id
-                                          ? "text-white bg-white/10"
-                                          : "text-white/70 hover:text-white hover:bg-white/5"
+                                        ${
+                                          activeSnapshotId === snapshot.id
+                                            ? "text-white bg-white/10"
+                                            : "text-white/70 hover:text-white hover:bg-white/5"
                                         }`}
                                       title={snapshot.title}
                                     >
@@ -417,11 +374,15 @@ export function Sidebar() {
                                       type="button"
                                       onClick={() =>
                                         setOpenSnapshotMenuId((prev) =>
-                                          prev === snapshot.id ? null : snapshot.id,
+                                          prev === snapshot.id
+                                            ? null
+                                            : snapshot.id,
                                         )
                                       }
                                       className="h-6 w-5 rounded text-white/40 hover:text-white hover:bg-white/5 flex items-center justify-center"
-                                      aria-label={t("nav.analysis_snapshot_menu")}
+                                      aria-label={t(
+                                        "nav.analysis_snapshot_menu",
+                                      )}
                                     >
                                       <MoreVertical size={12} />
                                     </button>
@@ -437,12 +398,18 @@ export function Sidebar() {
                                             t("nav.rename_analysis_prompt"),
                                             snapshot.title,
                                           );
-                                          if (!newTitle || newTitle === snapshot.title) {
+                                          if (
+                                            !newTitle ||
+                                            newTitle === snapshot.title
+                                          ) {
                                             setOpenSnapshotMenuId(null);
                                             return;
                                           }
                                           try {
-                                            await renameAnalysisSnapshot(snapshot.id, newTitle);
+                                            await renameAnalysisSnapshot(
+                                              snapshot.id,
+                                              newTitle,
+                                            );
                                             setOpenSnapshotMenuId(null);
                                             await loadRecentSnapshots();
                                           } catch {
@@ -461,10 +428,15 @@ export function Sidebar() {
                                               t("nav.delete_analysis_confirm"),
                                             );
                                             if (!confirmed) return;
-                                            await deleteAnalysisSnapshot(snapshot.id);
+                                            await deleteAnalysisSnapshot(
+                                              snapshot.id,
+                                            );
                                             setOpenSnapshotMenuId(null);
                                             await loadRecentSnapshots();
-                                            if (isAnalysisRoute && activeSnapshotId === snapshot.id) {
+                                            if (
+                                              isAnalysisRoute &&
+                                              activeSnapshotId === snapshot.id
+                                            ) {
                                               emitNavigationLoadingStart();
                                               router.push("/analysis-board");
                                             }
@@ -493,27 +465,30 @@ export function Sidebar() {
         </nav>
 
         {/* Profile - Fixed at bottom */}
-        <div
-          className="relative z-[120] flex-shrink-0 border-t border-white/5 bg-[#0f0f0f] p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
-        >
-          <ProfileDropdown isCollapsed={!useExpandedLayout} textVisible={expandedTextVisible} onNavigate={handleNavClick} />
+        <div className="clubProfile relative z-[120] flex-shrink-0 border-t border-white/5 bg-[#1b1917] p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          <ProfileDropdown
+            isCollapsed={sidebarCollapsed}
+            textVisible={!sidebarCollapsed}
+            onNavigate={handleNavClick}
+          />
         </div>
       </aside>
 
       {/* Spacer for desktop to push content right */}
       <div
-        className={`hidden lg:block flex-shrink-0 transition-[width] duration-300 ${sidebarCollapsed ? "w-[92px]" : "w-[260px]"}`}
+        className={`clubSpacer hidden lg:block flex-shrink-0 ${sidebarCollapsed ? "w-[92px]" : "w-[250px]"}`}
       />
 
-      {!isMobileOpen && (
-        <button
+      <button
+          ref={trigger}
+          hidden={isMobileOpen}
+          aria-haspopup="dialog"
           onClick={() => setIsMobileOpen(true)}
-          className="fixed z-[100] lg:hidden h-11 w-11 rounded-xl border flex items-center justify-center left-4 bottom-[calc(env(safe-area-inset-bottom)+16px)] bg-[#131720]/90 border-white/15 shadow-lg backdrop-blur touch-manipulation"
+          className="fixed z-[100] lg:hidden h-11 w-11 rounded-xl border flex items-center justify-center left-4 bottom-[calc(env(safe-area-inset-bottom)+16px)] bg-[#221e1a]/95 border-[#eadabe]/20 shadow-lg backdrop-blur touch-manipulation"
           aria-label={t("nav.open_menu")}
         >
-          <Menu size={20} className="text-white" />
-        </button>
-      )}
+          <Menu size={20} className="text-[#f3e6ce]" />
+      </button>
     </>
   );
 }

@@ -141,6 +141,7 @@ import {
   closeUnlockedAudioContext,
   getUnlockedAudioContext,
   startAudioUnlockTracking,
+  warmAudioContextOnFirstGesture,
 } from "@/lib/audio-unlock";
 import {
   playChessMoveSound,
@@ -2189,7 +2190,9 @@ export function AnalysisBoardClient() {
 
   useEffect(() => {
     startAudioUnlockTracking();
+    const stopWarmup = warmAudioContextOnFirstGesture(audioRef);
     return () => {
+      stopWarmup();
       closeUnlockedAudioContext(audioRef);
     };
   }, []);
@@ -4109,7 +4112,7 @@ export function AnalysisBoardClient() {
       {annotationModalOpen && (
         <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[1px]">
           <div
-            className="absolute w-full max-w-lg space-y-3 rounded-lg border border-white/10 bg-[#10171a] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.28)]"
+            className="absolute w-full max-w-lg space-y-3 rounded-lg border border-white/10 bg-club-panel p-4 shadow-[0_18px_50px_rgba(0,0,0,0.28)]"
             style={{
               left: `${annotationModalPosition?.x ?? 24}px`,
               top: `${annotationModalPosition?.y ?? 24}px`,
@@ -4127,7 +4130,7 @@ export function AnalysisBoardClient() {
               value={annotationDraft}
               onChange={(event) => setAnnotationDraft(event.target.value)}
               placeholder={analysisText.annotationPlaceholder}
-              className="min-h-[150px] w-full rounded-md border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-sky-50 outline-none placeholder:text-white/28 focus:border-sky-400/70"
+              className="min-h-[150px] w-full rounded-md border border-white/10 bg-club-inset px-3 py-2 text-sm text-club-50 outline-none placeholder:text-white/28 focus:border-club-400/70"
             />
             <div className="flex items-center justify-between gap-2">
               <button
@@ -4156,7 +4159,7 @@ export function AnalysisBoardClient() {
                 <button
                   type="button"
                   onClick={handleSaveAnnotation}
-                  className="text-xs px-3 py-2 rounded-md border border-emerald-300/30 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25"
+                  className="text-xs px-3 py-2 rounded-md border border-club-300/30 bg-club-500/15 text-club-100 hover:bg-club-500/25"
                 >
                   {analysisText.save}
                 </button>
@@ -4167,7 +4170,7 @@ export function AnalysisBoardClient() {
       )}
 
       {saveMessage && (
-        <div className="fixed right-4 top-4 z-[80] rounded-md border border-emerald-300/35 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-100 shadow-lg">
+        <div className="fixed right-4 top-4 z-[80] rounded-md border border-club-300/35 bg-club-500/15 px-3 py-2 text-xs text-club-100 shadow-lg">
           {saveMessage}
         </div>
       )}

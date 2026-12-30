@@ -165,6 +165,9 @@ function parseDailyQuestDays(value: unknown): ProgressionPushRequest["snapshot"]
 export function parseProgressionPushRequest(value: unknown): ProgressionPushRequest | null {
   if (!isRecord(value) || !isRecord(value.options) || !isRecord(value.snapshot)) return null;
   if (typeof value.options.forceFull !== "boolean") return null;
+  const domains = value.options.domains;
+  if (domains !== undefined && (!Array.isArray(domains) || domains.length > SYNC_DOMAINS.length ||
+    !domains.every((domain) => SYNC_DOMAINS.includes(domain)))) return null;
   const sincePushAtByDomain = parseDomainCursors(value.options.sincePushAtByDomain);
   const progress = parseProgress(value.snapshot.progress);
   const lessonStars = parseLessonStars(value.snapshot.lessonStars);
@@ -172,7 +175,7 @@ export function parseProgressionPushRequest(value: unknown): ProgressionPushRequ
   const dailyQuestDays = parseDailyQuestDays(value.snapshot.dailyQuestDays);
   if (!sincePushAtByDomain || !progress || !lessonStars || !weakQueue || !dailyQuestDays) return null;
   return {
-    options: { forceFull: value.options.forceFull, sincePushAtByDomain },
+    options: { forceFull: value.options.forceFull, sincePushAtByDomain, ...(domains ? { domains } : {}) },
     snapshot: { dailyQuestDays, lessonStars, progress, weakQueue },
   };
 }

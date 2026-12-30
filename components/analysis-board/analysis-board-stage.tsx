@@ -45,7 +45,7 @@ export function AnalysisBoardStage({
         style={boardShellStyle}
       >
         <div
-          className={`relative hidden w-6 rounded-sm border border-white/10 bg-[#161616] p-[2px] transition-opacity md:flex ${
+          className={`relative hidden w-6 rounded-sm border border-white/10 bg-club-panel p-[2px] transition-opacity md:flex ${
             engineEnabled ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -57,7 +57,7 @@ export function AnalysisBoardStage({
             <div className="absolute left-[2px] right-[2px] top-1/2 z-[2] h-[2px] bg-red-500" />
           )}
         </div>
-        <div className="aspect-square w-full overflow-hidden rounded-md border border-white/10 bg-[#0b1114]">
+        <div className="aspect-square w-full overflow-hidden rounded-md border border-white/10 bg-club-panel">
           <div ref={boardRef} className="h-full w-full" />
         </div>
       </div>

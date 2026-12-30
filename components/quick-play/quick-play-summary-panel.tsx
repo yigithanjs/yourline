@@ -130,7 +130,7 @@ export function QuickPlaySummaryPanel(props: QuickPlaySummaryPanelProps) {
       <button
         onClick={props.onContinue}
         disabled={props.continueDisabled}
-        className="mt-6 w-full rounded-md border border-emerald-300/20 bg-emerald-500/85 px-4 py-3 text-sm font-medium text-white shadow-[0_0_22px_rgba(16,185,129,0.16)] transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-500/30 disabled:opacity-60"
+        className="mt-6 w-full rounded-md border border-club-300/20 bg-club-600 px-4 py-3 text-sm font-medium text-white shadow-none transition-colors hover:bg-club-700 disabled:cursor-not-allowed disabled:bg-club-500/30 disabled:opacity-60"
       >
         {props.continueDisabled ? props.calculatingText : props.continueText}
       </button>

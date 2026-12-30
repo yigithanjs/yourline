@@ -75,10 +75,6 @@ describe("stats core card", () => {
 
     expect(host.textContent).toContain("Active Weaknesses");
     expect(host.textContent).toContain("Fixed Weaknesses");
-    expect(host.textContent).toContain("Choose your session");
-    expect(host.textContent).toContain("Quick Repair");
-    expect(host.textContent).toContain("Balanced Repair");
-    expect(host.textContent).toContain("Deep Repair");
     expect(host.textContent).toContain("Spaced repetition");
     expect(host.querySelector('a[href*="limit=1&"]')?.textContent).toContain("Review one position");
     expect(host.querySelector("details summary")?.textContent).toContain("Review history");
@@ -112,7 +108,7 @@ describe("stats core card", () => {
     expect(host.querySelectorAll('a[href*="review-due"]')).toHaveLength(0);
     expect(host.textContent).toContain("caught up");
     expect(host.textContent).toContain("Total sessions");
-    expect(host.textContent).toContain("Daily streak");
+    expect(host.textContent).not.toContain("Daily streak");
     expect(host.textContent).toContain("Spaced repetition");
   });
 });

@@ -98,6 +98,8 @@ export function LessonCompleteCelebration({
       ? "Sparring complete!"
     : isCustomPgnMode
       ? "Training complete!"
+    : isReviewMode
+      ? "Review complete!"
     : isQuickPlayMode
       ? "Session complete!"
       : "Lesson complete!";
@@ -140,7 +142,7 @@ export function LessonCompleteCelebration({
         durationMs: 900 + Math.floor(Math.random() * 700),
         rotate: Math.floor(Math.random() * 360),
         size: 6 + Math.floor(Math.random() * 8),
-        color: ["#ffd54f", "#4ade80", "#f87171", "#38bdf8", "#f97316"][index % 5] ?? "#ffd54f",
+        color: ["#f7dba4", "#d58e54", "#b44d31", "#faedce", "#e8bd88"][index % 5] ?? "#ffd54f",
       })),
     [isThreeStarRun],
   );
@@ -269,16 +271,16 @@ export function LessonCompleteCelebration({
     return () => cancelAnimationFrame(rafId);
   }, [earnedStars, isThreeStarRun, showStars, targetAccuracy, playCelebration, playStarPop, playTick]);
 
-  const progressPercent = clampPercent(displayAccuracy);
+  const isLesson = (sessionKind ?? "lesson") === "lesson" && !isQuickPlayMode && !isReviewMode;
   const showSparringScore =
     isRatingSparringMode &&
     typeof sparringPointsEarned === "number" &&
     Number.isFinite(sparringPointsEarned);
 
   return (
-    <div className="relative max-w-2xl mx-auto text-white overflow-hidden rounded-3xl border border-red-300/35 bg-[linear-gradient(155deg,rgba(255,75,75,0.24),rgba(34,12,12,0.95)_40%,rgba(18,18,18,1)_100%)] p-6 sm:p-8">
+    <div className="relative w-full max-w-lg mx-auto text-center text-white overflow-hidden px-5 py-8">
       {confettiActive && (
-        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+        <div className="motion-reduce:hidden pointer-events-none absolute inset-0 z-20 overflow-hidden">
           {confettiPieces.map((piece) => (
             <span
               key={`confetti-piece-${piece.id}`}
@@ -299,87 +301,48 @@ export function LessonCompleteCelebration({
       )}
 
       <div className="relative z-10">
-        <p className="text-[11px] uppercase tracking-[0.12em] text-red-100/80">{topLabel}</p>
-        <h1 className="text-3xl sm:text-4xl font-black mt-1 leading-tight">{heading}</h1>
+        <p className="text-[11px] uppercase tracking-[0.12em] text-club-200">{topLabel}</p>
+        <h1 className="text-4xl sm:text-5xl font-serif text-club-50 tracking-tight mt-1 leading-tight">{heading}</h1>
         <p className="text-white/80 mt-2 text-sm sm:text-base">{lessonTitle}</p>
 
         {showScore ? (
-          <div className="mt-6 rounded-2xl border border-white/10 bg-black/25 p-4 sm:p-5">
+          <div className="mt-7 py-3">
             <p className="text-xs uppercase tracking-[0.1em] text-white/60">{scoreLabel}</p>
-            <p className="text-5xl sm:text-6xl font-black tabular-nums leading-none mt-2">
+            <p className="text-5xl sm:text-6xl font-serif text-club-100 tabular-nums leading-none mt-2">
               {formatAccuracyLabel(displayAccuracy)}
             </p>
 
-            <div className="mt-6">
-              <div className="relative h-4 rounded-full bg-white/12 overflow-hidden">
-                <div
-                  className="h-full w-full rounded-full"
-                  style={{
-                    backgroundImage: "linear-gradient(90deg,#f97316 0%,#facc15 35%,#4ade80 100%)",
-                    transform: `scaleX(${progressPercent / 100})`,
-                    transformOrigin: "left center",
-                    willChange: "transform",
-                  }}
-                />
-
-                {showStars ? STAR_THRESHOLDS.map((threshold) => (
-                  <div
-                    key={`threshold-line-${threshold}`}
-                    className="absolute top-0 h-full w-[1px] bg-white/35"
-                    style={{ left: `${threshold}%` }}
-                  />
-                )) : null}
+            {showStars && (
+              <div className="mt-4 flex justify-center gap-2" role="img" aria-label={revealedStars + " of 3 stars"}>
+                {STAR_THRESHOLDS.map((threshold, index) => (
+                  <Star key={threshold} size={24} aria-hidden className={index < revealedStars
+                    ? "fill-current text-club-200 motion-safe:animate-[starPop_260ms_ease-out]"
+                    : "text-white/25"} />
+                ))}
               </div>
-
-              {showStars ? <div className="relative mt-6 h-10">
-                {STAR_THRESHOLDS.map((threshold, idx) => {
-                  const unlocked = revealedStars >= idx + 1;
-                  return (
-                    <div
-                      key={`threshold-star-${threshold}`}
-                      className="absolute -translate-x-1/2 flex flex-col items-center"
-                      style={{ left: `${threshold}%` }}
-                    >
-                      <span
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-full border text-lg ${
-                          unlocked
-                            ? "border-yellow-200/90 bg-yellow-500/25 text-yellow-100 animate-[starPop_260ms_ease-out]"
-                            : "border-white/20 bg-white/8 text-white/35"
-                        }`}
-                      ><Star size={15} className={unlocked ? "fill-yellow-200 text-yellow-100" : "text-white/35"} /></span>
-                      <span className="text-[11px] mt-1 text-white/75">{threshold}</span>
-                    </div>
-                  );
-                })}
-              </div> : null}
-            </div>
+            )}
           </div>
         ) : scoreUnavailableText ? (
-          <div className="mt-6 rounded-2xl border border-cyan-300/20 bg-cyan-500/10 p-4 text-sm leading-6 text-cyan-50/85 sm:p-5">
+          <div className="mt-6 rounded-2xl border border-club-300/20 bg-club-500/10 p-4 text-sm leading-6 text-club-50/85 sm:p-5">
             {scoreUnavailableText}
           </div>
         ) : null}
 
-        {showStars ? <div className="mt-5 text-sm text-white/80">
+        {showStars && isLesson ? <div className="mt-2 text-sm text-white/80">
           Best stars on this lesson: <span className="font-semibold text-white">{bestStars} / 3</span>
         </div> : null}
-        {isThreeStarRun ? (
-          <div className="mt-2 text-sm font-semibold text-emerald-200">
-            Perfect run: 3 stars earned.
-          </div>
-        ) : null}
         {footerNote ? (
-          <div className="mt-3 rounded-lg border border-sky-300/25 bg-sky-500/10 px-3 py-2 text-sm text-sky-100">
+          <div className="mt-3 rounded-lg border border-club-300/25 bg-club-500/10 px-3 py-2 text-sm text-club-100">
             {footerNote}
           </div>
         ) : null}
         {showSparringScore ? (
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-emerald-300/25 bg-emerald-500/12 px-4 py-3">
-              <p className="text-[11px] font-black uppercase tracking-[0.1em] text-emerald-100/75">
+            <div className="rounded-xl border border-club-300/25 bg-club-500/12 px-4 py-3">
+              <p className="text-[11px] font-black uppercase tracking-[0.1em] text-club-100/75">
                 Sparring points earned
               </p>
-              <p className="mt-1 text-3xl font-black text-emerald-100">+{sparringPointsEarned}</p>
+              <p className="mt-1 text-3xl font-black text-club-100">+{sparringPointsEarned}</p>
             </div>
             {typeof sparringCurrentScore === "number" &&
             Number.isFinite(sparringCurrentScore) &&
@@ -401,7 +364,7 @@ export function LessonCompleteCelebration({
           <button
             type="button"
             onClick={onContinue}
-            className="rounded-lg border border-emerald-300/35 bg-emerald-500/20 px-4 py-2.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-500/30"
+            className="rounded-full bg-club-600 px-4 py-3 text-sm font-semibold text-white hover:bg-club-700"
           >
             {continueLabel}
           </button>
@@ -409,7 +372,7 @@ export function LessonCompleteCelebration({
             <button
               type="button"
               onClick={onReplay}
-              className="rounded-lg border border-white/15 bg-white/8 px-4 py-2.5 text-sm font-semibold text-white/90 hover:bg-white/12"
+              className="rounded-full px-4 py-3 text-sm font-semibold text-club-100 hover:bg-white/5"
             >
               {replayLabel}
             </button>

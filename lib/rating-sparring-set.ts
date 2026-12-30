@@ -7,6 +7,8 @@ import {
   PGN_TRAINING_DETECTION_DEPTH,
   PGN_TRAINING_DETECTION_MOVETIME_MS,
   PGN_TRAINING_TARGET_POSITIONS,
+  PGN_TRAINING_MAX_DETECTION_CANDIDATES,
+  PGN_TRAINING_MIN_SPACING_PLIES,
   type PgnTrainingCandidate,
   type PgnTrainingSide,
 } from "@/lib/pgn-training";
@@ -58,18 +60,31 @@ export async function buildStandardRatingSparringPositions({
   const accepted: CheckedCandidate[] = [];
   const checked: CheckedCandidate[] = [];
 
-  for (const candidate of candidates) {
+  // A rejected position should not rule out its neighbours. Keep the original
+  // timeline order first, then spend the remaining analysis budget on gaps.
+  const remaining = new Set(candidatePool);
+  while (checked.length < PGN_TRAINING_MAX_DETECTION_CANDIDATES) {
+    const candidate = candidates.shift() ?? selectPgnTrainingDetectionCandidates(
+      [...remaining], parsed.moves.length,
+    )[0];
+    if (!candidate) break;
+    remaining.delete(candidate);
     const result = await analyzeCandidate(candidate);
     const checkedCandidate = { candidate, ...result };
     checked.push(checkedCandidate);
     if (isBalancedTrainingEval(result.scoreCp, result.mateIn)) {
       accepted.push(checkedCandidate);
+      for (const other of remaining) {
+        if (Math.abs(other.ply - candidate.ply) < PGN_TRAINING_MIN_SPACING_PLIES)
+          remaining.delete(other);
+      }
     }
     if (accepted.length >= PGN_TRAINING_TARGET_POSITIONS) break;
   }
 
   const selected: SelectedTrainingCandidate[] = accepted
     .slice(0, PGN_TRAINING_TARGET_POSITIONS)
+    .sort((a, b) => a.candidate.ply - b.candidate.ply)
     .map((item) => ({
       candidate: item.candidate,
       scoreCp: item.scoreCp,

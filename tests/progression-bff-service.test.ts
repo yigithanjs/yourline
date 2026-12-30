@@ -116,5 +116,13 @@ describe("progression BFF service", () => {
       [expect.objectContaining({ lessonId: "new" })],
     );
     expect(repository.upsertDailyQuestDays).toHaveBeenCalledWith(userId, request.snapshot.dailyQuestDays);
+
+    const next = repositoryMock();
+    request.options.domains = ["user_weak_queue"];
+    const partial = await pushProgressionSnapshot(next, userId, request);
+    expect(partial.successfulDomains).toEqual(["user_weak_queue"]);
+    expect(next.upsertProgress).not.toHaveBeenCalled();
+    expect(next.upsertDailyQuestDays).not.toHaveBeenCalled();
+    expect(next.upsertLessonStars).not.toHaveBeenCalled();
   });
 });

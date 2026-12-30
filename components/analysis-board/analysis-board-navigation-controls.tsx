@@ -90,7 +90,7 @@ export function AnalysisBoardNavigationControls(
   if (props.variant === "mobile") {
     return (
       <div className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:hidden">
-        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#10171a]/95 px-2 py-2 shadow-lg backdrop-blur">
+        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-club-panel/95 px-2 py-2 shadow-lg backdrop-blur">
           <NavigationButtons {...props} />
         </div>
       </div>

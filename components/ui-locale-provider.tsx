@@ -9,6 +9,7 @@ export type UiTextKey =
   | "nav.category_main_modes"
   | "nav.category_train"
   | "nav.category_tools"
+  | "nav.classic"
   | "nav.training_path"
   | "nav.stats"
   | "nav.rating_sparring"
@@ -39,12 +40,13 @@ const EN_DICTIONARY: UiDictionary = {
   "nav.quick_play": "Daily Set",
   "nav.quick_play_resets_in": "Resets in",
   "nav.category_main_modes": "Main Modes",
-  "nav.category_train": "Train",
-  "nav.category_tools": "Tools",
+  "nav.category_train": "Practice",
+  "nav.category_tools": "Workspace",
+  "nav.classic": "Yourline Classic",
   "nav.training_path": "Mastery Path",
   "nav.stats": "Review Lab",
   "nav.rating_sparring": "Rating Sparring",
-  "nav.guess_the_move": "Guess The Move",
+  "nav.guess_the_move": "Guess the Move",
   "nav.your_games": "Your Games",
   "nav.analysis_board": "Analysis Board",
   "nav.loading": "Loading...",

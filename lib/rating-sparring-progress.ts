@@ -70,10 +70,10 @@ export function createEmptyRatingSparringProgress(
   };
 }
 
-function readProgressMap(): StoredProgress {
+function readProgressMap(owner: string | null): StoredProgress {
   if (!canUseStorage()) return {};
   try {
-    const raw = window.localStorage.getItem(RATING_SPARRING_PROGRESS_KEY);
+    const raw = window.localStorage.getItem(owner ? RATING_SPARRING_PROGRESS_KEY + ":" + owner : RATING_SPARRING_PROGRESS_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
     if (!isRecord(parsed)) return {};
     const next: StoredProgress = {};
@@ -104,22 +104,22 @@ function readProgressMap(): StoredProgress {
   }
 }
 
-function writeProgressMap(value: StoredProgress): void {
+function writeProgressMap(value: StoredProgress, owner: string | null): void {
   if (!canUseStorage()) return;
   try {
-    window.localStorage.setItem(RATING_SPARRING_PROGRESS_KEY, JSON.stringify(value));
+    window.localStorage.setItem(owner ? RATING_SPARRING_PROGRESS_KEY + ":" + owner : RATING_SPARRING_PROGRESS_KEY, JSON.stringify(value));
   } catch {
     // Best-effort local progress.
   }
 }
 
-export function readRatingSparringProgress(bucket: number): RatingSparringProgressEntry {
+export function readRatingSparringProgress(bucket: number, owner: string | null = null): RatingSparringProgressEntry {
   const key = String(bucket);
-  return readProgressMap()[key] ?? createEmptyRatingSparringProgress(bucket);
+  return readProgressMap(owner)[key] ?? createEmptyRatingSparringProgress(bucket);
 }
 
-export function readAllRatingSparringProgress(): RatingSparringProgressEntry[] {
-  return Object.values(readProgressMap()).sort((a, b) => b.updatedAt - a.updatedAt);
+export function readAllRatingSparringProgress(owner: string | null = null): RatingSparringProgressEntry[] {
+  return Object.values(readProgressMap(owner)).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export function resolveRatingSparringGoal(outplayed: number): number {
@@ -146,8 +146,9 @@ export function isRatingSparringOutplayedRecord(record: RatingSparringResultReco
 
 export function mergeRatingSparringProgressEntries(
   entries: RatingSparringProgressEntry[],
+  owner: string | null = null,
 ): RatingSparringProgressEntry[] {
-  const map = readProgressMap();
+  const map = readProgressMap(owner);
   entries.forEach((entry) => {
     if (!RATING_SPARRING_BUCKETS.includes(entry.bucket)) return;
     const key = String(entry.bucket);
@@ -159,17 +160,17 @@ export function mergeRatingSparringProgressEntries(
       updatedAt: Math.max(current.updatedAt, entry.updatedAt),
     };
   });
-  writeProgressMap(map);
-  return readAllRatingSparringProgress();
+  writeProgressMap(map, owner);
+  return readAllRatingSparringProgress(owner);
 }
 
 export function recordRatingSparringResult(params: {
   sampledRating: number;
   records: RatingSparringResultRecord[];
-}): RatingSparringRecordResult {
+}, owner: string | null = null): RatingSparringRecordResult {
   const bucket = normalizeRatingSparringBucket(params.sampledRating);
   const outplayedCount = countRatingSparringOutplayedRecords(params.records);
-  const map = readProgressMap();
+  const map = readProgressMap(owner);
   const current = map[String(bucket)] ?? createEmptyRatingSparringProgress(bucket);
   const next: RatingSparringProgressEntry = {
     bucket,
@@ -178,10 +179,21 @@ export function recordRatingSparringResult(params: {
     updatedAt: Date.now(),
   };
   map[String(bucket)] = next;
-  writeProgressMap(map);
+  writeProgressMap(map, owner);
   return {
     ...next,
     outplayedDelta: outplayedCount,
     attemptsDelta: params.records.length,
   };
+}
+
+// Avoid writing cloud snapshots back unchanged on every visit.
+export function pendingRatingProgress(
+  local: RatingSparringProgressEntry[],
+  remote: RatingSparringProgressEntry[],
+) {
+  return local.filter(row => {
+    const saved = remote.find(entry => entry.bucket === row.bucket);
+    return row.attempts > (saved?.attempts ?? 0) || row.outplayed > (saved?.outplayed ?? 0);
+  });
 }

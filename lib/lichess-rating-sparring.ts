@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isStandardLichessVariant, looksLikePgn } from "@/lib/lichess-latest-game";
 import { fetchLichessPgn, isLichessApiError } from "@/lib/server/lichess-api";
-import { createPrivateDataClient } from "@/lib/supabase/private-data";
+import { sparringPool } from "@/lib/server/sparring-pool";
 
 export const RATING_SPARRING_MIN_BUCKET = 700;
 export const RATING_SPARRING_MAX_BUCKET = 2500;
@@ -68,7 +68,6 @@ const RATING_POOL_PATH = path.join(
 );
 
 let cachedRatingPools: Record<string, string[]> | null = null;
-const bucketPoolCache = new Map<number, string[]>();
 
 function loadRatingPools(): Record<string, string[]> {
   if (cachedRatingPools) return cachedRatingPools;
@@ -168,7 +167,7 @@ export async function selectRatingSparringPlayerGames({
   try {
     pgnBatch = await fetchGames(username, speeds);
   } catch (error) {
-    if (isLichessApiError(error) && error.status === 429) throw error;
+    if (!isLichessApiError(error) || error.status !== 404) throw error;
     return { candidates: [], sampledUsername: username };
   }
   if (!pgnBatch) return { candidates: [], sampledUsername: username };
@@ -186,47 +185,7 @@ export async function selectRatingSparringPlayerGames({
 }
 
 async function getRatingSparringPoolForBucket(bucket: number): Promise<string[]> {
-  const cachedPool = bucketPoolCache.get(bucket);
-  if (cachedPool) return cachedPool;
-
-  try {
-    const supabase = createPrivateDataClient();
-
-    // Try querying with the variant filter first (requires migration
-    // 20260608_add_rating_sparring_variants.sql to have been applied).
-    // If the column does not exist yet, fall back to querying without it so
-    // Standard Rating Sparring keeps working on pre-migration deployments.
-    let rows: { username: unknown }[] | null = null;
-    const withVariant = await supabase
-      .from("rating_sparring_pools")
-      .select("username")
-      .eq("variant", "standard")
-      .eq("bucket", bucket);
-
-    if (!withVariant.error) {
-      rows = withVariant.data as { username: unknown }[] | null;
-    } else {
-      // Migration not applied — fall back to querying without variant column.
-      const withoutVariant = await supabase
-        .from("rating_sparring_pools")
-        .select("username")
-        .eq("bucket", bucket);
-      if (withoutVariant.error) {
-        throw withoutVariant.error;
-      }
-      rows = withoutVariant.data as { username: unknown }[] | null;
-    }
-
-    const pool = (rows ?? [])
-      .map((row) => (typeof row.username === "string" ? row.username.trim() : ""))
-      .filter((username) => username.length > 0);
-    bucketPoolCache.set(bucket, pool);
-    return pool;
-  } catch {
-    const fallbackPool = loadRatingPools()[String(bucket)] ?? [];
-    bucketPoolCache.set(bucket, fallbackPool);
-    return fallbackPool;
-  }
+  return sparringPool("standard", bucket, () => loadRatingPools()[String(bucket)] ?? []);
 }
 
 function pickRandomUsername(
@@ -315,11 +274,11 @@ function buildRatingSparringSelection(
   trainAs: RatingSparringTrainAs,
 ): RatingSparringSelection | null {
   if (game.plyCount < MIN_GAME_PLIES) return null;
-  if (game.headers.Result === "*") return null;
+  if (!game.headers.Result || game.headers.Result === "*") return null;
   if (!isStandardLichessVariant(game.headers.Variant)) return null;
 
   const event = game.headers.Event ?? "";
-  if (!event.toLowerCase().includes("rated")) return null;
+  if (!/\brated\b/i.test(event)) return null;
 
   const speed = classifySpeed(event, game.headers.TimeControl);
   if (!speed || !requestedSpeeds.includes(speed)) return null;

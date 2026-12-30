@@ -1,4 +1,5 @@
 "use client";
+import { useTrainingOwner } from "./training-account";
 
 import { VariantRatingSparringSession } from "@/components/train/variant-rating-sparring-session";
 import { CRAZYHOUSE_RATING_SPARRING_PRESENTATION } from "@/lib/variants/crazyhouse-rating-sparring-presentation";
@@ -16,12 +17,13 @@ export function CrazyhouseRatingSparringSession({
   onExit: () => void;
   set: CrazyhouseRatingSparringSet;
 }) {
+  const owner = useTrainingOwner();
   return (
     <VariantRatingSparringSession
       config={CRAZYHOUSE_RATING_SPARRING_CONFIG}
       initialProgress={initialProgress}
       onCloudProgress={(params) => {
-        void incrementVariantRatingSparringCloudProgress({ ...params, variant: "crazyhouse" });
+        void incrementVariantRatingSparringCloudProgress({ ...params, variant: "crazyhouse" }, owner);
       }}
       onExit={onExit}
       presentation={CRAZYHOUSE_RATING_SPARRING_PRESENTATION}

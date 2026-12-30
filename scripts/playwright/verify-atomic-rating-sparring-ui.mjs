@@ -3,7 +3,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
 const artifactDir = path.join(process.cwd(), ".codex-artifacts");
@@ -50,6 +50,7 @@ page.on("console", (message) => {
 page.on("pageerror", (error) => recordCriticalError(error.message));
 
 await page.goto(`${baseUrl}/train/rating-sparring`, { waitUntil: "networkidle" });
+await page.locator(".rsDetail").click();
 await page.getByRole("link", { name: "Atomic" }).waitFor();
 if (variantAssetRequests.length !== 0) {
   throw new Error(`Standard Rating Sparring requested variant assets: ${variantAssetRequests.join(", ")}`);
@@ -57,7 +58,7 @@ if (variantAssetRequests.length !== 0) {
 
 await page.getByRole("link", { name: "Atomic" }).click();
 await page.waitForURL("**/train/rating-sparring/atomic");
-await page.getByRole("heading", { name: "Rating Sparring", exact: true }).waitFor();
+await page.getByRole("heading", { name: /atomic/i }).waitFor();
 const isolated = await page.evaluate(() => window.crossOriginIsolated);
 if (!isolated) {
   throw new Error("Atomic Rating Sparring is not cross-origin isolated.");
@@ -72,15 +73,15 @@ await page.route("**/api/lichess/rating-sparring/atomic*", async (route) => {
     body: JSON.stringify({ metadata: atomicMetadata, pgn: fixturePgn }),
   });
 });
-const atomicRatingBand = page.getByLabel("Atomic Rating Sparring rating band");
-await atomicRatingBand.selectOption("2200");
+const atomicRatingBand = page.getByLabel("Lichess rating");
+await atomicRatingBand.fill("2200");
 await page.reload({ waitUntil: "networkidle" });
-await page.getByLabel("Atomic Rating Sparring rating band").waitFor();
-await page.getByText(/Atomic scores are currently unavailable/).waitFor();
+await page.getByLabel("Lichess rating").waitFor();
+await page.getByText(/Atomic scoring is still being calibrated/).waitFor();
 if (await page.getByText("Score", { exact: true }).isVisible()) {
   throw new Error("Atomic setup still displayed a numerical score.");
 }
-if ((await page.getByLabel("Atomic Rating Sparring rating band").inputValue()) !== "2200") {
+if ((await page.getByLabel("Lichess rating").inputValue()) !== "2200") {
   throw new Error("Atomic Rating Sparring did not restore the latest selected rating band.");
 }
 await page.evaluate((metadata) => {
@@ -119,15 +120,15 @@ await page.evaluate((metadata) => {
   });
 }, atomicMetadata);
 await page.reload({ waitUntil: "networkidle" });
-await page.getByRole("button", { name: "Recent sets" }).click();
+await page.getByRole("button", { name: "Recent games" }).click();
 await page.getByText("Atomic recent-set probe", { exact: true }).waitFor();
 await page.getByRole("button", { name: "Delete" }).click();
 await page.getByText("No saved Atomic sets yet.", { exact: true }).waitFor();
 await page.getByRole("button", { name: "Black" }).click();
 await page.getByRole("button", { name: "Get a game" }).click();
-await page.getByText("AtomicFixtureBlack", { exact: true }).waitFor();
+await page.getByText(/AtomicFixtureBlack/).first().waitFor();
 await page.getByRole("button", { name: "White" }).click();
-await page.getByText("AtomicFixtureBlack", { exact: true }).waitFor();
+await page.getByText(/AtomicFixtureBlack/).first().waitFor();
 await page.getByRole("button", { name: "Black" }).click();
 
 await mkdir(artifactDir, { recursive: true });

@@ -1,0 +1,628 @@
+.rs {
+  --paper: #f3e6ce;
+  --rust: #b44d31;
+  --gold: #e8bd88;
+  --muted: #bcb0a0;
+  --edge: #eadabe28;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background:
+    radial-gradient(ellipse at 38% 44%, #33281f, transparent 70%), #171513;
+  color: var(--paper);
+  padding: 38px 4vw 92px;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  isolation: isolate;
+  font: 15px/1.5 system-ui;
+}
+.rs:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='grain'%3E%3CfeTurbulence baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.13'/%3E%3C/svg%3E");
+}
+.rs button,
+.rs input {
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.rs button:disabled {
+  opacity: 0.25;
+}
+.rs button:hover,
+.rs a:hover {
+  color: var(--gold);
+}
+.rs h1,
+.rs h2 {
+  font: normal clamp(42px, 4.5vw, 76px)/1 Georgia;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.rs h2 {
+  font-size: clamp(32px, 3.1vw, 50px);
+}
+.rs p {
+  max-width: 340px;
+  margin: 17px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+  text-wrap: pretty;
+}
+.rs small {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 13px;
+}
+.rsSetup,
+.rsSession {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.25fr 1fr;
+  gap: clamp(32px, 5vw, 88px);
+  width: min(100%, 1120px);
+}
+.rs .duel {
+  width: 100%;
+  overflow: visible;
+}
+.rs .setupCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  min-width: 0;
+}
+.rsPicker {
+  width: min(100%, 330px);
+  margin: 32px 0 0;
+}
+.rsPicker > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rsPicker strong {
+  font: 54px Georgia;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.rsPicker button {
+  width: 38px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge);
+}
+.rsPicker input {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: linear-gradient(#907154, #907154) center/100% 1px no-repeat;
+  accent-color: var(--gold);
+}
+.rsPicker input::-webkit-slider-thumb {
+  appearance: none;
+  border-radius: 50%;
+  height: 16px;
+  width: 16px;
+  background: var(--gold);
+  border: 3px solid #33261e;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.rsPicker .scale {
+  font: 12px system-ui;
+  color: var(--muted);
+}
+.rsPrefs {
+  margin: 18px 0 23px;
+  width: min(100%, 345px);
+}
+.rsDetail,
+.rsChoices > div,
+.rsStart,
+.rsRewind,
+.rs article a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rsDetail {
+  font-size: 14px;
+  text-transform: capitalize;
+  color: var(--paper);
+  padding: 6px 0;
+}
+.rsDetail i {
+  height: 3px;
+  width: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.rsChoices {
+  margin-top: 10px;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.rsChoices button {
+  padding: 7px 9px;
+  text-transform: capitalize;
+}
+.rsChoices button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #ffffff0b;
+  border-radius: 6px;
+}
+.rs .rsStart {
+  border-radius: 30px;
+  background: var(--rust);
+  color: #fff1dd;
+  font-weight: 600;
+  height: 51px;
+  padding: 0 25px;
+  gap: 25px;
+}
+.rs .rsStart:hover {
+  background: #cc6042;
+  color: white;
+}
+.rsError {
+  max-width: 290px;
+  margin-top: 14px;
+  text-align: left;
+  color: #ffb292;
+}
+.rsSwitcher {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  background: #151311;
+  border: 1px solid var(--edge);
+  border-radius: 30px;
+  padding: 4px;
+  gap: 3px;
+}
+.rsSwitcher button {
+  border-radius: 24px;
+  color: var(--muted);
+  padding: 7px 17px;
+  text-transform: capitalize;
+  font-size: 13px;
+}
+.rsSwitcher button[aria-pressed="true"] {
+  color: #26201a;
+  background: #e9d6b6;
+}
+.rs.dial {
+  background:
+    radial-gradient(circle at 73% 48%, #302d24, transparent 56%), #161714;
+  --gold: #f1d19c;
+}
+.rs.dial .rsSetup {
+  grid-template-columns: 0.84fr 1.16fr;
+  max-width: 960px;
+}
+.rs.dial h1 {
+  font-size: clamp(58px, 6.5vw, 108px);
+}
+.rs.dial .rsStart {
+  background: #ecc895;
+  color: #211911;
+}
+.wheel {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #796549;
+  background:
+    radial-gradient(
+      circle,
+      #282620 0 51%,
+      #655139 51.2%,
+      #211e18 51.5% 54%,
+      transparent 54.1% 58%,
+      #201d19 58.1%
+    ),
+    repeating-conic-gradient(#a48c69 0deg 0.35deg, transparent 0.45deg 3deg);
+  display: grid;
+  place-content: center;
+  container-type: inline-size;
+  box-shadow:
+    0 0 0 6px #191612,
+    0 0 0 7px #69563b,
+    0 22px 70px #0006,
+    inset 0 0 28px #0007;
+}
+.ticks button {
+  position: absolute;
+  left: 45%;
+  top: 46%;
+  width: 10%;
+  height: 8%;
+  font: 3.1cqw Georgia;
+  color: #b6a17f;
+  z-index: 1;
+}
+.ticks button[aria-pressed="true"] {
+  color: #fff3d5;
+  font-weight: bold;
+}
+.needle {
+  position: absolute;
+  inset: 10%;
+  transition: transform 0.4s;
+  pointer-events: none;
+}
+.needle:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 48%;
+  width: 4%;
+  height: 9%;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: #e46f47;
+}
+.wheel .rsPicker {
+  width: 60cqw;
+  margin: 0;
+  z-index: 2;
+}
+.wheel small {
+  justify-content: center;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  font-size: 2.6cqw;
+}
+.wheel .rsPicker strong {
+  font-size: 17cqw;
+}
+.wheel .rsPicker button {
+  width: 8cqw;
+}
+.wheel .scale,
+.wheel input {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+}
+.wheel .crest {
+  position: absolute;
+  bottom: 3%;
+  left: 43%;
+  width: 14%;
+  text-align: center;
+  font: 11cqw Georgia;
+  color: #be9b6a;
+}
+.rs.board {
+  background: #161514;
+  --rust: #dfbc89;
+}
+.rs.board .rsStart {
+  color: #171513;
+}
+.rs.board .rsStart:hover {
+  background: #efce9d;
+}
+.rs.board .rsSetup,
+.rsSession {
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  max-width: min(1100px, calc(160svh - 270px));
+}
+.rsBoard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.rsMount {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.rs .rsBoard cg-board {
+  border-radius: 4px;
+  box-shadow: 0 18px 40px #0003;
+}
+.rsPromote {
+  position: absolute;
+  inset: 35% 8%;
+  background: #191716f2;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  z-index: 20;
+}
+.sampleBoard span,
+.rsCap,
+.rsKicker,
+.rsRewind,
+.rs article a {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sampleBoard span {
+  display: block;
+  margin-top: 12px;
+}
+.rsCap,
+.rsKicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  gap: 12px;
+}
+.rsKicker {
+  color: var(--gold);
+  margin-bottom: 20px;
+}
+.rsPosition {
+  min-width: 0;
+}
+.rsMoves {
+  display: flex;
+  gap: 14px;
+  margin: 30px 0;
+}
+.rsMoves b {
+  font: 25px Georgia;
+  width: 60px;
+  height: 42px;
+  text-align: center;
+  border-bottom: 1px solid var(--edge);
+}
+.rsMoves b.active {
+  border-color: var(--gold);
+}
+.rsCompare {
+  display: grid;
+  gap: 5px;
+  margin-top: 22px;
+}
+.rsCompare button {
+  display: grid;
+  grid-template-columns: 1fr auto 52px;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  font-size: 13px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+.rsCompare button[aria-pressed="true"] {
+  border-color: #cba47255;
+  background: #fbd69110;
+}
+.rsCompare strong {
+  font: 23px Georgia;
+}
+.rsCompare b {
+  text-align: right;
+  font-weight: 500;
+  color: var(--gold);
+}
+.rsRewind {
+  margin: 16px 0 28px;
+}
+.rs article a {
+  margin-top: 14px;
+  width: fit-content;
+}
+.rsCenter {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  text-align: center;
+}
+.rsCenter .duel {
+  width: 285px;
+}
+.spinner {
+  width: 45px;
+  height: 45px;
+  border: 2px solid var(--edge);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: rsSpin 1s linear infinite;
+}
+@keyframes rsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 920px) {
+  .rs {
+    padding: 30px 5vw 100px;
+  }
+  .rsSetup,
+  .rs.board .rsSetup,
+  .rsSession,
+  .rs.dial .rsSetup {
+    grid-template-columns: 1fr;
+    width: min(100%, 485px);
+    gap: 20px;
+  }
+  .rs .setupCopy {
+    align-items: center;
+    text-align: center;
+  }
+  .rs .duel {
+    max-width: 320px;
+    justify-self: center;
+  }
+  .rsPicker {
+    margin-top: 15px;
+  }
+  .rsDetail,
+  .rsChoices > div {
+    justify-content: center;
+    margin: auto;
+  }
+  .rs .wheel {
+    grid-row: 1;
+    max-width: 305px;
+    justify-self: center;
+  }
+  .rs.dial h1 {
+    font-size: 44px;
+  }
+  .rs .rsPrefs {
+    margin: 10px 0;
+  }
+  .rs .rsKicker {
+    margin: 0;
+    padding: 3px 0;
+  }
+  .rsSwitcher button {
+    padding: 7px 11px;
+  }
+  .rsSession {
+    gap: 10px;
+  }
+  .rs p {
+    margin-top: 9px;
+    font-size: 15px;
+  }
+  .rsMoves,
+  .rsCompare {
+    margin: 12px 0;
+  }
+  .rsRewind {
+    margin: 11px 0;
+  }
+}
+
+.rsLive {
+  margin: -1rem;
+}
+@media (min-width: 1024px) {
+  .rsLive {
+    margin: -2rem;
+  }
+}
+@media (max-width: 920px) {
+  .rsLive .rsPicker,
+  .rsLive .rsPrefs {
+    margin-inline: auto;
+  }
+}
+
+.matchSession {
+  margin: -1rem;
+  padding: 1rem;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 38% 44%, #33281f, transparent 70%), #171513;
+  color: #f3e6ce;
+}
+@media (min-width: 1024px) {
+  .matchSession {
+    margin: -2rem;
+    padding: 2rem;
+  }
+}
+.matchSession [data-quick-play-side-panel] > div {
+  background: #221e1a !important;
+  border-color: #eadabe22;
+}
+.matchSession [data-completed="true"] {
+  background: #e8bd88;
+}
+
+.matchLine {
+  --edge: #eadabe33;
+  --gold: #e8bd88;
+  color: #f3e6ce;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(6px, 1vw, 20px);
+}
+.matchLine h2 {
+  font: 44px/1.1 Georgia;
+  letter-spacing: -0.045em;
+  margin-top: 16px;
+}
+.matchLine small {
+  font-size: 15px;
+  text-transform: capitalize;
+  color: var(--gold);
+}
+.matchLine button,
+.matchLine [role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #cfc1af;
+  font: 14px system-ui;
+}
+.matchLine button:disabled {
+  opacity: 0.45;
+}
+.matchLine button:hover {
+  color: var(--gold);
+}
+.matchLine .rsMoves {
+  flex-wrap: wrap;
+}
+.matchLine .rsMoves b {
+  width: 48px;
+}
+.matchSession [data-quick-play-side-panel] > div:has(.matchLine) {
+  background: transparent !important;
+  border: 0;
+  box-shadow: none;
+}
+@media (max-width: 920px) {
+  .matchLine h2 {
+    font-size: 30px;
+    margin-top: 4px;
+  }
+  .matchLine .mt-8 {
+    margin-top: 10px;
+  }
+}
+
+/* Keep the start action reachable when the filters expand on short phones. */
+@media (max-width: 480px) {
+  .rs.rsLive.match {
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .rs.rsLive.match .rsSetup { gap: 14px; }
+  .rs.rsLive.match .duel { max-width: min(85%, 37svh); }
+  .rs.rsLive.setting:has(.rsDetail[aria-expanded="true"]) .duel {
+    max-width: min(72%, 24svh);
+  }
+  .rs.rsLive .rsPicker button { width: 42px; }
+  .rs.rsLive .rsPicker input { height: 32px; }
+  .rs.rsLive .rsChoices button,
+  .rs.rsLive .rsChoices a,
+  .rs.rsLive .rsDetail,
+  .rs.rsLive small button {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .rs.rsLive .rsPrefs { margin-block: 4px 10px; }
+  .rs.rsLive .rsChoices { margin-top: 0; }
+  .rs.rsLive .rsChoices > div { padding-block: 0; }
+  .rs.rsLive small { margin-top: 5px; flex-wrap: wrap; justify-content: center; }
+  .rs.rsLive .rsError { text-align: center; }
+  .rs.rsLive .rsSetup h1 { font-size: clamp(34px, 10.5vw, 42px); }
+}

@@ -1,22 +1,20 @@
 "use client";
 
-import Link from "next/link";
+import Image from "next/image";
+import { featuredGames, featuredGame } from "./featured-games";
+import "./match-sparring.css";
+import "./guess.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import {
-  BookOpen,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Eye,
   EyeOff,
-  Loader2,
-  Sparkles,
-  Target,
 } from "lucide-react";
-import { useModeBriefDisclosure, ModeBrief, ModeBriefRestoreBubble } from "@/components/mode-brief";
-
 
 import {
   Chessground,
@@ -41,14 +39,26 @@ import {
   closeUnlockedAudioContext,
   getUnlockedAudioContext,
   startAudioUnlockTracking,
+  warmAudioContextOnFirstGesture,
 } from "@/lib/audio-unlock";
-import { playChessMoveSound, type ChessMoveSoundType } from "@/lib/chess-move-sound";
-import { saveAnalysisSnapshot, type AnalysisSnapshot } from "@/lib/analysis-board-storage";
+import {
+  playChessMoveSound,
+  standardMoveSound,
+} from "@/lib/chess-move-sound";
+import {
+  saveAnalysisSnapshot,
+  type AnalysisSnapshot,
+} from "@/lib/analysis-board-storage";
 import { STOCKFISH_BEST_MOVE_DRAWABLE } from "@/lib/chessground-best-move-arrow";
-import { useQuickPlayStockfish, type AnalysisResult } from "@/lib/quick-play-stockfish";
-import { formatStockfishEval, type StockfishMultiPvLine } from "@/lib/stockfish-insight";
+import {
+  useQuickPlayStockfish,
+  type AnalysisResult,
+} from "@/lib/quick-play-stockfish";
+import {
+  formatStockfishEval,
+  type StockfishMultiPvLine,
+} from "@/lib/stockfish-insight";
 import { appendTrainingSession } from "@/lib/training-session-storage";
-
 
 export type GuessTheMoveMode = "training" | "exact";
 
@@ -101,15 +111,17 @@ const MISSING_EVAL = "--";
 
 function hasScoredLine(line: StockfishMultiPvLine | null | undefined): boolean {
   if (!line) return false;
-  return Boolean(line.bestMoveUci || line.scoreCp !== null || line.mateIn !== null);
+  return Boolean(
+    line.bestMoveUci || line.scoreCp !== null || line.mateIn !== null,
+  );
 }
 
 function hasUsableGtmAnalysis(result: AnalysisResult): boolean {
   return Boolean(
     result.bestMoveUci ||
-      result.scoreCp !== null ||
-      result.mateIn !== null ||
-      result.multiPv.some(hasScoredLine),
+    result.scoreCp !== null ||
+    result.mateIn !== null ||
+    result.multiPv.some(hasScoredLine),
   );
 }
 
@@ -128,10 +140,13 @@ async function analyzeGtmPosition(
   });
 }
 
-function getPrimaryAnalysisLine(result: AnalysisResult): StockfishMultiPvLine | null {
+function getPrimaryAnalysisLine(
+  result: AnalysisResult,
+): StockfishMultiPvLine | null {
   const firstLine = result.multiPv[0] ?? null;
   if (firstLine) return firstLine;
-  if (!result.bestMoveUci && result.scoreCp === null && result.mateIn === null) return null;
+  if (!result.bestMoveUci && result.scoreCp === null && result.mateIn === null)
+    return null;
 
   return {
     multipv: 1,
@@ -147,9 +162,14 @@ function sanForUci(fen: string, uci: string | null): string {
   const tempChess = new Chess(fen);
   const fromSq = uci.slice(0, 2);
   const toSq = uci.slice(2, 4);
-  const promo = uci.length === 5 ? (uci[4] as "q" | "r" | "b" | "n") : undefined;
+  const promo =
+    uci.length === 5 ? (uci[4] as "q" | "r" | "b" | "n") : undefined;
   try {
-    const applied = tempChess.move({ from: fromSq, to: toSq, promotion: promo });
+    const applied = tempChess.move({
+      from: fromSq,
+      to: toSq,
+      promotion: promo,
+    });
     return applied?.san ?? "...";
   } catch {
     return "...";
@@ -181,15 +201,21 @@ function groupUnlockedLessons(lessons: GuessTheMoveUnlockedLesson[]) {
   return groups;
 }
 
-function formatMovePrefix(move: Pick<GuessTheMoveMainlineMove, "moveNumber" | "side">): string {
-  return move.side === "white" ? `${move.moveNumber}.` : `${move.moveNumber}...`;
+function formatMovePrefix(
+  move: Pick<GuessTheMoveMainlineMove, "moveNumber" | "side">,
+): string {
+  return move.side === "white"
+    ? `${move.moveNumber}.`
+    : `${move.moveNumber}...`;
 }
 
 function moveLabel(move: GuessTheMoveMainlineMove): string {
   return `${formatMovePrefix(move)} ${move.san}`;
 }
 
-function parseUciMove(uci: string): { from: string; to: string; promotion?: string } | null {
+function parseUciMove(
+  uci: string,
+): { from: string; to: string; promotion?: string } | null {
   const normalized = uci.trim().toLowerCase();
   if (!/^[a-h][1-8][a-h][1-8][nbrq]?$/.test(normalized)) return null;
   return {
@@ -199,7 +225,10 @@ function parseUciMove(uci: string): { from: string; to: string; promotion?: stri
   };
 }
 
-function applyHistoricalMove(chess: Chess, move: GuessTheMoveMainlineMove): boolean {
+function applyHistoricalMove(
+  chess: Chess,
+  move: GuessTheMoveMainlineMove,
+): boolean {
   const parsed = parseUciMove(move.uci);
   if (!parsed) return false;
   try {
@@ -209,13 +238,13 @@ function applyHistoricalMove(chess: Chess, move: GuessTheMoveMainlineMove): bool
   }
 }
 
-function pickGame(games: GuessTheMoveCandidateGame[]): GuessTheMoveCandidateGame | null {
+function pickGame(
+  games: GuessTheMoveCandidateGame[],
+): GuessTheMoveCandidateGame | null {
   if (games.length === 0) return null;
   const index = Math.floor(Math.random() * games.length);
   return games[index] ?? games[0] ?? null;
 }
-
-
 
 export function TraditionalGtmSession({
   game,
@@ -228,7 +257,15 @@ export function TraditionalGtmSession({
   lessonTitle: string;
   onExit: () => void;
 }) {
-
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const sync = () => setHidden(document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+  const focus = game.id.startsWith("featured-") && mode === "training";
+  const [notation, showNotation] = useState(false);
   const boardRef = useRef<HTMLDivElement | null>(null);
   const boardShellRef = useRef<HTMLDivElement | null>(null);
   const sidePanelRef = useRef<HTMLElement | null>(null);
@@ -239,24 +276,36 @@ export function TraditionalGtmSession({
 
   const cgRef = useRef<ChessgroundApi | null>(null);
   const chessRef = useRef(new Chess(game.rootFen));
-  const handleAfterRef = useRef<(orig: Key, dest: Key) => void>(() => undefined);
+  const handleAfterRef = useRef<(orig: Key, dest: Key) => void>(
+    () => undefined,
+  );
   const completionRecordedRef = useRef(false);
   const [fen, setFen] = useState(game.rootFen);
   const [currentPly, setCurrentPly] = useState(0);
   const [visiblePlyCount, setVisiblePlyCount] = useState(0);
   const [feedback, setFeedback] = useState<SessionFeedback | null>(null);
-  const [stats, setStats] = useState<SessionStats>({ exact: 0, revealed: 0, missed: 0 });
+  const [stats, setStats] = useState<SessionStats>({
+    exact: 0,
+    revealed: 0,
+    missed: 0,
+  });
 
   // Review states
   const [reviewPly, setReviewPly] = useState<number | null>(null);
   const [branchMoves, setBranchMoves] = useState<string[]>([]);
   const [boardFlipped, setBoardFlipped] = useState(false);
   const [pendingUserGuess, setPendingUserGuess] = useState<string | null>(null);
-  const [pendingUserMove, setPendingUserMove] = useState<[Key, Key] | null>(null);
-  const [revealArrow, setRevealArrow] = useState<{ from: string; to: string } | null>(null);
+  const [pendingUserMove, setPendingUserMove] = useState<[Key, Key] | null>(
+    null,
+  );
+  const [revealArrow, setRevealArrow] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
   const { analyze } = useQuickPlayStockfish();
   const analyzePosition = useCallback(
-    (fen: string, options: GtmAnalyzeOptions) => analyzeGtmPosition(analyze, fen, options),
+    (fen: string, options: GtmAnalyzeOptions) =>
+      analyzeGtmPosition(analyze, fen, options),
     [analyze],
   );
   const [trainingAnalysis, setTrainingAnalysis] = useState<{
@@ -266,7 +315,7 @@ export function TraditionalGtmSession({
   } | null>(null);
   const [evalsCollapsed, setEvalsCollapsed] = useState(false);
 
-  const activePly = reviewPly !== null ? reviewPly : (visiblePlyCount - 1);
+  const activePly = reviewPly !== null ? reviewPly : visiblePlyCount - 1;
   const activeMoveRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -281,14 +330,19 @@ export function TraditionalGtmSession({
       if (elTop < containerScrollTop) {
         container.scrollTo({ top: elTop, behavior: "smooth" });
       } else if (elTop + elHeight > containerScrollTop + containerHeight) {
-        container.scrollTo({ top: elTop + elHeight - containerHeight, behavior: "smooth" });
+        container.scrollTo({
+          top: elTop + elHeight - containerHeight,
+          behavior: "smooth",
+        });
       }
     }
   }, [activePly]);
 
   useEffect(() => {
     startAudioUnlockTracking();
+    const stopWarmup = warmAudioContextOnFirstGesture(audioRef);
     return () => {
+      stopWarmup();
       void closeUnlockedAudioContext(audioRef);
     };
   }, []);
@@ -297,10 +351,7 @@ export function TraditionalGtmSession({
     try {
       const context = getUnlockedAudioContext(audioRef);
       if (!context) return;
-      const isCapture = san.includes("x");
-      const isCheck = san.includes("+") || san.includes("#");
-      const soundType: ChessMoveSoundType = isCheck ? "check" : isCapture ? "capture" : "move";
-      playChessMoveSound(context, soundType);
+      playChessMoveSound(context, standardMoveSound(san));
     } catch {
       // Best-effort move sound.
     }
@@ -316,25 +367,32 @@ export function TraditionalGtmSession({
 
   const targetColor = game.targetSide;
   const activeOrientation = boardFlipped
-    ? (targetColor === "white" ? "black" : "white")
+    ? targetColor === "white"
+      ? "black"
+      : "white"
     : targetColor;
 
   const currentMove = game.moves[currentPly] ?? null;
   const sessionDone = currentPly >= game.moves.length;
   const targetMoveCount = game.targetMoves.length;
-  const waitingForTarget = Boolean(currentMove && currentMove.side === targetColor);
-  const lastVisibleMove = visiblePlyCount > 0 ? (game.moves[visiblePlyCount - 1] ?? null) : null;
+  const waitingForTarget = Boolean(
+    currentMove && currentMove.side === targetColor,
+  );
+  const lastVisibleMove =
+    visiblePlyCount > 0 ? (game.moves[visiblePlyCount - 1] ?? null) : null;
 
   useEffect(() => {
     if (!sessionDone || completionRecordedRef.current) return;
     completionRecordedRef.current = true;
 
-    const completedDecisions = targetMoveCount > 0
-      ? targetMoveCount
-      : Math.max(1, stats.exact + stats.missed + stats.revealed);
-    const setAccuracy = targetMoveCount > 0
-      ? Math.round((stats.exact / targetMoveCount) * 1000) / 10
-      : 0;
+    const completedDecisions =
+      targetMoveCount > 0
+        ? targetMoveCount
+        : Math.max(1, stats.exact + stats.missed + stats.revealed);
+    const setAccuracy =
+      targetMoveCount > 0
+        ? Math.round((stats.exact / targetMoveCount) * 1000) / 10
+        : 0;
     const now = Date.now();
 
     appendTrainingSession({
@@ -351,7 +409,14 @@ export function TraditionalGtmSession({
       focus: null,
       openingStats: [],
     });
-  }, [game.gameHash, game.targetPlayerName, lessonTitle, sessionDone, stats, targetMoveCount]);
+  }, [
+    game.gameHash,
+    game.targetPlayerName,
+    lessonTitle,
+    sessionDone,
+    stats,
+    targetMoveCount,
+  ]);
 
   const getActiveFen = useCallback(() => {
     if (reviewPly === null) return fen;
@@ -359,7 +424,10 @@ export function TraditionalGtmSession({
       if (reviewPly === -1) return game.rootFen;
       return game.moves[reviewPly]?.afterFen ?? game.rootFen;
     }
-    const anchorFen = reviewPly === -1 ? game.rootFen : (game.moves[reviewPly]?.afterFen ?? game.rootFen);
+    const anchorFen =
+      reviewPly === -1
+        ? game.rootFen
+        : (game.moves[reviewPly]?.afterFen ?? game.rootFen);
     const tempChess = new Chess(anchorFen);
     for (const uci of branchMoves) {
       const parsed = parseUciMove(uci);
@@ -371,8 +439,6 @@ export function TraditionalGtmSession({
     }
     return tempChess.fen();
   }, [fen, reviewPly, branchMoves, game.rootFen, game.moves]);
-
-
 
   const checkmateEvalBarWhitePercent = null;
   const analysisBarValue = 50;
@@ -431,42 +497,87 @@ export function TraditionalGtmSession({
         : pendingUserMove
           ? pendingUserMove
           : lastVisibleMove
-          ? ([lastVisibleMove.uci.slice(0, 2) as Key, lastVisibleMove.uci.slice(2, 4) as Key] as [Key, Key])
-          : undefined,
+            ? ([
+                lastVisibleMove.uci.slice(0, 2) as Key,
+                lastVisibleMove.uci.slice(2, 4) as Key,
+              ] as [Key, Key])
+            : undefined,
     });
-  }, [reviewPly, getActiveFen, waitingForTarget, sessionDone, targetColor, pendingUserMove, lastVisibleMove, pendingUserGuess, activeOrientation, revealArrow]);
+  }, [
+    reviewPly,
+    getActiveFen,
+    waitingForTarget,
+    sessionDone,
+    targetColor,
+    pendingUserMove,
+    lastVisibleMove,
+    pendingUserGuess,
+    activeOrientation,
+    revealArrow,
+  ]);
 
-  const advanceOpponentMoves = useCallback((startPly: number) => {
-    let nextPly = startPly;
-    const chess = new Chess(game.rootFen);
-    for (let i = 0; i < startPly; i++) {
-      const move = game.moves[i];
-      if (move) {
-        applyHistoricalMove(chess, move);
+  const advanceOpponentMoves = useCallback(
+    (startPly: number) => {
+      let nextPly = startPly;
+      const chess = new Chess(game.rootFen);
+      for (let i = 0; i < startPly; i++) {
+        const move = game.moves[i];
+        if (move) {
+          applyHistoricalMove(chess, move);
+        }
       }
-    }
-    let lastPlayedOpponentSan: string | null = null;
+      let lastPlayedOpponentSan: string | null = null;
 
-    while (nextPly < game.moves.length) {
-      const move = game.moves[nextPly];
-      if (!move || move.side === targetColor) break;
-      const applied = applyHistoricalMove(chess, move);
-      if (!applied) break;
-      lastPlayedOpponentSan = move.san;
-      nextPly += 1;
-    }
+      while (nextPly < game.moves.length) {
+        const move = game.moves[nextPly];
+        if (!move || move.side === targetColor) break;
+        const applied = applyHistoricalMove(chess, move);
+        if (!applied) break;
+        lastPlayedOpponentSan = move.san;
+        nextPly += 1;
+      }
 
-    chessRef.current = chess;
-    setCurrentPly(nextPly);
-    setVisiblePlyCount(nextPly);
-    setFen(chess.fen());
+      chessRef.current = chess;
+      setCurrentPly(nextPly);
+      setVisiblePlyCount(nextPly);
+      setFen(chess.fen());
 
-    if (lastPlayedOpponentSan) {
-      playMoveSound(lastPlayedOpponentSan);
-    }
-  }, [game.moves, game.rootFen, targetColor, playMoveSound]);
+      if (lastPlayedOpponentSan) {
+        playMoveSound(lastPlayedOpponentSan);
+      }
+    },
+    [game.moves, game.rootFen, targetColor, playMoveSound],
+  );
 
-
+  useEffect(() => {
+    if (
+      !focus ||
+      hidden ||
+      !pendingUserGuess ||
+      !feedback ||
+      !currentMove ||
+      reviewPly !== null
+    )
+      return;
+    const timer = window.setTimeout(
+      () => {
+        setFeedback(null);
+        setPendingUserGuess(null);
+        setPendingUserMove(null);
+        advanceOpponentMoves(currentMove.ply + 1);
+      },
+      feedback.tone === "match" ? 1000 : 2100,
+    );
+    return () => window.clearTimeout(timer);
+  }, [
+    focus,
+    hidden,
+    pendingUserGuess,
+    feedback,
+    currentMove,
+    reviewPly,
+    advanceOpponentMoves,
+  ]);
 
   const handleOpenInAnalysis = async () => {
     const baseMainline = game.moves.map((move) => ({
@@ -486,7 +597,13 @@ export function TraditionalGtmSession({
       mainlineMoves: baseMainline,
       variationGroups: {},
       annotations: {},
-      cursor: { kind: "mainline", ply: reviewPly !== null ? Math.max(0, reviewPly + 1) : Math.max(0, visiblePlyCount) },
+      cursor: {
+        kind: "mainline",
+        ply:
+          reviewPly !== null
+            ? Math.max(0, reviewPly + 1)
+            : Math.max(0, visiblePlyCount),
+      },
       orientation: targetColor,
       engineEnabled: true,
       analysisTargetDepth: 12,
@@ -544,6 +661,41 @@ export function TraditionalGtmSession({
       setPendingUserMove([move.from as Key, move.to as Key]);
       setFen(chessRef.current.fen());
 
+      if (focus) {
+        const match = isSameGuessTheMoveMove(userUci, currentMove.uci);
+        setStats((old) => ({
+          ...old,
+          exact: old.exact + Number(match),
+          missed: old.missed + Number(!match),
+        }));
+        if (match)
+          setFeedback({
+            tone: "match",
+            title: "Exactly.",
+            detail: "You both chose " + move.san + ".",
+          });
+        else {
+          const original = new Chess(currentMove.beforeFen);
+          applyHistoricalMove(original, currentMove);
+          chessRef.current = original;
+          setFen(original.fen());
+          setPendingUserMove([
+            currentMove.uci.slice(0, 2) as Key,
+            currentMove.uci.slice(2, 4) as Key,
+          ]);
+          setFeedback({
+            tone: "miss",
+            title:
+              game.targetPlayerName?.split(" ").at(-1) +
+              " played " +
+              currentMove.san +
+              ".",
+            detail: "You chose " + move.san + ".",
+            targetMove: currentMove,
+          });
+        }
+        return;
+      }
       window.setTimeout(() => {
         if (isSameGuessTheMoveMove(userUci, currentMove.uci)) {
           setStats((current) => ({ ...current, exact: current.exact + 1 }));
@@ -562,7 +714,11 @@ export function TraditionalGtmSession({
 
           const beforeFen = currentMove.beforeFen;
 
-          void analyzePosition(beforeFen, { depth: 12, movetimeMs: 1200, multiPv: 4 }).then((res) => {
+          void analyzePosition(beforeFen, {
+            depth: 12,
+            movetimeMs: 1200,
+            multiPv: 4,
+          }).then((res) => {
             const bestLine = getPrimaryAnalysisLine(res);
             let sfMoveSan = "...";
             let sfMoveEval = MISSING_EVAL;
@@ -576,7 +732,9 @@ export function TraditionalGtmSession({
             }
 
             let gameMoveEval = MISSING_EVAL;
-            const gameLine = res.multiPv.find((l) => l.bestMoveUci === currentMove.uci);
+            const gameLine = res.multiPv.find(
+              (l) => l.bestMoveUci === currentMove.uci,
+            );
             if (gameLine) {
               gameMoveEval = formatStockfishEval({
                 scoreCp: gameLine.scoreCp,
@@ -593,12 +751,25 @@ export function TraditionalGtmSession({
               try {
                 const fromSq = currentMove.uci.slice(0, 2);
                 const toSq = currentMove.uci.slice(2, 4);
-                const promo = currentMove.uci.length === 5 ? currentMove.uci[4] : undefined;
-                const applied = tempChess.move({ from: fromSq, to: toSq, promotion: promo });
+                const promo =
+                  currentMove.uci.length === 5 ? currentMove.uci[4] : undefined;
+                const applied = tempChess.move({
+                  from: fromSq,
+                  to: toSq,
+                  promotion: promo,
+                });
                 if (applied) {
                   const afterFen = tempChess.fen();
-                  void analyzePosition(afterFen, { depth: 10, movetimeMs: 650, multiPv: 1 }).then((afterRes) => {
-                    gameMoveEval = formatStockfishEval({ scoreCp: afterRes.scoreCp, mateIn: afterRes.mateIn, terminal: false });
+                  void analyzePosition(afterFen, {
+                    depth: 10,
+                    movetimeMs: 650,
+                    multiPv: 1,
+                  }).then((afterRes) => {
+                    gameMoveEval = formatStockfishEval({
+                      scoreCp: afterRes.scoreCp,
+                      mateIn: afterRes.mateIn,
+                      terminal: false,
+                    });
                     setTrainingAnalysis({
                       userMove: { san: move.san, evalStr: gameMoveEval },
                       gameMove: { san: currentMove.san, evalStr: gameMoveEval },
@@ -645,7 +816,11 @@ export function TraditionalGtmSession({
           });
 
           const beforeFen = currentMove.beforeFen;
-          void analyzePosition(beforeFen, { depth: 12, movetimeMs: 1200, multiPv: 4 }).then((res) => {
+          void analyzePosition(beforeFen, {
+            depth: 12,
+            movetimeMs: 1200,
+            multiPv: 4,
+          }).then((res) => {
             const bestLine = getPrimaryAnalysisLine(res);
             let sfMoveSan = "...";
             let sfMoveEval = MISSING_EVAL;
@@ -660,7 +835,9 @@ export function TraditionalGtmSession({
             }
 
             let gameMoveEval = MISSING_EVAL;
-            const gameLine = res.multiPv.find((l) => l.bestMoveUci === currentMove.uci);
+            const gameLine = res.multiPv.find(
+              (l) => l.bestMoveUci === currentMove.uci,
+            );
             if (gameLine) {
               gameMoveEval = formatStockfishEval({
                 scoreCp: gameLine.scoreCp,
@@ -684,13 +861,25 @@ export function TraditionalGtmSession({
             if (userMoveEval === MISSING_EVAL) {
               const tempChess = new Chess(beforeFen);
               try {
-                const applied = tempChess.move({ from: move.from, to: move.to, promotion: move.promotion ?? undefined });
+                const applied = tempChess.move({
+                  from: move.from,
+                  to: move.to,
+                  promotion: move.promotion ?? undefined,
+                });
                 if (applied) {
                   const afterFen = tempChess.fen();
                   promises.push(
-                    analyzePosition(afterFen, { depth: 10, movetimeMs: 650, multiPv: 1 }).then((afterRes) => {
-                      userMoveEval = formatStockfishEval({ scoreCp: afterRes.scoreCp, mateIn: afterRes.mateIn, terminal: false });
-                    })
+                    analyzePosition(afterFen, {
+                      depth: 10,
+                      movetimeMs: 650,
+                      multiPv: 1,
+                    }).then((afterRes) => {
+                      userMoveEval = formatStockfishEval({
+                        scoreCp: afterRes.scoreCp,
+                        mateIn: afterRes.mateIn,
+                        terminal: false,
+                      });
+                    }),
                   );
                 }
               } catch {}
@@ -701,14 +890,27 @@ export function TraditionalGtmSession({
               try {
                 const fromSq = currentMove.uci.slice(0, 2);
                 const toSq = currentMove.uci.slice(2, 4);
-                const promo = currentMove.uci.length === 5 ? currentMove.uci[4] : undefined;
-                const applied = tempChess.move({ from: fromSq, to: toSq, promotion: promo });
+                const promo =
+                  currentMove.uci.length === 5 ? currentMove.uci[4] : undefined;
+                const applied = tempChess.move({
+                  from: fromSq,
+                  to: toSq,
+                  promotion: promo,
+                });
                 if (applied) {
                   const afterFen = tempChess.fen();
                   promises.push(
-                    analyzePosition(afterFen, { depth: 10, movetimeMs: 650, multiPv: 1 }).then((afterRes) => {
-                      gameMoveEval = formatStockfishEval({ scoreCp: afterRes.scoreCp, mateIn: afterRes.mateIn, terminal: false });
-                    })
+                    analyzePosition(afterFen, {
+                      depth: 10,
+                      movetimeMs: 650,
+                      multiPv: 1,
+                    }).then((afterRes) => {
+                      gameMoveEval = formatStockfishEval({
+                        scoreCp: afterRes.scoreCp,
+                        mateIn: afterRes.mateIn,
+                        terminal: false,
+                      });
+                    }),
                   );
                 }
               } catch {}
@@ -729,7 +931,8 @@ export function TraditionalGtmSession({
         setFeedback({
           tone: "miss",
           title: "Not the game move.",
-          detail: "Exact Mode keeps the position here. Try again, or reveal the move.",
+          detail:
+            "Exact Mode keeps the position here. Try again, or reveal the move.",
           targetMove: currentMove,
         });
 
@@ -742,11 +945,23 @@ export function TraditionalGtmSession({
         const beforeFen = currentMove.beforeFen;
         const tempChess = new Chess(beforeFen);
         try {
-          const applied = tempChess.move({ from: move.from, to: move.to, promotion: move.promotion ?? undefined });
+          const applied = tempChess.move({
+            from: move.from,
+            to: move.to,
+            promotion: move.promotion ?? undefined,
+          });
           if (applied) {
             const afterFen = tempChess.fen();
-            void analyzePosition(afterFen, { depth: 10, movetimeMs: 650, multiPv: 1 }).then((afterRes) => {
-              const userMoveEval = formatStockfishEval({ scoreCp: afterRes.scoreCp, mateIn: afterRes.mateIn, terminal: false });
+            void analyzePosition(afterFen, {
+              depth: 10,
+              movetimeMs: 650,
+              multiPv: 1,
+            }).then((afterRes) => {
+              const userMoveEval = formatStockfishEval({
+                scoreCp: afterRes.scoreCp,
+                mateIn: afterRes.mateIn,
+                terminal: false,
+              });
               setTrainingAnalysis({
                 userMove: { san: move.san, evalStr: userMoveEval },
                 gameMove: { san: MISSING_EVAL, evalStr: MISSING_EVAL },
@@ -757,7 +972,19 @@ export function TraditionalGtmSession({
         } catch {}
       }, 500);
     },
-    [advanceOpponentMoves, currentMove, game.targetPlayerName, mode, syncBoard, waitingForTarget, reviewPly, pendingUserGuess, playMoveSound, analyzePosition],
+    [
+      focus,
+      advanceOpponentMoves,
+      currentMove,
+      game.targetPlayerName,
+      mode,
+      syncBoard,
+      waitingForTarget,
+      reviewPly,
+      pendingUserGuess,
+      playMoveSound,
+      analyzePosition,
+    ],
   );
 
   useEffect(() => {
@@ -809,7 +1036,10 @@ export function TraditionalGtmSession({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") {
+      if (
+        document.activeElement?.tagName === "INPUT" ||
+        document.activeElement?.tagName === "TEXTAREA"
+      ) {
         return;
       }
 
@@ -874,7 +1104,8 @@ export function TraditionalGtmSession({
 
   const renderNotationTable = () => {
     const isReviewing = reviewPly !== null;
-    const totalPliesToShow = (isReviewing || sessionDone) ? visiblePlyCount : (visiblePlyCount + 1);
+    const totalPliesToShow =
+      isReviewing || sessionDone ? visiblePlyCount : visiblePlyCount + 1;
     const totalMovesToShow = Math.ceil(totalPliesToShow / 2);
 
     if (totalPliesToShow === 0) {
@@ -885,7 +1116,7 @@ export function TraditionalGtmSession({
       );
     }
 
-    const activePly = reviewPly !== null ? reviewPly : (visiblePlyCount - 1);
+    const activePly = reviewPly !== null ? reviewPly : visiblePlyCount - 1;
 
     return (
       <div className="grid grid-cols-[32px_1fr_1fr] gap-x-2 gap-y-1.5 text-sm">
@@ -920,9 +1151,13 @@ export function TraditionalGtmSession({
                   {whiteMove.san}
                 </button>
               );
-            } else if (whiteMove.ply === visiblePlyCount && !isReviewing && !sessionDone) {
+            } else if (
+              whiteMove.ply === visiblePlyCount &&
+              !isReviewing &&
+              !sessionDone
+            ) {
               return (
-                <span className="inline-block rounded px-2.5 py-1 text-sm font-semibold text-emerald-300 animate-pulse">
+                <span className="inline-block rounded px-2.5 py-1 text-sm font-semibold text-club-300 animate-pulse">
                   {pendingUserGuess ?? "?"}
                 </span>
               );
@@ -957,9 +1192,13 @@ export function TraditionalGtmSession({
                   {blackMove.san}
                 </button>
               );
-            } else if (blackMove.ply === visiblePlyCount && !isReviewing && !sessionDone) {
+            } else if (
+              blackMove.ply === visiblePlyCount &&
+              !isReviewing &&
+              !sessionDone
+            ) {
               return (
-                <span className="inline-block rounded px-2.5 py-1 text-sm font-semibold text-emerald-300 animate-pulse">
+                <span className="inline-block rounded px-2.5 py-1 text-sm font-semibold text-club-300 animate-pulse">
                   {pendingUserGuess ?? "?"}
                 </span>
               );
@@ -969,7 +1208,9 @@ export function TraditionalGtmSession({
 
           return (
             <div key={index} className="contents">
-              <div className="flex items-center text-white/35 pl-1">{index + 1}</div>
+              <div className="flex items-center text-white/35 pl-1">
+                {index + 1}
+              </div>
               <div>{whiteRender}</div>
               <div>{blackRender}</div>
             </div>
@@ -991,7 +1232,8 @@ export function TraditionalGtmSession({
       reviewPly === null ||
       (sessionDone && reviewPly === visiblePlyCount - 1);
 
-    const btnClass = "flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/85 transition-colors hover:bg-white/[0.04] disabled:cursor-default disabled:opacity-45";
+    const btnClass =
+      "flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/85 transition-colors hover:bg-white/[0.04] disabled:cursor-default disabled:opacity-45";
 
     const userMoveSan = trainingAnalysis?.userMove.san ?? MISSING_EVAL;
     const userMoveEval = trainingAnalysis?.userMove.evalStr ?? MISSING_EVAL;
@@ -1003,7 +1245,7 @@ export function TraditionalGtmSession({
     return (
       <div className="flex flex-col flex-1 min-h-[250px] overflow-hidden">
         {/* Fixed top Stockfish evaluation comparison block in Training Mode wrong guess */}
-        {evalsCollapsed ? (
+        {focus || !trainingAnalysis ? null : evalsCollapsed ? (
           <div className="mb-4 shrink-0 rounded-xl border border-white/10 bg-black/30 p-2.5 text-xs flex items-center justify-between text-white/50">
             <span>Evaluations hidden</span>
             <button
@@ -1040,26 +1282,33 @@ export function TraditionalGtmSession({
 
             <div className="flex items-center justify-between border-b border-white/5 pb-2">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-blue-400" />
-                <span className="text-white/60">{game.targetPlayerName ?? "Player"}&apos;s move:</span>
+                <span className="h-2 w-2 rounded-full bg-club-400" />
+                <span className="text-white/60">
+                  {game.targetPlayerName ?? "Player"}&apos;s move:
+                </span>
                 <span className="font-bold text-white">{gameMoveSan}</span>
               </div>
-              <span className="font-semibold text-blue-200">{gameMoveEval}</span>
+              <span className="font-semibold text-club-200">
+                {gameMoveEval}
+              </span>
             </div>
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="h-2 w-2 rounded-full bg-club-400" />
                 <span className="text-white/60">SF best move:</span>
                 <span className="font-bold text-white">{sfMoveSan}</span>
               </div>
-              <span className="font-semibold text-emerald-200">{sfMoveEval}</span>
+              <span className="font-semibold text-club-200">{sfMoveEval}</span>
             </div>
           </div>
         )}
 
         {/* Scrollable notation area */}
-        <div ref={notationContainerRef} className="flex-1 overflow-y-auto pr-1 relative">
+        <div
+          ref={notationContainerRef}
+          className="flex-1 overflow-y-auto pr-1 relative"
+        >
           {renderNotationTable()}
         </div>
 
@@ -1087,7 +1336,7 @@ export function TraditionalGtmSession({
                 setRevealArrow(null);
                 let nextPly = -1;
                 setReviewPly((p) => {
-                  const start = p !== null ? p : (visiblePlyCount - 1);
+                  const start = p !== null ? p : visiblePlyCount - 1;
                   nextPly = start > 0 ? start - 1 : -1;
                   return nextPly;
                 });
@@ -1121,7 +1370,8 @@ export function TraditionalGtmSession({
                   nextPly = null;
                   return null;
                 });
-                const soundPly = nextPly === null ? (visiblePlyCount - 1) : nextPly;
+                const soundPly =
+                  nextPly === null ? visiblePlyCount - 1 : nextPly;
                 const move = game.moves[soundPly];
                 if (move) playMoveSound(move.san);
               }}
@@ -1164,7 +1414,7 @@ export function TraditionalGtmSession({
                   to: feedback.targetMove.uci.slice(2, 4),
                 });
               }}
-              className="rounded-xl border border-emerald-300/30 bg-emerald-500/10 px-4 py-2 text-sm font-black text-emerald-200 hover:bg-emerald-500/20"
+              className="rounded-xl border border-club-300/30 bg-club-500/10 px-4 py-2 text-sm font-black text-club-200 hover:bg-club-500/20"
             >
               Reveal
             </button>
@@ -1204,13 +1454,18 @@ export function TraditionalGtmSession({
     mobileBoardAccessoryAfter: null,
   };
 
-  const boardLegendEntries: [{ label: string; color: "white" }, { label: string; color: "black" }] = useMemo(() => {
-    const whiteLabel = game.targetSide === "white"
-      ? (game.targetPlayerName ?? "White")
-      : (game.opponentName ?? "White");
-    const blackLabel = game.targetSide === "black"
-      ? (game.targetPlayerName ?? "Black")
-      : (game.opponentName ?? "Black");
+  const boardLegendEntries: [
+    { label: string; color: "white" },
+    { label: string; color: "black" },
+  ] = useMemo(() => {
+    const whiteLabel =
+      game.targetSide === "white"
+        ? (game.targetPlayerName ?? "White")
+        : (game.opponentName ?? "White");
+    const blackLabel =
+      game.targetSide === "black"
+        ? (game.targetPlayerName ?? "Black")
+        : (game.opponentName ?? "Black");
     return [
       { label: whiteLabel, color: "white" as const },
       { label: blackLabel, color: "black" as const },
@@ -1250,11 +1505,63 @@ export function TraditionalGtmSession({
       ? ("reveal" as const)
       : ("play" as const);
 
-  const playContent = (
-    <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden text-white">
-      {renderNotationAndControls()}
-    </div>
-  );
+  const playContent =
+    focus && !notation && reviewPly === null ? (
+      <div className="gtFocus">
+        <div className="gtPlayer">
+          <Image
+            width={74}
+            height={74}
+            alt=""
+            src={"/journey/" + game.id.slice(9) + ".webp"}
+          />
+          <div>
+            {game.targetPlayerName}
+            <small>
+              vs. {game.opponentName} · {game.year}
+            </small>
+          </div>
+        </div>
+        <h2 aria-live="polite">
+          {feedback?.title ??
+            "What did " + game.targetPlayerName?.split(" ").at(-1) + " play?"}
+        </h2>
+        <p>
+          {feedback?.detail ??
+            "Move " + currentMove?.moveNumber + " · White to play"}
+        </p>
+        <div className="gtFocusActions flex gap-5 mt-8">
+          <button className="gtFlip" onClick={boardToolbar.onFlipBoard} aria-pressed={boardFlipped}>
+            {boardFlipped ? "Reset view" : "Flip board"}
+          </button>
+          <button onClick={() => showNotation(true)}>Moves</button>
+          <button onClick={onExit}>Leave game</button>
+        </div>
+      </div>
+    ) : (
+      <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden text-white">
+        {!focus && (
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <h2 className="min-w-0 break-words font-serif text-xl text-club-50">
+              {reviewPly !== null ? "Game review" : "What did " + (game.targetPlayerName || (targetColor === "white" ? "White" : "Black")) + " play?"}
+            </h2>
+            <button type="button" className="shrink-0 py-2 text-sm text-club-200 hover:underline" onClick={onExit}>Leave game</button>
+          </div>
+        )}
+        {focus && (
+          <button
+            onClick={() => {
+              showNotation(false);
+              setReviewPly(null);
+              setBranchMoves([]);
+            }}
+          >
+            Back to game
+          </button>
+        )}
+        {renderNotationAndControls()}
+      </div>
+    );
 
   const revealContent = (
     <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden text-white">
@@ -1264,27 +1571,25 @@ export function TraditionalGtmSession({
 
   const summaryContent = (
     <div className="flex flex-col flex-1 h-full min-h-0 overflow-hidden text-white">
-      <h1 className="text-2xl font-black text-white">
-        Game complete
-      </h1>
+      <h1 className="text-2xl font-black text-white">Game complete</h1>
       <p className="mt-1 text-sm leading-5 text-white/65">
-        Final result: {game.result ?? "unknown"}.
+        {stats.exact} of {targetMoveCount} moves matched. {game.result && game.result !== "*" ? "Result " + game.result : ""}
       </p>
 
       <div className="mt-3 flex flex-col gap-2">
         <button
           type="button"
           onClick={handleOpenInAnalysis}
-          className="w-full rounded-xl border border-emerald-300/40 bg-emerald-400/20 px-4 py-2.5 text-sm font-black text-white hover:bg-emerald-400/30"
+          className="w-full rounded-full border border-club-300/25 px-4 py-2.5 text-sm font-semibold text-club-100 hover:bg-club-400/10"
         >
           Open in Analysis Board
         </button>
         <button
           type="button"
           onClick={onExit}
-          className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-black text-white hover:bg-emerald-400"
+          className="w-full rounded-full bg-club-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-club-700"
         >
-          Choose another lesson
+          Choose another game
         </button>
       </div>
 
@@ -1310,12 +1615,16 @@ export function TraditionalGtmSession({
 
 export function TraditionalGtmClient() {
   const [mode, setMode] = useState<GuessTheMoveMode>("training");
-  const [unlockedLessons, setUnlockedLessons] = useState<GuessTheMoveUnlockedLesson[] | null>(null);
+  const [unlockedLessons, setUnlockedLessons] = useState<
+    GuessTheMoveUnlockedLesson[] | null
+  >(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [loadingGame, setLoadingGame] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [activeGame, setActiveGame] = useState<GuessTheMoveCandidateGame | null>(null);
-  const brief = useModeBriefDisclosure("Guess The Move");
+  const [activeGame, setActiveGame] =
+    useState<GuessTheMoveCandidateGame | null>(null);
+  const [index, pick] = useState(0);
+  const featured = featuredGames[index];
 
   useEffect(() => {
     const progress = readTrainingPathProgress();
@@ -1323,11 +1632,21 @@ export function TraditionalGtmClient() {
     setUnlockedLessons(lessons);
 
     // Restore from localStorage
-    const savedLessonId = typeof window !== "undefined" ? localStorage.getItem("gtm:selected-lesson-id") : null;
+    const savedLessonId =
+      typeof window !== "undefined"
+        ? localStorage.getItem("gtm:selected-lesson-id")
+        : null;
     const exists = lessons.some((l) => l.lessonId === savedLessonId);
-    setSelectedLessonId(exists && savedLessonId ? savedLessonId : (lessons[lessons.length - 1]?.lessonId ?? null));
+    setSelectedLessonId(
+      exists && savedLessonId
+        ? savedLessonId
+        : (lessons[lessons.length - 1]?.lessonId ?? null),
+    );
 
-    const savedMode = typeof window !== "undefined" ? localStorage.getItem("gtm:selected-mode") : null;
+    const savedMode =
+      typeof window !== "undefined"
+        ? localStorage.getItem("gtm:selected-mode")
+        : null;
     if (savedMode === "training" || savedMode === "exact") {
       setMode(savedMode as GuessTheMoveMode);
     }
@@ -1351,243 +1670,145 @@ export function TraditionalGtmClient() {
     () => groupUnlockedLessons(unlockedLessons ?? []),
     [unlockedLessons],
   );
-  const selectedLesson = unlockedLessons?.find((lesson) => lesson.lessonId === selectedLessonId) ?? null;
+  const selectedLesson =
+    unlockedLessons?.find((lesson) => lesson.lessonId === selectedLessonId) ??
+    null;
 
   const startSession = useCallback(async () => {
     if (!selectedLesson) return;
     setLoadingGame(true);
     setLoadError(null);
     try {
-      const payload = await loadGuessTheMoveLesson(selectedLesson.lessonId, Date.now());
+      const payload = await loadGuessTheMoveLesson(
+        selectedLesson.lessonId,
+        Date.now(),
+      );
       const game = pickGame(payload.games);
       if (!game) {
         throw new Error("This lesson has no playable full games yet.");
       }
       setActiveGame(game);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "Could not load a game.");
+      setLoadError(
+        error instanceof Error ? error.message : "Could not load a game.",
+      );
     } finally {
       setLoadingGame(false);
     }
   }, [selectedLesson]);
 
-  if (activeGame && selectedLesson) {
+  if (activeGame)
     return (
-      <TraditionalGtmSession
-        key={activeGame.id}
-        game={activeGame}
-        mode={mode}
-        lessonTitle={selectedLesson.lessonTitle}
-        onExit={() => {
-          setActiveGame(null);
-        }}
-      />
+      <div className="matchSession">
+        <TraditionalGtmSession
+          key={activeGame.id}
+          game={activeGame}
+          mode={mode}
+          lessonTitle={
+            activeGame.id.startsWith("featured-")
+              ? "Guess the Move · " + featured.year
+              : (selectedLesson?.lessonTitle ?? "Guess the Move")
+          }
+          onExit={() => setActiveGame(null)}
+        />
+      </div>
     );
-  }
-
+  const name = featured.name.split(" ").at(-1);
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-2 py-4 sm:px-4 sm:gap-6 lg:py-8 text-white">
-      <header className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[2.45rem] font-black leading-none tracking-tight sm:text-6xl">
-              Guess The Move
-            </h1>
-            <ModeBriefRestoreBubble
-              title="Traditional Guess The Move"
-              dismissed={brief.dismissed}
-              onRestore={brief.restore}
-              className="mt-1"
-            />
-          </div>
+    <div className="rs gt gt-portrait rsLive">
+      <div className="rsSetup">
+        <div className="gtPrint">
+          <Image
+            width={410}
+            height={480}
+            priority
+            src={"/journey/" + featured.id + ".webp"}
+            alt={featured.name}
+          />
+          <em>{featured.year}</em>
         </div>
-        <ModeBrief
-          title="Traditional Guess The Move"
-          dismissed={brief.dismissed}
-          onDismiss={brief.dismiss}
-          showRestoreBubble={false}
-          collapsedClassName="-my-5"
-        >
-          Replay master games from move one. Pick an unlocked Mastery Path lesson, choose a mode, and guess the historical player&apos;s moves from the start of the game. Locked path content stays hidden here.
-        </ModeBrief>
-      </header>
-
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[1fr_360px]">
-        {/* Left Column: Lesson selection */}
-        <div className="min-w-0 overflow-hidden rounded-[1.4rem] border border-white/15 bg-[#071012] p-5 shadow-[0_24px_90px_rgba(0,0,0,0.35)] sm:p-6">
-          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-white/5 pb-5">
-            <div>
-              <div className="text-xs font-black uppercase tracking-[0.2em] text-emerald-400/80">
-                Mastery Path games
-              </div>
-              <h2 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">
-                Pick a lesson
-              </h2>
-            </div>
-            <Link
-              href="/dashboard"
-              className="text-sm font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
+        <div className="setupCopy">
+          <div className="gtTitle">Guess the Move</div>
+          <h1>{featured.name}</h1>
+          <p>
+            Against {featured.opponent}, {featured.year}.
+          </p>
+          <p>
+            {mode === "exact"
+              ? "Find each move he played. Retry or reveal if you miss."
+              : "Guess each move he played, starting with White’s first turn."}
+          </p>
+          <button
+            disabled={loadingGame}
+            className="rsStart"
+            onClick={() => setActiveGame(featuredGame(featured))}
+          >
+            Play as {name}
+            <ArrowRight size={17} />
+          </button>
+          <div className="gtStep">
+            <button
+              aria-label="Previous game"
+              onClick={() =>
+                pick((index + featuredGames.length - 1) % featuredGames.length)
+              }
             >
-              Unlock more on Mastery Path →
-            </Link>
+              <ChevronLeft size={18} />
+            </button>
+            {index + 1} / {featuredGames.length}
+            <button
+              aria-label="Next game"
+              onClick={() => pick((index + 1) % featuredGames.length)}
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
-
-          {unlockedLessons === null ? (
-            <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] text-sm text-white/45">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-400" />
-              Loading unlocked lessons...
-            </div>
-          ) : unlockedLessons.length === 0 ? (
-            <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-dashed border-white/15 bg-white/[0.02] text-center p-6">
-              <div>
-                <p className="text-lg font-semibold text-white/80">No Mastery Path lesson is available yet.</p>
-                <p className="mt-2 text-sm text-white/45">
-                  Start from Mastery Path first, then come back here to replay your games.
-                </p>
+          <details className="gtOptions">
+            <summary>More games &amp; options</summary>
+            <fieldset disabled={loadingGame}>
+              <div className="rsChoices">
+                {MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    title={m.description}
+                    aria-pressed={m.id === mode}
+                    onClick={() => handleSetMode(m.id)}
+                  >
+                    {m.title}
+                  </button>
+                ))}
               </div>
-            </div>
-          ) : (
-            <div className="max-h-[600px] space-y-6 overflow-y-auto pr-1 select-scrollbar">
-              {groupedLessons.map((group) => {
-                return (
-                  <div key={group.unitId} className="group/unit border border-white/[0.06] bg-[#0c1214]/40 hover:bg-[#0c1214]/80 rounded-2xl p-5 hover:border-white/[0.1] transition-all duration-300 relative overflow-hidden shadow-lg shadow-black/25">
-                    <div className="mb-4 flex items-center gap-2">
-                      <div className="flex items-center gap-2 text-base font-black uppercase tracking-[0.12em] text-emerald-400 sm:text-lg">
-                        <Target size={12} className="text-emerald-400/80" />
-                        {group.unitTitle}
-                      </div>
-                    </div>
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      {group.lessons.map((lesson) => {
-                        const selected = selectedLessonId === lesson.lessonId;
-                        return (
-                          <button
-                            key={lesson.lessonId}
-                            type="button"
-                            onClick={() => handleSelectLessonId(lesson.lessonId)}
-                            className={`group/lesson flex items-center justify-between rounded-xl border p-4 text-left transition-all duration-300 ${
-                              selected
-                                ? "border-emerald-500/50 bg-emerald-500/[0.08] shadow-[0_0_20px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20"
-                                : "border-white/[0.06] bg-white/[0.015] hover:border-white/15 hover:bg-white/[0.035]"
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className={`p-1.5 rounded-lg border transition-all duration-300 shrink-0 ${
-                                selected
-                                  ? "border-emerald-400/30 bg-emerald-500/20 text-emerald-400"
-                                  : "border-white/5 bg-white/5 text-white/40 group-hover/lesson:text-white/70"
-                              }`}>
-                                <BookOpen size={13} />
-                              </div>
-                              <span className="font-bold text-white text-xs sm:text-sm tracking-wide transition-colors group-hover/lesson:text-white truncate">
-                                {lesson.lessonTitle}
-                              </span>
-                            </div>
-                            {lesson.isCurrent && (
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="flex items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-0.5 text-[8px] font-black uppercase tracking-[0.14em] text-amber-400">
-                                  <Sparkles size={8} className="animate-pulse" />
-                                  Current
-                                </span>
-                              </div>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Right Column: Setup options and action */}
-        <aside className="flex flex-col gap-6 rounded-[1.4rem] border border-white/15 bg-[#101314] p-5 shadow-[0_24px_90px_rgba(0,0,0,0.4)] sm:p-6">
-          <div className="space-y-6">
-            <div>
-              <div className="mb-3 text-lg uppercase tracking-wide text-white/55">
-                Choose mode
-              </div>
-              <div className="flex flex-col gap-3">
-                {MODES.map((item) => {
-                  const active = mode === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSetMode(item.id)}
-                      className={`group/mode flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-300 relative overflow-hidden ${
-                        active
-                          ? "border-emerald-500/50 bg-emerald-500/[0.08] shadow-[0_0_20px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20"
-                          : "border-white/[0.06] bg-white/[0.015] hover:border-white/15 hover:bg-white/[0.035]"
-                      }`}
+              {selectedLesson && (
+                <>
+                  <label>
+                    Mastery Path games
+                    <select
+                      value={selectedLesson.lessonId}
+                      onChange={(e) => {
+                        handleSelectLessonId(e.target.value);
+                        setLoadError(null);
+                      }}
                     >
-                      <div className="flex items-center justify-between w-full">
-                        <div className="flex items-center gap-2">
-                          <div className={`p-1 rounded-md border transition-all ${
-                            active ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-400" : "border-white/5 bg-white/5 text-white/40"
-                          }`}>
-                            <Target size={12} />
-                          </div>
-                          <span className="text-xs font-black uppercase tracking-wider text-white">{item.title}</span>
-                        </div>
-                        <span className={`text-[8px] font-black uppercase tracking-[0.14em] px-2 py-0.5 rounded-full border ${
-                          active
-                            ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-400"
-                            : "border-white/10 bg-white/5 text-white/40"
-                        }`}>
-                          {item.eyebrow}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-[11px] text-white/55 leading-relaxed font-medium transition-colors group-hover/mode:text-white/70">
-                        {item.description}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <hr className="border-white/[0.05]" />
-
-            <div>
-              <div className="mb-2 text-lg uppercase tracking-wide text-white/55">
-                Current Setup
-              </div>
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.01] p-4 text-xs space-y-3">
-                <div>
-                  <span className="text-white/40 font-bold uppercase tracking-wider text-[9px] block">Selected Lesson</span>
-                  <span className="font-bold text-white text-sm mt-0.5 block truncate">
-                    {selectedLesson?.lessonTitle ?? "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-white/40 font-bold uppercase tracking-wider text-[9px] block">Play Mode</span>
-                  <span className="font-bold text-emerald-400 text-sm mt-0.5 block">
-                    {mode === "training" ? "Training Mode" : "Exact Mode"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="button"
-                disabled={!selectedLesson || loadingGame}
-                onClick={() => void startSession()}
-                className="flex h-16 w-full items-center justify-center rounded-lg bg-amber-400 text-lg font-black text-black shadow-[0_8px_0_rgba(180,83,9,0.35)] transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
-              >
-                {loadingGame ? "Loading..." : "Start guessing"}
-              </button>
-              {loadError && (
-                <p className="mt-2 text-center text-xs font-semibold text-red-400">
-                  {loadError}
-                </p>
+                      {groupedLessons.map((g) => (
+                        <optgroup key={g.unitId} label={g.unitTitle}>
+                          {g.lessons.map((l) => (
+                            <option key={l.lessonId} value={l.lessonId}>
+                              {l.lessonTitle}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </label>
+                  <button onClick={() => void startSession()}>
+                    {loadingGame ? "Loading…" : "Start guessing"}
+                  </button>
+                </>
               )}
-            </div>
-          </div>
-        </aside>
+              {loadError && <div role="alert">{loadError}</div>}
+            </fieldset>
+          </details>
+        </div>
       </div>
     </div>
   );

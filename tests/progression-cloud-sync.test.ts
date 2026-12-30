@@ -189,6 +189,18 @@ describe("progression cloud sync merge helpers", () => {
     expect(revived.merged[0]?.lastAccuracy).toBe(90);
   });
 
+  it("retries failed initial domains from the beginning after another domain synced", () => {
+    window.localStorage.setItem("yourline.progression.sync-meta.v1", JSON.stringify({
+      version: 2, lastPullAt: 1000, lastPushAt: 2000,
+      lastPullAtByDomain: { user_weak_queue: null, user_progress: 900 },
+      lastPushAtByDomain: { user_weak_queue: null },
+    }));
+    const metadata = __testing__.readSyncMetadata();
+    expect(metadata.lastPullAtByDomain.user_weak_queue).toBeNull();
+    expect(metadata.lastPushAtByDomain.user_weak_queue).toBeNull();
+    expect(metadata.lastPullAtByDomain.user_progress).toBe(900);
+  });
+
   it("migrates legacy sync metadata into per-domain cursors", () => {
     window.localStorage.setItem(
       "yourline.progression.sync-meta.v1",

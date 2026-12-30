@@ -7,7 +7,7 @@ const analysisControlButtonClass =
 const analysisIconButtonClass =
   "inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/80 transition-colors hover:bg-white/[0.04] hover:text-white";
 const analysisInputClass =
-  "rounded-md border border-white/10 bg-[#0b1018] px-3 py-2 text-sm text-sky-50 outline-none placeholder:text-white/28 focus:border-sky-400/70";
+  "rounded-md border border-white/10 bg-club-inset px-3 py-2 text-sm text-club-50 outline-none placeholder:text-white/28 focus:border-club-400/70";
 
 export type AnalysisBoardFenPgnLabels = {
   reset: string;
@@ -208,7 +208,7 @@ export function AnalysisBoardFenPgnPanel({
                 <span>{labels.copyPgn}</span>
               </button>
               {pgnCopyStatus === "copied" && (
-                <span className="text-[11px] text-emerald-200/85">
+                <span className="text-[11px] text-club-200/85">
                   {labels.copied}
                 </span>
               )}

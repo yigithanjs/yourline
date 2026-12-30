@@ -25,7 +25,15 @@ export function useChessgroundLayoutSync({
     const timeoutIds = new Set<number>();
 
     const redraw = () => {
-      cgRef.current?.redrawAll();
+      const api = cgRef.current;
+      if (!api) return;
+      // Chessground resizes its own pieces. A full redraw replaces cg-board,
+      // interrupting taps and adding a new resize observer on every resize.
+      if (typeof ResizeObserver === "undefined") {
+        document.body.dispatchEvent(new Event("chessground.resize"));
+      }
+      api.state.dom.bounds.clear();
+      api.state.dom.redraw();
     };
 
     const scheduleRedraw = () => {

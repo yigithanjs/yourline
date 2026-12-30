@@ -133,8 +133,8 @@ describe("TraditionalGtmClient flows", () => {
       root.render(<TraditionalGtmClient />);
     });
 
-    expect(host.textContent).toContain("Traditional Guess The Move");
-    expect(host.textContent).toContain("Choose mode");
+    expect(host.textContent).toContain("Guess the Move");
+    expect(host.textContent).toContain("Play as Morphy");
     expect(host.textContent).toContain("Training Mode");
     expect(host.textContent).toContain("Exact Mode");
     expect(host.textContent).toContain("Mastery Path games");

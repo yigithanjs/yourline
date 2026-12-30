@@ -55,7 +55,7 @@ function LegendSwatch({ entry }: { entry: QuickPlayLegendEntry }) {
 
 export function QuickPlayBoardToolbar(props: QuickPlayBoardToolbarProps) {
   return (
-    <div className="mt-3 flex flex-col gap-2 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+    <div data-board-toolbar className="mt-3 flex flex-col gap-2 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <LegendSwatch entry={props.boardLegendEntries[0]} />
         <LegendSwatch entry={props.boardLegendEntries[1]} />
@@ -98,7 +98,7 @@ export function QuickPlayBoardToolbar(props: QuickPlayBoardToolbarProps) {
             {props.saveMenuOpen && props.saveMenuPosition && (
               <div
                 ref={props.saveMenuPanelRef}
-                className="fixed z-[100] rounded-md border border-white/15 bg-[#121212] p-1 shadow-xl"
+                className="fixed z-[100] rounded-md border border-white/15 bg-club-panel p-1 shadow-xl"
                 style={{
                   top: props.saveMenuPosition.top,
                   left: props.saveMenuPosition.left,

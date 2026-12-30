@@ -80,4 +80,18 @@ describe("Lichess API coordinator", () => {
       }),
     ).rejects.toMatchObject({ status: 502 });
   });
+  it("releases the queue on a timed-out response body and discards a partial game", async () => {
+    const interrupted = new ReadableStream({
+      start(stream) {
+        stream.enqueue(new TextEncoder().encode("1. e4"));
+        stream.error(new DOMException("Timeout", "TimeoutError"));
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(interrupted))
+      .mockResolvedValueOnce(new Response("1. c4 *")));
+    const first = fetchLichessPgn("https://lichess.org/api/game/interrupted", OPTIONS);
+    const second = fetchLichessPgn("https://lichess.org/api/game/next", OPTIONS);
+    await expect(first).rejects.toMatchObject({ status: 504 });
+    await expect(second).resolves.toBe("1. c4 *");
+  });
 });

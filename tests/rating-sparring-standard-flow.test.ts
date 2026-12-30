@@ -135,3 +135,20 @@ describe("Standard Rating Sparring flow", () => {
     ).rejects.toThrow("-1.2 to +1.2");
   });
 });
+
+it("can replace rejected candidates without overlapping accepted lines or exceeding the search budget", async () => {
+  const visited: number[] = [];
+  const result = await buildStandardRatingSparringPositions({
+    pgn: readFixturePgn(),
+    trainSide: "white",
+    analyzeCandidate: async candidate => {
+      visited.push(candidate.ply);
+      return { scoreCp: visited.length <= 4 ? 300 : 20, mateIn: null };
+    },
+  });
+  expect(visited.length).toBeLessThanOrEqual(12);
+  expect(new Set(visited).size).toBe(visited.length);
+  const plies = result.positions.map(row => Number(row.id.split(":")[1]));
+  expect(plies).toHaveLength(4);
+  for (let i = 1; i < plies.length; i++) expect(plies[i] - plies[i - 1]).toBeGreaterThanOrEqual(10);
+});

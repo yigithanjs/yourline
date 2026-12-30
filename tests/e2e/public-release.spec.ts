@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("health endpoint and global security headers are present", async ({ request }) => {
+test("health endpoint and global security headers are present", async ({
+  request,
+}) => {
   const response = await request.get("/api/health");
 
   expect(response.status()).toBe(200);
@@ -9,21 +11,45 @@ test("health endpoint and global security headers are present", async ({ request
     status: "ok",
   });
   expect(response.headers()["cache-control"]).toContain("no-store");
-  expect(response.headers()["content-security-policy"]).toContain("default-src 'self'");
-  expect(response.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(response.headers()["content-security-policy"]).toContain(
+    "default-src 'self'",
+  );
+  expect(response.headers()["referrer-policy"]).toBe(
+    "strict-origin-when-cross-origin",
+  );
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response.headers()["x-frame-options"]).toBe("DENY");
 });
 
-test("guest can reach the mastery path and authentication form", async ({ page }) => {
+test("guest can reach the mastery path and authentication form", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText("Mastery Path", { exact: true }).first()).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://www.yourline.app/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Pre-Romantic era" }),
+  ).toBeVisible();
+  await expect(page.locator("[data-player]")).toHaveCount(15);
+  await expect(page.locator("[data-era]")).toHaveCount(7);
+  await expect(
+    page.getByText(/daily quests|training method|day streak/i),
+  ).toHaveCount(0);
+  await page.locator(".play .entryButton").click();
+  await page.getByRole("button", { name: "Play as Philidor" }).click();
+  await expect(page).toHaveURL(/\/learn\/philidor$/);
+  await expect(page.locator(".coach p")).toContainText(/pawns were the soul/);
+  await page.getByRole("button", { name: "Mute voice" }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.locator(".coach p")).toContainText("White’s bishop");
+  await page.getByRole("button", { name: "Previous scene" }).click();
+  await page.getByRole("button", { name: "Leave lesson" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto("/auth/login");
   await expect(
     page.getByRole("heading", {
-      name: "Train from real master games, one decision at a time.",
+      name: "Welcome back",
     }),
   ).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
@@ -31,7 +57,9 @@ test("guest can reach the mastery path and authentication form", async ({ page }
   await expect(page.locator('button[type="submit"]')).toBeEnabled();
 });
 
-test("anonymous account export is denied without leaking account data", async ({ request }) => {
+test("anonymous account export is denied without leaking account data", async ({
+  request,
+}) => {
   const response = await request.get("/api/account/export");
 
   expect(response.status()).toBe(401);
@@ -53,10 +81,15 @@ test("cross-origin client error reports are rejected", async ({ request }) => {
   });
 
   expect(response.status()).toBe(403);
-  await expect(response.json()).resolves.toEqual({ error: "Invalid request origin." });
+  await expect(response.json()).resolves.toEqual({
+    error: "Invalid request origin.",
+  });
 });
 
-test("public discovery files and custom not-found page remain available", async ({ page, request }) => {
+test("public discovery files and custom not-found page remain available", async ({
+  page,
+  request,
+}) => {
   const robots = await request.get("/robots.txt");
   expect(robots.status()).toBe(200);
   expect(await robots.text()).toContain("Sitemap:");
@@ -67,6 +100,10 @@ test("public discovery files and custom not-found page remain available", async 
 
   const response = await page.goto("/public-release-missing-page");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "This line ends here" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Back to Mastery Path" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "This line ends here" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to Mastery Path" }),
+  ).toBeVisible();
 });

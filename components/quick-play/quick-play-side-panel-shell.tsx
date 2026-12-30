@@ -18,7 +18,7 @@ export function QuickPlaySidePanelShell(props: QuickPlaySidePanelShellProps) {
   return (
     <aside ref={props.sidePanelRef} data-quick-play-side-panel className="w-full">
       <div
-        className={`${chessBoardLayout.sidePanelBase} ${chessBoardLayout.mobilePanelCap} h-full overflow-x-hidden overflow-y-auto !bg-[#12171d]`}
+        className={`${chessBoardLayout.sidePanelBase} ${chessBoardLayout.mobilePanelCap} h-full overflow-x-hidden overflow-y-auto`}
       >
         {props.phase === "play" ? props.playContent : null}
         {props.phase === "summary" ? props.summaryContent : null}

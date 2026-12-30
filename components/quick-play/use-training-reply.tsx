@@ -41,7 +41,7 @@ function ReplyDialog({ prompt }: { prompt: Prompt }) {
     <dialog ref={dialog} aria-labelledby="reply-title" onCancel={(event) => {
       event.preventDefault();
       if (prompt.canReview) prompt.resolve("review");
-    }} className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-white/15 bg-[#101c23] p-6 text-white backdrop:bg-black/60">
+    }} className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-white/15 bg-club-panel p-6 text-white backdrop:bg-black/60">
       <h2 id="reply-title" className="text-xl font-bold">Choose a reply</h2>
       <p className="my-3 text-sm text-white/80">
         {prompt.problem === "missing" ? "Maia isn’t installed in this browser."
@@ -50,7 +50,7 @@ function ReplyDialog({ prompt }: { prompt: Prompt }) {
         Stockfish plays its strongest available move.
       </p>
       <div className="grid gap-2">
-        <button type="button" disabled={pending} className="rounded-lg bg-emerald-300 p-3 font-bold text-black" onClick={install}>
+        <button type="button" disabled={pending} className="rounded-lg bg-club-300 p-3 font-bold text-black" onClick={install}>
           {pending ? "Installing…" : prompt.problem === "missing" ? "Install and play Maia" : "Try Maia"}
         </button>
         <button type="button" className="rounded-lg border border-white/25 p-3" onClick={() => prompt.resolve("stockfish")}>

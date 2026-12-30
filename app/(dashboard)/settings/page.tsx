@@ -1,7 +1,7 @@
 "use client";
 
 import "@/components/chessboard/chessground-runtime";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Database,
   Gauge,
@@ -9,7 +9,6 @@ import {
   Palette,
   RotateCcw,
   SlidersHorizontal,
-  Zap,
 } from "lucide-react";
 import {
   BOARD_THEME_KEY,
@@ -112,6 +111,25 @@ const previewPieceBoxStyle = {
   width: "44px",
 } as const;
 
+const backRank = ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"];
+
+function BoardSwatch({ theme }: { theme: BoardTheme }) {
+  return (
+    <span aria-hidden="true" className="clubSwatch block relative aspect-square overflow-hidden rounded"
+      style={{ backgroundImage: getBoardThemeBackground(theme) }}>
+      <span className="cg-wrap">
+        {[0, 1, 6, 7].map(rank => backRank.map((piece, file) =>
+          createElement("piece", {
+            key: rank * 8 + file,
+            className: (rank === 1 || rank === 6 ? "pawn" : piece) + (rank < 2 ? " black" : " white"),
+            style: { position: "absolute", width: "12.5%", height: "12.5%", left: file * 12.5 + "%", top: rank * 12.5 + "%", backgroundSize: "cover" },
+          })
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function PiecePreview({
   label,
   piece,
@@ -179,9 +197,6 @@ function getMatchingOpponentPreset(
   return match ? match.id : "custom";
 }
 
-function metricLabel(value: number, unit: string) {
-  return `${value}${unit}`;
-}
 
 function Section({
   title,
@@ -196,7 +211,7 @@ function Section({
     <section className="border-t border-white/10 py-6 first:border-t-0 first:pt-0">
       <div className="mb-4">
         {eyebrow && (
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-200/70">
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-club-200/70">
             {eyebrow}
           </div>
         )}
@@ -222,7 +237,7 @@ function ToggleRow({
       <span
         className={`relative h-6 w-11 shrink-0 rounded-full border transition ${
           checked
-            ? "border-emerald-300/50 bg-emerald-400/80"
+            ? "border-club-300/50 bg-club-400/80"
             : "border-white/15 bg-white/10"
         }`}
       >
@@ -270,7 +285,7 @@ function NumberField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
-        className="h-9 w-24 rounded-md border border-white/15 bg-[#101010] px-2 text-right text-sm text-white outline-none focus:border-emerald-300/60"
+        className="h-9 w-24 rounded-md border border-white/15 bg-club-inset px-2 text-right text-sm text-white outline-none focus:border-club-300/60"
       />
     </label>
   );
@@ -504,29 +519,15 @@ export default function SettingsPage() {
     }`;
 
   return (
-    <div className="mx-auto max-w-6xl text-white">
-      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Settings</h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/55">
-            Stockfish now starts light by default. Users can still raise depth when
-            they want stronger analysis.
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-2 rounded-md border border-emerald-300/25 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-100">
-          <Zap size={14} />
-          Default: {metricLabel(resolvedAnalysisSettings.depth, " depth")} /{" "}
-          {metricLabel(resolvedAnalysisSettings.moveTimeMs, " ms")}
-        </div>
-      </div>
-
+    <div className="clubSettings mx-auto max-w-6xl text-white">
+<h1 className="mb-8">Settings</h1>
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav className="grid grid-cols-2 gap-2 self-start lg:sticky lg:top-6 lg:grid-cols-1">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              aria-pressed={activeTab===tab.id} onClick={() => setActiveTab(tab.id)}
               className={tabButtonClass(tab.id)}
             >
               {tab.icon}
@@ -535,7 +536,7 @@ export default function SettingsPage() {
           ))}
         </nav>
 
-        <div className="rounded-lg border border-white/10 bg-[#141414] p-5 sm:p-6">
+        <div className="rounded-lg border border-white/10 bg-club-panel p-5 sm:p-6">
           {activeTab === "engine" && (
             <>
               <Section title="Analysis speed" eyebrow="Stockfish">
@@ -552,7 +553,7 @@ export default function SettingsPage() {
                           onClick={() => handleAnalysisProfileChange(profile)}
                           className={`min-h-28 rounded-md border p-4 text-left transition ${
                             selected
-                              ? "border-emerald-300/60 bg-emerald-300/10"
+                              ? "border-club-300/60 bg-club-300/10"
                               : "border-white/10 bg-white/[0.03] hover:border-white/25"
                           }`}
                         >
@@ -581,7 +582,7 @@ export default function SettingsPage() {
                     onClick={() => handleAnalysisProfileChange("custom")}
                     className={`min-h-28 rounded-md border p-4 text-left transition ${
                       selectedAnalysisProfile === "custom"
-                        ? "border-emerald-300/60 bg-emerald-300/10"
+                        ? "border-club-300/60 bg-club-300/10"
                         : "border-white/10 bg-white/[0.03] hover:border-white/25"
                     }`}
                   >
@@ -598,21 +599,21 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 text-xs text-white/65 sm:grid-cols-4">
-                  <div className="rounded-md border border-white/10 bg-[#101010] px-3 py-2">
+                  <div className="rounded-md border border-white/10 bg-club-inset px-3 py-2">
                     <div className="text-white/45">Live depth</div>
                     <div className="mt-1 text-base text-white">{resolvedAnalysisSettings.depth}</div>
                   </div>
-                  <div className="rounded-md border border-white/10 bg-[#101010] px-3 py-2">
+                  <div className="rounded-md border border-white/10 bg-club-inset px-3 py-2">
                     <div className="text-white/45">Move time</div>
                     <div className="mt-1 text-base text-white">
                       {resolvedAnalysisSettings.moveTimeMs} ms
                     </div>
                   </div>
-                  <div className="rounded-md border border-white/10 bg-[#101010] px-3 py-2">
+                  <div className="rounded-md border border-white/10 bg-club-inset px-3 py-2">
                     <div className="text-white/45">Lines</div>
                     <div className="mt-1 text-base text-white">{resolvedAnalysisSettings.multiPv}</div>
                   </div>
-                  <div className="rounded-md border border-white/10 bg-[#101010] px-3 py-2">
+                  <div className="rounded-md border border-white/10 bg-club-inset px-3 py-2">
                     <div className="text-white/45">Review depth</div>
                     <div className="mt-1 text-base text-white">
                       {resolvedAnalysisSettings.computerReviewDepth}
@@ -751,27 +752,15 @@ export default function SettingsPage() {
                     <button
                       key={value}
                       type="button"
+                      aria-pressed={theme === value}
                       onClick={() => setTheme(value)}
                       className={`rounded-md border p-3 text-left transition ${
                         theme === value
-                          ? "border-emerald-300/60 bg-emerald-300/10"
+                          ? "border-club-300/60 bg-club-300/10"
                           : "border-white/10 bg-white/[0.03] hover:border-white/25"
                       }`}
                     >
-                      <span className="grid aspect-square grid-cols-2 overflow-hidden rounded">
-                        <span
-                          style={{ backgroundColor: BOARD_THEME_SWATCHES[value].light }}
-                        />
-                        <span
-                          style={{ backgroundColor: BOARD_THEME_SWATCHES[value].dark }}
-                        />
-                        <span
-                          style={{ backgroundColor: BOARD_THEME_SWATCHES[value].dark }}
-                        />
-                        <span
-                          style={{ backgroundColor: BOARD_THEME_SWATCHES[value].light }}
-                        />
-                      </span>
+                      <BoardSwatch theme={value} />
                       <span className="mt-3 block text-sm font-medium text-white">
                         {BOARD_THEME_LABELS[value]}
                       </span>
@@ -795,7 +784,7 @@ export default function SettingsPage() {
                   {PIECE_SETS.map((pieceSet) => (
                     <div
                       key={pieceSet.id}
-                      className="rounded-md border border-emerald-300/45 bg-emerald-300/10 p-4"
+                      className="rounded-md border border-club-300/45 bg-club-300/10 p-4"
                     >
                       <div className="flex min-w-0 items-center gap-2 overflow-visible">
                         <PiecePreview label="White king preview" piece="king" />
@@ -809,10 +798,7 @@ export default function SettingsPage() {
                       </div>
                     </div>
                   ))}
-                  <div className="rounded-md border border-dashed border-white/15 bg-white/[0.02] p-4 text-sm text-white/50">
-                    More piece sets need bundled piece assets. Chessground only ships the
-                    current set in this install.
-                  </div>
+
                 </div>
               </Section>
 
@@ -831,7 +817,7 @@ export default function SettingsPage() {
 
           {activeTab === "training" && (
             <>
-              <Section title="Quick Play">
+              <Section title="Practice">
                 <div className="grid gap-3 md:grid-cols-2">
                   <NumberField
                     label="Required moves"
@@ -886,7 +872,7 @@ export default function SettingsPage() {
                       onClick={() => handleOpponentPresetChange(preset.id)}
                       className={`rounded-md border p-4 text-left transition ${
                         selectedOpponentProfile === preset.id
-                          ? "border-emerald-300/60 bg-emerald-300/10"
+                          ? "border-club-300/60 bg-club-300/10"
                           : "border-white/10 bg-white/[0.03] hover:border-white/25"
                       }`}
                     >

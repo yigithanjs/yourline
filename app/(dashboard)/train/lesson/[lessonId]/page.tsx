@@ -26,7 +26,7 @@ function EmptyState({ unitTitle, lessonTitle }: { unitTitle: string; lessonTitle
       </p>
       <div className="flex items-center gap-3">
         <Link
-          href="/dashboard"
+          href="/classic"
           className="inline-flex items-center justify-center rounded-md border border-white/15 px-4 py-2 text-sm text-white/85 hover:bg-white/5"
         >
           Back to Mastery Path

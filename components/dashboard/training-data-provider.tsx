@@ -20,6 +20,7 @@ import {
   readBrowserSessionUser,
   subscribeToAuthState,
 } from "@/lib/auth/browser-client";
+import { readActiveProgressionUser } from "@/lib/progression-cloud-sync-metadata";
 import { readTrainingFocus } from "@/lib/training-focus-storage";
 import {
   getActiveDueWeakPositionsCount,
@@ -60,6 +61,8 @@ type DashboardTrainingDataSnapshot = {
 
 type DashboardTrainingDataValue = DashboardTrainingDataSnapshot & {
   refresh: () => void;
+  reviewsOffline: boolean;
+  retryReviews: () => void;
 };
 
 const DashboardTrainingDataContext = createContext<DashboardTrainingDataValue | null>(null);
@@ -132,9 +135,11 @@ const INITIAL_SNAPSHOT: DashboardTrainingDataSnapshot = {
 
 export function TrainingDataProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<DashboardTrainingDataSnapshot>(INITIAL_SNAPSHOT);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [owner, setOwner] = useState<string | null>(null);
+  const isAuthenticated = Boolean(owner);
+  const [reviewsOffline, setReviewsOffline] = useState(false);
   const [authResolved, setAuthResolved] = useState(false);
-  const disposedRef = useRef(false);
+  const currentOwner = useRef<string | null>(null);
   const cloudPullInFlightRef = useRef<Promise<boolean> | null>(null);
   const noChangePullsRef = useRef(0);
 
@@ -144,11 +149,12 @@ export function TrainingDataProvider({ children }: { children: ReactNode }) {
       setSnapshot(readGuestSnapshot());
       return;
     }
+    if (readActiveProgressionUser() !== owner) return;
     setSnapshot((previous) => ({
       ...readSnapshot(),
       cloudProgressCounters: previous.cloudProgressCounters,
     }));
-  }, [authResolved, isAuthenticated]);
+  }, [authResolved, isAuthenticated, owner]);
 
   const hydrateFromCloud = useCallback(async () => {
     if (!authResolved) return false;
@@ -162,41 +168,53 @@ export function TrainingDataProvider({ children }: { children: ReactNode }) {
     }
 
     const task = (async (): Promise<boolean> => {
-      const pulled = await pullProgressionCloudToLocal();
-      if (disposedRef.current) return false;
+      const pulled = await pullProgressionCloudToLocal().catch(() => null);
+      if (currentOwner.current !== owner) return false;
+      const scoped = readActiveProgressionUser() === owner;
+      setReviewsOffline(!pulled?.reviewsAvailable || !scoped);
+      if (!scoped) {
+        setSnapshot(readGuestSnapshot());
+        return false;
+      }
       const nextSnapshot = readSnapshot();
       setSnapshot((previous) => ({
         ...nextSnapshot,
-        cloudProgressCounters: pulled.progressCounters ?? previous.cloudProgressCounters,
+        cloudProgressCounters: pulled?.progressCounters ?? previous.cloudProgressCounters,
       }));
-      return pulled.appliedAnyCloudState;
+      return pulled?.appliedAnyCloudState ?? false;
     })().finally(() => {
-      cloudPullInFlightRef.current = null;
+      if (cloudPullInFlightRef.current === task) cloudPullInFlightRef.current = null;
     });
 
     cloudPullInFlightRef.current = task;
     return await task;
-  }, [authResolved, isAuthenticated]);
+  }, [authResolved, isAuthenticated, owner]);
 
   useEffect(() => {
     let mounted = true;
-
-    const readAuthState = async () => {
-      const user = await readBrowserSessionUser();
+    let receivedEvent = false;
+    function applyUser(id: string | null) {
       if (!mounted) return;
-      setIsAuthenticated(Boolean(user));
+      if (currentOwner.current !== id) {
+        currentOwner.current = id;
+        cloudPullInFlightRef.current = null;
+        setSnapshot(INITIAL_SNAPSHOT);
+        setReviewsOffline(false);
+      }
+      setOwner(id);
       setAuthResolved(true);
-    };
-
-    void readAuthState();
-
+    }
+    void readBrowserSessionUser().then((user) => {
+      if (!receivedEvent) applyUser(user?.id ?? null);
+    });
     const subscription = subscribeToAuthState((_event, session) => {
-      setIsAuthenticated(Boolean(session?.user));
-      setAuthResolved(true);
+      receivedEvent = true;
+      applyUser(session?.user.id ?? null);
     });
 
     return () => {
       mounted = false;
+      currentOwner.current = null;
       subscription.unsubscribe();
     };
   }, []);
@@ -220,14 +238,10 @@ export function TrainingDataProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    disposedRef.current = false;
     void hydrateFromCloud().then(() => {
-      requestProgressionCloudSync(450);
+      if (currentOwner.current === owner) requestProgressionCloudSync(450);
     });
-    return () => {
-      disposedRef.current = true;
-    };
-  }, [authResolved, hydrateFromCloud, isAuthenticated]);
+  }, [authResolved, hydrateFromCloud, isAuthenticated, owner]);
 
   useEffect(() => {
     if (!authResolved || !isAuthenticated) return;
@@ -294,11 +308,18 @@ export function TrainingDataProvider({ children }: { children: ReactNode }) {
 
     scheduleNextPull();
 
+    const onOnline = () => {
+      lastHydrateAt = 0;
+      onWindowFocus();
+      requestProgressionCloudSync(450);
+    };
+    window.addEventListener("online", onOnline);
     window.addEventListener("focus", onWindowFocus);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       active = false;
+      window.removeEventListener("online", onOnline);
       window.removeEventListener("focus", onWindowFocus);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       clearScheduledPull();
@@ -309,8 +330,10 @@ export function TrainingDataProvider({ children }: { children: ReactNode }) {
     () => ({
       ...snapshot,
       refresh,
+      reviewsOffline,
+      retryReviews: () => { void hydrateFromCloud(); },
     }),
-    [snapshot, refresh],
+    [snapshot, refresh, reviewsOffline, hydrateFromCloud],
   );
 
   return (

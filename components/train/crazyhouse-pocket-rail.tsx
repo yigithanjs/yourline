@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, type PointerEvent as ReactPointerEvent } from "react";
+import { createElement, useRef, type PointerEvent as ReactPointerEvent } from "react";
 
 import type {
   VariantLegalDropDestinations,
@@ -40,6 +40,9 @@ function PocketHalf({
   selectedRole: VariantPocketRole | null;
   side: VariantSide;
 }) {
+  // Chessground cancels touchend during drags, which suppresses the click
+  // needed for tap-to-select. Start a touch drag only after real movement.
+  const touch = useRef<{ id: number; x: number; y: number } | null>(null);
   return (
     <div
       aria-label={`${side} pocket`}
@@ -62,7 +65,7 @@ function PocketHalf({
               aria-pressed={selected}
               disabled={!legal || !visible}
               className={`relative isolate flex items-center justify-center justify-self-center transition ${
-                horizontal ? "h-12 w-12" : "h-16 w-16"
+                horizontal ? "h-12 w-12" : "h-full max-h-16 w-full"
               } ${
                 legal ? "touch-none select-none" : ""
               } ${
@@ -76,17 +79,28 @@ function PocketHalf({
               }`}
               onClick={() => onSelectRole(selected ? null : role)}
               onPointerDown={(event) => {
-                if (!legal) return;
+                if (!legal || !event.isPrimary || event.button !== 0) return;
+                if (event.pointerType === "touch") {
+                  touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                } else onDragRole?.(role, event);
+              }}
+              onPointerMove={(event) => {
+                const start = touch.current;
+                if (!legal || !start || start.id !== event.pointerId) return;
+                if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6) return;
+                touch.current = null;
                 onDragRole?.(role, event);
               }}
+              onPointerUp={() => { touch.current = null; }}
+              onPointerCancel={() => { touch.current = null; }}
             >
               <span
                 aria-hidden
                 className="cg-wrap pointer-events-none relative block overflow-hidden"
                 style={{
-                  height: horizontal ? 46 : 60,
+                  height: horizontal ? 46 : "min(9cqh, 60px)",
                   position: "relative",
-                  width: horizontal ? 46 : 60,
+                  width: horizontal ? 46 : "min(9cqh, 60px)",
                 }}
               >
                 {createElement("piece", {
@@ -122,6 +136,9 @@ export function CrazyhousePocketRail(props: CrazyhousePocketRailProps) {
     <aside
       aria-label="Crazyhouse pockets"
       className="hidden w-20 shrink-0 flex-col overflow-hidden md:flex"
+      // The board sets the rail height. Ten fixed-size slots used to stretch
+      // the board vertically and move the touch targets away from the pieces.
+      style={{ containerType: "size" }}
       data-crazyhouse-pocket-rail
     >
       <PocketHalf

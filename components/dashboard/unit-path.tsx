@@ -1364,7 +1364,7 @@ export function UnitPathContainer() {
   }, [pathname]);
 
   useEffect(() => {
-    if (pathname === "/dashboard") return;
+    if (pathname === "/classic") return;
     try {
       const currentTop = readCurrentDashboardScrollTop();
       lastDashboardScrollYRef.current = Math.max(lastDashboardScrollYRef.current, currentTop);
@@ -1391,7 +1391,7 @@ export function UnitPathContainer() {
   }, [pathname, readCurrentDashboardScrollTop]);
 
   useEffect(() => {
-    if (pathname !== "/dashboard") return;
+    if (pathname !== "/classic") return;
 
     dashboardEntryTimestampRef.current = Date.now();
     autoJumpCancelledByUserRef.current = false;
@@ -1435,7 +1435,7 @@ export function UnitPathContainer() {
     if (typeof window === "undefined") return;
 
     const persistScrollPosition = (force = false) => {
-      const onDashboardRoute = pathnameRef.current === "/dashboard";
+      const onDashboardRoute = pathnameRef.current === "/classic";
       if (!onDashboardRoute && !force) return;
       if (!force && isRestoringScrollRef.current) return;
       try {
@@ -1465,7 +1465,7 @@ export function UnitPathContainer() {
     };
 
     const onScroll = () => {
-      if (pathnameRef.current !== "/dashboard") return;
+      if (pathnameRef.current !== "/classic") return;
       if (isRestoringScrollRef.current) return;
       lastDashboardScrollYRef.current = readCurrentDashboardScrollTop();
       if (scrollPersistRafRef.current !== null) return;
@@ -1483,7 +1483,7 @@ export function UnitPathContainer() {
     const onPageHide = () => persistScrollPosition(true);
     const onBeforeUnload = () => persistScrollPosition(true);
 
-    if (pathnameRef.current === "/dashboard") {
+    if (pathnameRef.current === "/classic") {
       lastDashboardScrollYRef.current = readCurrentDashboardScrollTop();
     }
 
@@ -1533,7 +1533,7 @@ export function UnitPathContainer() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (pathname !== "/dashboard") return;
+    if (pathname !== "/classic") return;
     if (!progressLoaded) {
       dashboardScrollDebug("restore-skip:progress-not-loaded");
       return;

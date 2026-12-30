@@ -58,6 +58,17 @@ describe("due review pack recovery", () => {
     expect(await loadDueReviewPack({ ...base, loadLocal: rows, loadDatabase: failed })).toEqual([{ id: pg }]);
     expect(await loadDueReviewPack({ ...base, loadLocal: rows, loadDatabase: rows })).toEqual([{ id: pg }, { id: uuid }]);
   });
+  it("keeps the first due occurrence and discards results after a route change", async () => {
+    const loadDatabase = vi.fn(rows);
+    const pack = { ...base, ids: [uuid, uuid, pg], loadLocal: rows, loadDatabase };
+    expect(await loadDueReviewPack(pack)).toEqual([{ id: uuid }, { id: pg }]);
+    expect(loadDatabase).toHaveBeenCalledWith([uuid]);
+    let cancelled = false;
+    expect(await loadDueReviewPack({
+      ...pack, cancelled: () => cancelled,
+      loadDatabase: async (ids) => { cancelled = true; return rows(ids); },
+    })).toEqual([]);
+  });
   it("looks past missing positions without rescanning local games", async () => {
     const loadLocal = vi.fn(async () => [{ id: pg } as PositionRow]);
     const ids = [...Array.from({ length: 120 }, (_, i) => "gone-" + i), pg];

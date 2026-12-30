@@ -1,0 +1,403 @@
+.navStudy .switcher {
+  display: flex;
+  align-items: center;
+}
+.navStudy .switcher select {
+  color: #30241e;
+  background: #edddbf;
+  border-radius: 24px;
+  font: 600 13px system-ui;
+  padding: 8px;
+  cursor: pointer;
+}
+.navStudy .switcher button {
+  padding: 8px;
+}
+.navStudy .switcher button:hover {
+  background: #ffffff15;
+}
+.navStudy aside button {
+  cursor: pointer;
+}
+.navStudy:is(.gallery, .chronometer, .library) .mast {
+  min-height: 74px;
+}
+.navStudy:is(.gallery, .chronometer, .library) nav a {
+  height: 40px;
+}
+.navStudy.gallery aside {
+  padding: 0;
+  background: #171412;
+  width: 242px;
+}
+.navStudy.gallery :is(.mast, .account) {
+  padding-inline: 18px;
+}
+.navStudy.gallery nav a {
+  margin-inline: 14px;
+}
+.exhibit {
+  height: clamp(155px, 30vh, 295px);
+  background-size: cover;
+  background-position: 50% 24%;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  padding: 18px;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.exhibit > button {
+  text-align: left;
+  color: #f7d5a4;
+  font: 15px Georgia;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 6px #000;
+}
+.exhibit strong {
+  display: block;
+  color: #fff3df;
+  font: 32px Georgia;
+  letter-spacing: -1px;
+}
+.exhibit div {
+  display: flex;
+  gap: 4px;
+}
+.exhibit div button {
+  flex: 1;
+  height: 22px;
+  background: linear-gradient(#ffffff52, #ffffff52) center/100% 3px no-repeat;
+}
+.exhibit div button:is(:hover, [aria-current]) {
+  background-image: linear-gradient(#f2c083, #f2c083);
+}
+.navStudy.ledger {
+  --ink: #e2dbcb;
+  --panel: #212320;
+  --accent: #f0b560;
+}
+.navStudy.ledger aside {
+  width: 266px;
+  padding-inline: 22px;
+  background:
+    repeating-linear-gradient(90deg, #ffffff03 0 1px, transparent 1px 4px),
+    var(--panel);
+}
+.navStudy.ledger .mast {
+  border-bottom: 4px double #afa78e75;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 32px;
+  min-height: 110px;
+}
+.navStudy.ledger .mast a {
+  font: 600 19px Georgia;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.navStudy.ledger .mast a svg,
+.navStudy.ledger .mast i {
+  display: none;
+}
+.navStudy.ledger nav a {
+  height: 60px;
+  margin: 0;
+  border-bottom: 1px solid #e1d1b131;
+  padding: 0 5px;
+  font: 19px Georgia;
+  border-radius: 0;
+}
+.navStudy.ledger nav a[aria-current] {
+  background: none;
+  border-color: currentColor;
+  font-style: italic;
+}
+.navStudy.ledger nav em {
+  font: 11px monospace;
+  color: #b69974;
+  margin-right: 6px;
+}
+.navStudy.tiles aside {
+  background: #151413;
+  width: 275px;
+}
+.navStudy.tiles nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-content: start;
+}
+.navStudy.tiles nav > div:first-child {
+  grid-column: 1/-1;
+}
+.navStudy.tiles nav a {
+  height: 105px;
+  border-radius: 14px;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  background: #242220;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  border: 1px solid #ffffff0b;
+}
+.navStudy.tiles nav a svg {
+  width: 25px;
+  height: 25px;
+  color: #cfa77b;
+}
+.navStudy.tiles nav a:hover {
+  background: #35312b;
+}
+.navStudy.tiles nav a[aria-current] {
+  background: linear-gradient(115deg, #923723, #b95436);
+  flex-direction: row;
+  height: 68px;
+  padding: 16px;
+  font-size: 15px;
+  color: #fff0da;
+}
+.navStudy.tiles nav a[aria-current] svg {
+  color: inherit;
+}
+.navStudy.ribbon {
+  --ink: #f3dece;
+  --accent: #ffdb9f;
+  --panel: #551e24;
+  --selected: #f2dbb8;
+  --faint: #c0998c;
+}
+.navStudy.ribbon aside {
+  width: 235px;
+  padding: 0 0 0 18px;
+  background:
+    linear-gradient(
+      90deg,
+      #290c1390,
+      transparent 7%,
+      #ffffff06 10%,
+      transparent 18%
+    ),
+    repeating-linear-gradient(0deg, #ffffff03 0 1px, transparent 1px 3px),
+    var(--panel);
+  box-shadow:
+    inset -6px 0 10px #20081255,
+    inset 9px 0 #321215,
+    inset 10px 0 #c7996399;
+}
+.navStudy.ribbon .mast {
+  margin: 0 14px 28px 6px;
+  border-bottom: 1px solid #e0b37850;
+  height: 115px;
+}
+.navStudy.ribbon nav a {
+  border-radius: 6px 0 0 6px;
+  margin: 7px 0;
+  height: 48px;
+  font: 17px Georgia;
+}
+.navStudy.ribbon nav a[aria-current] {
+  color: #521d20;
+  box-shadow: 0 5px 9px #21080b40;
+  margin-bottom: 30px;
+}
+.navStudy.ribbon nav div:nth-child(6) {
+  border-top: 1px solid #e0b37850;
+  margin-top: 25px;
+  padding-top: 15px;
+}
+.navStudy.library aside {
+  background: #191918;
+  width: 248px;
+  --selected: #282827;
+  --accent: #eee6da;
+}
+.navStudy.library .shelfTitle,
+.navStudy.library .shelf button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+}
+.shelfTitle {
+  justify-content: space-between;
+  padding: 12px 15px;
+  font: 11px system-ui;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.shelfTitle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.shelf {
+  overflow: auto;
+  max-height: clamp(130px, calc(100dvh - 526px), 410px);
+  scrollbar-width: thin;
+  scrollbar-color: #564b3a transparent;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.shelf button {
+  gap: 10px;
+  font: 16px Georgia;
+  padding: 6px 13px;
+}
+.shelf i {
+  width: 28px;
+  height: 28px;
+  background-size: cover;
+  border-radius: 50%;
+}
+.shelf time {
+  margin-left: auto;
+  font: 11px monospace;
+  opacity: 0.65;
+}
+.shelf button:is(:hover, [aria-current]) {
+  background: #372d22;
+  color: #ebc088;
+  border-radius: 8px;
+}
+.navStudy.studio aside {
+  width: 110px;
+  margin: 12px;
+  height: calc(100dvh - 24px);
+  top: 12px;
+  border: 1px solid #ffffff12;
+  border-radius: 23px;
+  background: #252423;
+  padding: 0 7px;
+  --selected: #e4c196;
+}
+.navStudy.studio .mast {
+  justify-content: center;
+  min-height: 75px;
+}
+.navStudy.studio .mast svg {
+  margin: 0;
+}
+.navStudy.studio nav a {
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+  font-size: 11px;
+  padding: 0;
+  border-radius: 16px;
+  height: clamp(57px, 9vh, 76px);
+}
+.navStudy.studio nav a[aria-current] {
+  color: #211b14;
+}
+.navStudy.studio .account {
+  padding-inline: 16px;
+}
+
+.navStudy.chronometer aside {
+  width: 266px;
+  background: linear-gradient(#2a231b, #151411 60%);
+  box-shadow: inset -1px 0 #caa76a45;
+}
+.instrument {
+  margin: 5px auto 16px;
+  padding-top: 7px;
+}
+.clock {
+  margin: auto;
+  width: 214px;
+  height: 214px;
+  border-radius: 50%;
+  position: relative;
+  background:
+    radial-gradient(circle, #29231b 48%, #181613 49% 59%, transparent 60%),
+    repeating-conic-gradient(#51432d 0deg 0.5deg, transparent 0.5deg 4deg),
+    #e6c997;
+  box-shadow:
+    0 0 0 2px #53331a,
+    0 0 0 4px #e4bd7a,
+    0 0 0 6px #735639,
+    0 10px 25px #0009,
+    inset 0 0 14px #623814;
+}
+.clock button,
+.clock output {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #e6c997;
+  color: #261d11;
+  font: 600 12px Georgia;
+  width: 26px;
+  height: 26px;
+}
+.clock button:is(:hover, [aria-current]) {
+  background: #9e3925;
+  color: white;
+  box-shadow: 0 1px 5px #32180c99;
+}
+.clock .face {
+  position: absolute;
+  inset: 23%;
+  border-radius: 50%;
+  background-size: cover;
+  box-shadow:
+    0 0 0 2px #c5a269,
+    0 0 0 5px #1c1814,
+    inset 0 0 14px #0007;
+}
+.clock .hand {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 37%;
+  background: #ed6c44;
+  clip-path: polygon(50% 0, 100% 30%, 0 30%);
+  transform-origin: bottom;
+  transition: transform 0.32s ease;
+}
+.clock output {
+  left: 50%;
+  top: 87%;
+  border-radius: 4px;
+  width: 68px;
+  background: #241d16;
+  color: #f7dda3;
+  text-align: center;
+  font: 20px/26px Georgia;
+  letter-spacing: 2px;
+  box-shadow: 0 0 0 1px #b18f55;
+}
+.readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  color: #f6dfb5;
+  font: 21px Georgia;
+}
+.readout button {
+  padding: 6px;
+}
+.readout button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+@media (max-width: 370px) {
+  .navStudy .switcher select {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .navStudy .switcher button {
+    padding: 4px;
+  }
+  .navStudy .switcher {
+    right: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock .hand {
+    transition: none;
+  }
+}

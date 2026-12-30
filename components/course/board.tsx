@@ -1,0 +1,133 @@
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Chess } from "chess.js";
+import {
+  Chessground,
+  type ChessgroundApi,
+  type ChessgroundKey as Key,
+} from "@/components/chessboard/chessground-runtime";
+import type { DrawShape } from "chessground/draw";
+import type { Mark } from "@/lib/course/model";
+
+export function Board({
+  fen,
+  side,
+  last,
+  marks,
+  onMove,
+  onDraw,
+  children,
+  dim = false,
+  cueTurn = false,
+}: {
+  fen: string;
+  side: "white" | "black";
+  last?: string;
+  marks: Mark[];
+  onMove?: (san: string) => void;
+  onDraw?: (m: Mark[]) => void;
+  children?: React.ReactNode;
+  dim?: boolean;
+  cueTurn?: boolean;
+}) {
+  const host = useRef<HTMLDivElement>(null),
+    api = useRef<ChessgroundApi | null>(null);
+  const initial = useRef({ fen, orientation: side });
+  const [choices, setChoices] = useState<string[]>([]);
+  const move = useRef(onMove),
+    draw = useRef(onDraw);
+  useLayoutEffect(() => {
+    move.current = onMove;
+    draw.current = onDraw;
+  });
+  useLayoutEffect(() => {
+    const board = Chessground(host.current!, {
+      // A scene starts at its own position. Never animate from the initial array.
+      ...initial.current,
+      coordinates: true,
+      movable: { free: false },
+      premovable: { enabled: false },
+      drawable: {
+        enabled: true,
+        onChange: (shapes) =>
+          draw.current?.(
+            shapes.map(({ orig, dest, brush }) => ({
+              orig,
+              dest,
+              brush: (brush as Mark["brush"]) ?? "green",
+            })),
+          ),
+      },
+      animation: { duration: 210, enabled: true },
+    });
+    api.current = board;
+    return () => {
+      board.destroy();
+      api.current = null;
+    };
+  }, []);
+  const active = !!onMove;
+  useLayoutEffect(() => {
+    const ch = new Chess(fen),
+      dests = new Map<Key, Key[]>();
+    if (active)
+      for (const m of ch.moves({ verbose: true }))
+        dests.set(m.from, [...(dests.get(m.from) ?? []), m.to]);
+    const color = ch.turn() === "w" ? "white" : "black";
+    api.current?.set({
+      // A drag may already have put every piece where it belongs.
+      ...(api.current.getFen() === fen.split(" ")[0] ? {} : { fen }),
+      orientation: side,
+      lastMove: last
+        ? [last.slice(0, 2) as Key, last.slice(2, 4) as Key]
+        : undefined,
+      turnColor: color,
+      check: ch.inCheck(),
+      movable: {
+        color: active ? color : undefined,
+        dests,
+        events: {
+          after: (a, b) => {
+            const legal = ch
+              .moves({ verbose: true })
+              .filter((m) => m.from === a && m.to === b)
+              .map((m) => m.san);
+            if (legal.length > 1) setChoices(legal);
+            else if (legal[0]) move.current?.(legal[0]);
+          },
+        },
+      },
+    });
+    api.current?.setShapes([]);
+  }, [fen, side, last, active]);
+  const serialized = JSON.stringify(marks);
+  useEffect(() => {
+    const shapes = JSON.parse(serialized) as DrawShape[];
+    if (draw.current) api.current?.setShapes(shapes);
+    else api.current?.setAutoShapes(shapes);
+  }, [serialized, fen, side, active]);
+  return (
+    <div
+      className={"courseBoard" + (dim ? " alternate" : "")}
+      data-your-turn={cueTurn && active && !choices.length ? "" : undefined}
+    >
+      <div ref={host} />
+      {children}
+      {choices.length > 0 && (
+        <div className="promote">
+          {choices.map((san) => (
+            <button
+              key={san}
+              onClick={() => {
+                setChoices([]);
+                onMove?.(san);
+              }}
+            >
+              {san}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

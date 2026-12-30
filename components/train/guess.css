@@ -1,0 +1,275 @@
+.gt .rsSetup {
+  max-width: 960px;
+  grid-template-columns: 1fr 1fr;
+}
+.gtPrint {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 385px);
+  transform: rotate(-4deg);
+  padding: 14px 14px 42px;
+  background: #e2cfad;
+  box-shadow:
+    0 30px 36px #0007,
+    0 2px 3px #0007;
+}
+.gtPrint:before {
+  content: "";
+  position: absolute;
+  width: 34%;
+  height: 32px;
+  background: #ceb99388;
+  top: -9px;
+  left: 33%;
+  transform: rotate(8deg);
+  z-index: 1;
+}
+.gtPrint img {
+  width: 100%;
+  aspect-ratio: 0.88;
+  object-fit: cover;
+  filter: sepia(0.42);
+}
+.gtPrint em {
+  position: absolute;
+  right: 22px;
+  bottom: 5px;
+  color: #583928;
+  font: italic 22px Georgia;
+}
+.gtTitle {
+  font: italic 23px Georgia;
+  color: var(--gold);
+  margin-bottom: 18px;
+}
+.gt .rsStart {
+  margin-top: 32px;
+}
+.gtStep,
+.gtBack {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--muted);
+  margin-top: 32px;
+  font-size: 13px;
+}
+.gtStep button {
+  border: 1px solid var(--edge);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.gt-sheet {
+  background:
+    radial-gradient(ellipse at 70% 55%, #483625, transparent 68%), #191715;
+}
+.gtPaper {
+  position: relative;
+  width: min(100%, 395px);
+  justify-self: center;
+  transform: rotate(4deg);
+  font: 18px Georgia;
+  color: #41291a;
+  background: linear-gradient(115deg, #d6c3a0, #fff2d9 52%, #dfcfae);
+  padding: 30px;
+  box-shadow:
+    -8px 8px #bcaa8b,
+    -10px 10px 40px #0009;
+}
+.gtPaper header,
+.gtPlayer {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.gtPaper header img {
+  width: 26%;
+  aspect-ratio: 0.85;
+  object-fit: cover;
+  filter: sepia(0.5);
+  mix-blend-mode: multiply;
+}
+.gtPaper header b {
+  font: 26px Georgia;
+}
+.gtPaper strong {
+  position: absolute;
+  right: 16px;
+  bottom: 15px;
+  transform: rotate(-14deg);
+  border: 3px double;
+  padding: 5px 15px;
+  color: #983d29;
+  opacity: 0.8;
+  font: 24px monospace;
+}
+.gtRows {
+  margin: 24px 0 15px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 2px solid;
+}
+.gtRows > * {
+  border-bottom: 1px solid #34251d55;
+  padding: 10px;
+  font-size: 16px;
+  white-space: pre;
+}
+.gtRows > *:nth-child(odd) {
+  border-right: 1px solid #34251d55;
+}
+.gtRows span:nth-child(3) {
+  color: #a73c23;
+  font-weight: bold;
+}
+.gtPlayer {
+  margin-bottom: 32px;
+  font: 23px Georgia;
+}
+.gtPlayer img {
+  object-fit: cover;
+  width: 74px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: sepia(0.34);
+}
+.gtPlayer small {
+  margin-top: 7px;
+  font: 14px system-ui;
+}
+.gt .rsSession > div:first-child {
+  width: 100%;
+  min-width: 0;
+}
+.gt .rsSession {
+  max-width: min(1040px, calc(158svh - 290px));
+}
+@media (max-width: 920px) {
+  .gt .rsSetup,
+  .gt .rsSession {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+  }
+  .gtPrint {
+    width: min(58%, 225px);
+    padding: 8px 8px 28px;
+  }
+  .gtPrint em {
+    font-size: 16px;
+  }
+  .gt .rsStart,
+  .gtStep,
+  .gtBack {
+    margin-top: 16px;
+  }
+  .gtPaper {
+    grid-row: 1;
+    font-size: 14px;
+    max-width: 260px;
+    padding: 15px;
+  }
+  .gtPaper header b {
+    font-size: 19px;
+  }
+  .gtRows > * {
+    padding: 5px;
+    font-size: 13px;
+  }
+  .gtRows {
+    margin: 12px 0;
+  }
+  .gtPlayer {
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+  .gtPlayer img {
+    width: 50px;
+  }
+  .gt .rsSession h2 {
+    font-size: 28px;
+  }
+}
+
+.gtOptions {
+  font-size: 14px;
+  color: #cdbfae;
+  margin-top: 24px;
+  width: min(100%, 320px);
+}
+.gtOptions summary {
+  cursor: pointer;
+}
+.gtOptions select {
+  display: block;
+  width: 100%;
+  background: #28221c;
+  color: #f3e6ce;
+  padding: 10px;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+.gtOptions fieldset {
+  min-width: 0;
+}
+.gtOptions label {
+  display: block;
+  margin-top: 14px;
+}
+.gtOptions fieldset > button {
+  color: #e8bd88;
+  padding: 8px 0;
+}
+.gtFocus {
+  margin: auto 0;
+  color: #f3e6ce;
+}
+.gtFocus h2 {
+  font: 36px/1.08 Georgia;
+  letter-spacing: -0.04em;
+}
+.gtFocus p,
+.gtFocus small,
+.gtFocus button {
+  color: #cdbfae;
+}
+.gtFocus p {
+  margin-top: 16px;
+}
+.gtFocus button {
+  font-size: 14px;
+}
+.matchSession [data-quick-play-side-panel] > div:has(.gtFocus) {
+  background: transparent !important;
+  border: 0;
+  box-shadow: none;
+}
+
+.gtPlayer small {
+  display: block;
+}
+.gtPlayer img {
+  flex-shrink: 0;
+}
+
+.gtFlip { display: none; }
+@media (max-width: 1279px) {
+  .matchSession:has(.gtFocus) [data-board-toolbar] { display: none; }
+  .matchSession [data-quick-play-side-panel] > div:has(.gtFocus) {
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+  }
+  .gtFocus { margin: 0 auto; width: min(100%, 560px); }
+  .gtFocus h2 { font-size: clamp(24px, 6vw, 30px); }
+  .gtFocus p { margin-top: 6px; }
+  .gtFocus .gtPlayer { gap: 10px; margin-bottom: 10px; font-size: 18px; }
+  .gtFocus .gtPlayer small { margin-top: 2px; font-size: 13px; }
+  .gtFocus .gtPlayer img { width: 42px; height: 42px; }
+  .gtFocusActions { margin-top: 6px; justify-content: flex-end; gap: 16px; }
+  .gtFocusActions button { min-height: 44px; }
+  .gtFlip { display: inline-block; }
+}

@@ -160,45 +160,62 @@ export function exportRegisteredStorage(): ExportedStorageSnapshot {
   };
 }
 
-export function importRegisteredStorage(payload: unknown): ImportStorageResult {
-  const result: ImportStorageResult = { applied: [], skipped: [], errors: [] };
-  if (!canUseClientStorage()) return result;
+// Validate the entire file before overwriting any browser data. A normal
+// startup migration can discard malformed entries, which is unsafe for restore.
+export function prepareStorageImport(payload: unknown): StoredEntry[] {
   if (!isRecord(payload) || payload.version !== 1 || !Array.isArray(payload.entries)) {
-    result.errors.push("Invalid backup payload shape.");
-    return result;
+    throw Error("Choose a Yourline backup file.");
   }
-
+  const pending = new Map<string, StoredEntry>();
   for (const entry of payload.entries) {
     if (!isRecord(entry) || typeof entry.key !== "string" || !("value" in entry)) {
-      result.skipped.push("unknown-entry");
-      continue;
+      throw Error("This backup contains an incomplete entry.");
     }
-    const schema = [...registry.values()].find((item) => item.key === entry.key);
-    if (!schema) {
-      result.skipped.push(entry.key);
-      continue;
+    const schema = [...registry.values()].find(item => item.key === entry.key);
+    if (!schema || pending.has(entry.key)) throw Error("This backup contains unknown or duplicate data.");
+    const envelope = isEnvelope(entry.value) ? entry.value : null;
+    if (envelope && (!Number.isInteger(envelope.version) || envelope.version < 1 || envelope.version > schema.version)) {
+      throw Error("This backup uses an unsupported version.");
     }
-    try {
-      const loaded = isEnvelope(entry.value) ? entry.value.data : entry.value;
-      const normalized =
-        schema.validate(loaded)
-          ? loaded
-          : schema.migrate?.(entry.value) ?? schema.migrate?.(loaded) ?? null;
+    let value = envelope ? envelope.data : entry.value;
+    if (!schema.validate(value)) {
+      // Only earlier settings have a compatible partial-object migration.
+      if (schema.id !== "quick_play_settings" || envelope?.version === schema.version ||
+          !isRecord(value) || !Object.keys(value).some(key => Object.hasOwn(schema.fallback as object, key))) {
+        throw Error("This backup contains invalid training data.");
+      }
+      value = schema.migrate?.(value);
+      if (!schema.validate(value)) throw Error("This backup contains invalid settings.");
+    }
+    pending.set(entry.key, { key: entry.key, value: toEnvelope(schema, value) });
+  }
+  if (!pending.size) throw Error("This backup is empty.");
+  return [...pending.values()];
+}
 
-      if (normalized === null || !schema.validate(normalized)) {
-        result.errors.push(schema.key);
-        continue;
+export function importRegisteredStorage(payload: unknown): ImportStorageResult {
+  const result: ImportStorageResult = { applied: [], skipped: [], errors: [] };
+  const previous = new Map<string, string | null>();
+  try {
+    const entries = prepareStorageImport(payload);
+    for (const { key, value } of entries) {
+      previous.set(key, window.localStorage.getItem(key));
+      window.localStorage.setItem(key, JSON.stringify(value));
+      result.applied.push(key);
+    }
+  } catch {
+    result.errors.push("Restore failed.");
+    for (const key of [...result.applied].reverse()) {
+      try {
+        const old = previous.get(key);
+        if (old == null) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, old);
+        result.applied = result.applied.filter(item => item !== key);
+      } catch {
+        result.errors.push(key);
       }
-      if (writeSchema(schema as StorageSchema<unknown>, normalized)) {
-        result.applied.push(schema.key);
-      } else {
-        result.errors.push(schema.key);
-      }
-    } catch {
-      result.errors.push(schema.key);
     }
   }
-
   return result;
 }
 

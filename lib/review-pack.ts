@@ -14,17 +14,19 @@ export async function loadDueReviewPack({
   loadLocal: Loader;
   cancelled: () => boolean;
 }): Promise<PositionRow[]> {
+  if (limit <= 0 || cancelled()) return [];
+  const uniqueIds = [...new Set(ids)];
   const byId = new Map<string, PositionRow>();
-  const local = ids.filter((id) => !isUuid(id));
+  const local = uniqueIds.filter((id) => !isUuid(id));
   if (local.length) {
     const rows = await loadLocal(local).catch(() => []);
     for (const row of rows) byId.set(row.id, row);
   }
   let databaseFailed = false;
   const result: PositionRow[] = [];
-  for (let offset = 0; offset < ids.length && result.length < limit; offset += 100) {
+  for (let offset = 0; offset < uniqueIds.length && result.length < limit; offset += 100) {
     if (cancelled()) return [];
-    const batch = ids.slice(offset, offset + 100);
+    const batch = uniqueIds.slice(offset, offset + 100);
     const database = batch.filter(isUuid);
     if (database.length && !databaseFailed) {
       try {
@@ -33,6 +35,7 @@ export async function loadDueReviewPack({
         databaseFailed = true;
       }
     }
+    if (cancelled()) return [];
     for (const id of batch) {
       const row = byId.get(id);
       if (row) result.push(row);

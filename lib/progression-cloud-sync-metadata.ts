@@ -1,5 +1,7 @@
 "use client";
 
+import { restoreClassic } from "@/lib/training-path-progress";
+import { restoreReviews } from "@/lib/training-spaced-repetition";
 import { clearLocalAccountData } from "@/lib/local-account-storage";
 import {
   PROGRESSION_SYNC_METADATA_VERSION,
@@ -38,12 +40,13 @@ function normalizeDomainSyncCursors(
   const next = createDomainSyncCursors(fallbackValue);
   for (const domain of SYNC_DOMAINS) {
     const parsed = normalizeSyncCursorValue(source[domain]);
-    next[domain] = parsed ?? fallback[domain];
+    // An explicit null means this domain has never synced successfully.
+    next[domain] = source[domain] === null ? null : parsed ?? fallback[domain];
   }
   return next;
 }
 
-function readActiveProgressionUser(): string | null {
+export function readActiveProgressionUser(): string | null {
   if (typeof window === "undefined") return null;
   try {
     const value = window.localStorage.getItem(ACTIVE_PROGRESSION_USER_KEY);
@@ -68,14 +71,13 @@ function resetLocalProgressionStateForAccountSwitch(): void {
 
 export function ensureLocalProgressionScope(userId: string): void {
   const previousUserId = readActiveProgressionUser();
-  if (!previousUserId) {
-    resetLocalProgressionStateForAccountSwitch();
-    writeActiveProgressionUser(userId);
-    return;
-  }
   if (previousUserId === userId) return;
   resetLocalProgressionStateForAccountSwitch();
   writeActiveProgressionUser(userId);
+  if (readActiveProgressionUser() === userId) {
+    restoreClassic(userId);
+    restoreReviews(userId);
+  }
 }
 
 function createDefaultSyncMetadata(): SyncMetadata {

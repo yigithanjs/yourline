@@ -1,0 +1,296 @@
+.navStudy {
+  display: flex;
+  min-height: 100vh;
+  background: #131211;
+  --ink: #c8c1b4;
+  --accent: #e6bf88;
+  --faint: #91887c;
+  --line: #ffffff14;
+  --panel: #1b1917;
+  --selected: #393028;
+}
+.navStudy main {
+  min-width: 0;
+  flex: 1;
+}
+.navStudy aside {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100dvh;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--ink);
+  border-right: 1px solid var(--line);
+  padding: 0 16px;
+  z-index: 10;
+}
+.navStudy.club aside:before {
+  content: "";
+  position: absolute;
+  inset: auto 0 72px;
+  height: min(20vh, calc(100vh - 600px));
+  background: url(/journey/cities.webp) left top/200% auto;
+  filter: grayscale(1);
+  opacity: 0.17;
+  mask-image: linear-gradient(transparent, #000 80%);
+  pointer-events: none;
+}
+.navStudy .mast,
+.navStudy .mast a,
+.navStudy nav a,
+.navStudy .eras button {
+  display: flex;
+  align-items: center;
+}
+.navStudy .mast {
+  min-height: 94px;
+  justify-content: space-between;
+  padding: 0 9px;
+}
+.navStudy .mast a {
+  font: bold 30px Georgia;
+  letter-spacing: -1.6px;
+  color: #f7eede;
+}
+.navStudy .mast i,
+.navStudy .mast a svg {
+  color: var(--accent);
+  margin-right: 8px;
+}
+.navStudy .mast button,
+.navStudy .growMenu {
+  color: var(--faint);
+  cursor: pointer;
+}
+.navStudy .mast button svg {
+  width: 17px;
+}
+.navStudy nav {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.navStudy nav a {
+  position: relative;
+  gap: 13px;
+  padding: 0 15px;
+  height: 46px;
+  border-radius: 8px;
+  font: 500 14px system-ui;
+  margin: 3px 0;
+}
+.navStudy nav a svg,
+.navStudy .growMenu svg {
+  width: 19px;
+  stroke-width: 1.6;
+}
+.navStudy nav a svg:nth-child(2) {
+  margin-left: auto;
+  width: 14px;
+}
+.navStudy nav a:hover,
+.navStudy .eras button:hover {
+  background: var(--line);
+  color: var(--accent);
+}
+.navStudy nav a[aria-current] {
+  color: var(--accent);
+  background: var(--selected);
+}
+.navStudy.club nav a[aria-current] {
+  box-shadow: inset 0 0 0 1px #d7a87922;
+}
+.navStudy nav small {
+  display: block;
+  letter-spacing: 1.8px;
+  font: 600 10px system-ui;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 29px 15px 8px;
+}
+.navStudy .account {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  position: relative;
+}
+.navStudy.index {
+  --panel: #e5dac5;
+  --ink: #40382f;
+  --faint: #76654b;
+  --accent: #842f20;
+  --selected: #d9c9ae;
+  --line: #67483324;
+}
+.navStudy.index aside {
+  width: 265px;
+  box-shadow: inset -6px 0 12px #6b411513;
+  background:
+    linear-gradient(#e9dfcded, #dfd2bbea),
+    url(/journey/cities.webp) center/cover;
+}
+.navStudy.index .mast {
+  min-height: 78px;
+  border-bottom: 3px double var(--line);
+  margin-bottom: 14px;
+}
+.navStudy.index .mast a {
+  color: #211d19;
+}
+.navStudy.index nav a {
+  height: 39px;
+  font: 17px Georgia;
+}
+.navStudy.index nav a[aria-current] {
+  font-weight: bold;
+}
+.navStudy .eras {
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.navStudy .eras button {
+  width: 100%;
+  font: 15px Georgia;
+  gap: 13px;
+  cursor: pointer;
+  padding: 8px 14px;
+  border-radius: 4px;
+}
+.navStudy .eras em {
+  font: 11px monospace;
+  opacity: 0.65;
+}
+.navStudy .eras button[aria-current] {
+  font-weight: bold;
+  color: var(--accent);
+}
+.navStudy.index .account {
+  background: #292520;
+  margin: 0 -16px;
+  padding: 8px 16px;
+}
+.navStudy.rail aside {
+  width: 80px;
+  padding: 0 10px;
+  background: #141311;
+}
+.navStudy.rail .mast,
+.navStudy.rail nav a {
+  justify-content: center;
+  padding: 0;
+}
+.navStudy.rail .mast a svg {
+  margin: 0;
+}
+.navStudy.rail nav {
+  overflow: visible;
+}
+.navStudy.rail nav a {
+  width: 46px;
+  height: 46px;
+  margin: 6px auto;
+  border-radius: 50%;
+}
+.navStudy.rail nav a svg {
+  width: 21px;
+}
+.navStudy.rail nav a[aria-current] {
+  background: #a64d34;
+  color: #fff3dc;
+}
+.navStudy.rail nav a span {
+  display: none;
+  position: absolute;
+  left: 56px;
+  background: #f3e8d7;
+  color: #24201b;
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0005;
+}
+.navStudy.rail nav a:is(:hover, :focus-visible) span {
+  display: block;
+}
+.navStudy.rail nav div:is(:first-child, :nth-child(5)) {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 15px;
+}
+.navStudy .growMenu {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+.navStudy .switcher,
+.navStudy .smallMenu {
+  position: fixed;
+  z-index: 9;
+  right: 72px;
+  bottom: 22px;
+  border: 1px solid #52483e;
+  background: #201e1b;
+  padding: 5px;
+  border-radius: 40px;
+  box-shadow: 0 5px 20px #0006;
+}
+.navStudy .switcher button {
+  color: #ccc2b3;
+  font: 500 13px system-ui;
+  padding: 8px 17px;
+  border-radius: 30px;
+  cursor: pointer;
+}
+.navStudy .switcher button[aria-pressed="true"] {
+  background: #edddbf;
+  color: #30271f;
+}
+.navStudy .smallMenu {
+  display: none;
+}
+.navStudy .archiveLinks {
+  padding-bottom: 90px;
+}
+@media (max-width: 920px) {
+  .navStudy:not(.expanded) aside {
+    display: none;
+  }
+  .navStudy .smallMenu {
+    display: block;
+    left: 12px;
+    right: auto;
+    padding: 10px;
+    color: #eee;
+  }
+  .navStudy .switcher {
+    right: 60px;
+  }
+  .navStudy .switcher button {
+    padding: 8px 9px;
+  }
+  .navStudy.expanded aside {
+    position: fixed;
+    left: 0;
+  }
+  .navStudy .veil {
+    position: fixed;
+    inset: 0;
+    background: #0009;
+    z-index: 10;
+  }
+}
+@media (max-height: 690px) {
+  .navStudy.rail nav a {
+    height: 34px;
+    width: 34px;
+    margin: 1px auto;
+  }
+  .navStudy .mast {
+    min-height: 60px;
+  }
+}

@@ -3,7 +3,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
 const artifactDir = path.join(process.cwd(), ".codex-artifacts");
@@ -46,10 +46,10 @@ await page.goto(`${baseUrl}/train/rating-sparring/crazyhouse`, { waitUntil: "net
 if (!(await page.evaluate(() => window.crossOriginIsolated))) {
   throw new Error("Crazyhouse Rating Sparring is not cross-origin isolated.");
 }
-const ratingBand = page.getByLabel("Crazyhouse Rating Sparring rating band");
-await ratingBand.selectOption("1600");
+const ratingBand = page.getByLabel("Lichess rating");
+await ratingBand.fill("1600");
 await page.reload({ waitUntil: "networkidle" });
-if ((await page.getByLabel("Crazyhouse Rating Sparring rating band").inputValue()) !== "1600") {
+if ((await page.getByLabel("Lichess rating").inputValue()) !== "1600") {
   throw new Error("Crazyhouse did not restore its latest selected rating band.");
 }
 await page.evaluate((fixtureMetadata) => {
@@ -88,16 +88,17 @@ await page.evaluate((fixtureMetadata) => {
   });
 }, metadata);
 await page.reload({ waitUntil: "networkidle" });
-await page.getByRole("button", { name: "Recent sets" }).click();
+await page.getByRole("button", { name: "Recent games" }).click();
 await page.getByText("Crazyhouse recent-set probe", { exact: true }).waitFor();
 await page.getByRole("button", { name: "Delete" }).click();
 await page.getByText("No saved Crazyhouse sets yet.", { exact: true }).waitFor();
+await page.getByRole("button", { name: /^black$/i }).click();
 const setupPreloadRequest = page.waitForRequest(
   (request) => request.url().includes("/variant-runtime/networks/crazyhouse-"),
   { timeout: 30000 },
 );
 await page.getByRole("button", { name: "Get a game" }).click();
-await page.getByText("CrazyhouseFixtureBlack", { exact: true }).waitFor();
+await page.getByText(/CrazyhouseFixtureBlack/).first().waitFor();
 await setupPreloadRequest;
 if (setupNetworkRequests.length !== 1) {
   throw new Error(`Crazyhouse setup preload requested ${setupNetworkRequests.length} NNUE networks.`);
