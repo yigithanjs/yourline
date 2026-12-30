@@ -13,6 +13,7 @@ async function visibility(page: Page, hidden: boolean) {
 
 test("Philidor keeps the board and Continue visible when rotated", async ({ page }) => {
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await button(page, "Auto-advance").tap();
   for (const [width, height] of [[375,667], [667,375], [812,375], [844,390], [320,640]]) {
     await page.setViewportSize({ width, height });
@@ -25,6 +26,7 @@ test("Philidor keeps the board and Continue visible when rotated", async ({ page
 
 test("pausing and backgrounding preserve the remaining reflection time", async ({ page }) => {
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await button(page, "Mute voice").tap();
   const voice = page.locator(".coach audio");
   await expect.poll(() => voice.evaluate((el: HTMLAudioElement) => el.duration)).toBeGreaterThan(0);
@@ -52,6 +54,7 @@ test("a pending narration request falls back to reading and never replays late",
     };
   });
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await expect(page.locator(".coach .unread").first()).toBeVisible();
   await expect(page.locator(".coach .unread")).toHaveCount(0, { timeout: 8000 });
   const attempts = await page.locator(".coach audio").getAttribute("data-tries");

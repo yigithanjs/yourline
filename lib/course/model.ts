@@ -44,7 +44,36 @@ const scene = speech.extend({
   checkpoint: z.string().max(40).optional(),
   replyBook: z.enum(["bruhl", "atwood"]).optional(),
 });
+const chapterIntro = z.object({
+  year: z.number().int().min(1).max(9999),
+  audio: speech.shape.audio.min(1),
+  fen: scene.shape.fen,
+  side: scene.shape.side,
+  joinAt: z.number().int().nonnegative().default(0),
+  frames: z
+    .array(
+      z.object({
+        text: z.string().trim().min(1).max(350),
+        times: speech.shape.times.min(1),
+        view: z.enum([
+          "portrait",
+          "pawn",
+          "knight",
+          "bishop",
+          "rook",
+          "queen",
+          "king",
+          "all",
+        ]),
+        cues: speech.shape.cues.optional(),
+      }),
+    )
+    .min(1)
+    .max(80),
+});
+export type ChapterIntro = z.infer<typeof chapterIntro>;
 export const schema = z.object({
+  intro: chapterIntro.optional(),
   version: z.literal(1),
   id: z.string().refine((id) => !!master(id)),
   title: z.string().trim().min(1).max(100),
@@ -94,6 +123,30 @@ export function position(fen: string, line: string[] = []) {
   }
   return chess;
 }
+function checkOpening(intro: ChapterIntro) {
+  const { fen, frames, joinAt } = intro;
+  new Chess(fen);
+  if (joinAt >= frames.length)
+    throw Error("Opening starts past its last caption");
+  let previous = -1;
+  frames.forEach(({ text, times, cues }, i) => {
+    if (cues?.some((c) => c.word >= times.length))
+      throw Error("Opening cue past its caption");
+    if (times.length !== text.split(/\s+/).length)
+      throw Error(
+        "Opening caption " + (i + 1) + " needs one timestamp per word",
+      );
+    for (const time of times) {
+      if (time <= previous) throw Error("Opening timestamps must increase");
+      previous = time;
+    }
+  });
+}
+export function parseOpening(input: unknown) {
+  const intro = chapterIntro.parse(input);
+  checkOpening(intro);
+  return intro;
+}
 export function validate(input: unknown): Lesson {
   const result = schema.safeParse(input);
   if (!result.success) {
@@ -101,6 +154,7 @@ export function validate(input: unknown): Lesson {
     throw Error(e.path.join(".") + " · " + e.message);
   }
   const lesson = result.data;
+  if (lesson.intro) checkOpening(lesson.intro);
   lesson.scenes.forEach((s, i) => {
     try {
       const start = new Chess(s.fen);

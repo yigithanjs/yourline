@@ -3,6 +3,391 @@
   "id": "philidor",
   "title": "Where do my pawns belong?",
   "sources": "Brühl, London 1783 · Atwood, London 1794. Game scores via PGN Mentor. Commentary by Yourline, narrated by George. Alternative replies are illustrative.",
+  "intro": {
+    "year": 1749,
+    "audio": "/journey/philidor/line-30.mp3",
+    "fen": "rnbqkbnr/pp3ppp/4p3/3pP3/3P4/8/PP3PPP/RNBQKBNR b KQkq - 0 5",
+    "side": "white",
+    "joinAt": 2,
+    "frames": [
+      {
+        "text": "Let’s go back to seventeen forty-nine.",
+        "times": [
+          0,
+          0.29,
+          0.441,
+          0.662,
+          0.789,
+          1.335
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "A French composer named François-André Philidor has just published a book about chess.",
+        "times": [
+          2.624,
+          2.786,
+          3.111,
+          3.68,
+          3.971,
+          5.085,
+          5.886,
+          6.06,
+          6.269,
+          6.653,
+          6.745,
+          7.024,
+          7.314
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "When you look at a chess position, what’s the first thing you think about?",
+        "times": [
+          8.348,
+          8.568,
+          8.696,
+          8.87,
+          8.975,
+          9.056,
+          9.358,
+          10.054,
+          10.333,
+          10.461,
+          10.739,
+          10.971,
+          11.122,
+          11.355
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Maybe you’re looking for a way to attack.",
+        "times": [
+          12.365,
+          12.69,
+          12.864,
+          13.119,
+          13.27,
+          13.34,
+          13.56,
+          13.7
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Or you’re already calculating a few moves ahead.",
+        "times": [
+          14.733,
+          14.953,
+          15.139,
+          15.488,
+          16.126,
+          16.219,
+          16.463,
+          16.799
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Well, Philidor was particularly interested in something else.",
+        "times": [
+          17.705,
+          18.018,
+          18.506,
+          18.669,
+          19.296,
+          19.806,
+          19.923,
+          20.294
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Pawns. He called them the soul of chess.",
+        "times": [
+          21.339,
+          22.198,
+          22.384,
+          22.639,
+          22.825,
+          22.941,
+          23.208,
+          23.324
+        ],
+        "view": "pawn"
+      },
+      {
+        "text": "And when you think about it, he had a very good reason.",
+        "times": [
+          24.439,
+          24.613,
+          24.764,
+          24.892,
+          25.101,
+          25.402,
+          25.82,
+          25.948,
+          26.099,
+          26.169,
+          26.412,
+          26.633
+        ],
+        "view": "pawn"
+      },
+      {
+        "text": "Take Black’s knight. Where would you put it?",
+        "times": [
+          27.864,
+          28.177,
+          28.525,
+          29.268,
+          29.512,
+          29.675,
+          29.791,
+          30.023
+        ],
+        "view": "knight",
+        "cues": [
+          {
+            "word": 2,
+            "marks": [
+              {
+                "orig": "g8",
+                "brush": "blue"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Its usual square is out of the question. Just look at that white pawn.",
+        "times": [
+          30.766,
+          31.021,
+          31.358,
+          31.753,
+          31.869,
+          32.02,
+          32.101,
+          32.205,
+          33.575,
+          33.819,
+          33.993,
+          34.075,
+          34.237,
+          34.504
+        ],
+        "view": "knight",
+        "cues": [
+          {
+            "word": 1,
+            "marks": [
+              {
+                "orig": "g8",
+                "dest": "f6",
+                "brush": "blue"
+              }
+            ]
+          },
+          {
+            "word": 11,
+            "marks": [
+              {
+                "orig": "g8",
+                "dest": "f6",
+                "brush": "blue"
+              },
+              {
+                "orig": "e5",
+                "dest": "f6",
+                "brush": "red"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "And how useful is Black’s bishop?",
+        "times": [
+          35.735,
+          35.956,
+          36.176,
+          36.582,
+          36.71,
+          37.035
+        ],
+        "view": "bishop",
+        "cues": [
+          {
+            "word": 5,
+            "marks": [
+              {
+                "orig": "c8",
+                "brush": "blue"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Even if it comes out, its own pawns get in the way.",
+        "times": [
+          38.173,
+          38.44,
+          38.568,
+          38.695,
+          39.021,
+          39.45,
+          39.671,
+          39.868,
+          40.274,
+          40.437,
+          40.53,
+          40.646
+        ],
+        "view": "bishop",
+        "cues": [
+          {
+            "word": 3,
+            "marks": [
+              {
+                "orig": "c8",
+                "dest": "e6",
+                "brush": "blue"
+              }
+            ]
+          },
+          {
+            "word": 7,
+            "marks": [
+              {
+                "orig": "c8",
+                "dest": "e6",
+                "brush": "blue"
+              },
+              {
+                "orig": "e6",
+                "brush": "red"
+              },
+              {
+                "orig": "d5",
+                "brush": "red"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "What about the rooks? Which file would you like them on?",
+        "times": [
+          41.749,
+          41.969,
+          42.19,
+          42.318,
+          43.177,
+          43.456,
+          43.758,
+          43.932,
+          44.06,
+          44.269,
+          44.443
+        ],
+        "view": "rook"
+      },
+      {
+        "text": "Well, there’s only one without a pawn on it.",
+        "times": [
+          45.302,
+          45.836,
+          46.103,
+          46.358,
+          46.579,
+          46.927,
+          47.009,
+          47.31,
+          47.45
+        ],
+        "view": "rook",
+        "cues": [
+          {
+            "word": 3,
+            "marks": [
+              {
+                "orig": "c2",
+                "dest": "c7",
+                "brush": "green"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Even where you decide to attack can depend on where the pawns are.",
+        "times": [
+          48.17,
+          48.437,
+          48.646,
+          48.785,
+          49.168,
+          49.284,
+          49.748,
+          49.923,
+          50.306,
+          50.41,
+          50.608,
+          50.712,
+          51.072
+        ],
+        "view": "all",
+        "cues": [
+          {
+            "word": 5,
+            "marks": [
+              {
+                "orig": "d4",
+                "dest": "e5",
+                "brush": "green"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "So, before you decide where your pieces belong, take a look at the pawns.",
+        "times": [
+          51.966,
+          52.175,
+          52.5,
+          52.651,
+          53.104,
+          53.313,
+          53.475,
+          53.87,
+          54.497,
+          54.752,
+          54.81,
+          54.985,
+          55.066,
+          55.182
+        ],
+        "view": "pawn"
+      },
+      {
+        "text": "Let me show you what I mean.",
+        "times": [
+          56.25,
+          56.436,
+          56.54,
+          56.749,
+          56.854,
+          57.04,
+          57.156
+        ],
+        "view": "all"
+      }
+    ]
+  },
   "scenes": [
     {
       "label": "Philidor",
@@ -232,7 +617,7 @@
       "line": [],
       "success": "",
       "branches": [],
-      "text": "White’s bishop has lost most of its diagonal. And now, if the rook takes the knight, Black can take back.\n\nNeither piece moved. One pawn made the bishop worse and the knight safer.\n\nThat’s why Philidor paid so much attention to where his pawns belonged. He called them the soul of chess.",
+      "text": "White’s bishop has lost most of its diagonal. And now, if the rook takes the knight, Black can take back.\n\nNeither piece moved. One pawn made the bishop worse and the knight safer.",
       "times": [
         0.303,
         0.721,
@@ -266,28 +651,9 @@
         10.159,
         10.31,
         10.426,
-        10.716,
-        11.773,
-        12.052,
-        12.226,
-        12.69,
-        12.946,
-        13.12,
-        13.305,
-        13.77,
-        13.886,
-        14.107,
-        14.269,
-        14.664,
-        15.767,
-        15.941,
-        16.196,
-        16.521,
-        16.707,
-        16.986,
-        17.102
+        10.716
       ],
-      "audio": "/journey/philidor/line-28.mp3",
+      "audio": "/journey/philidor/line-31.mp3",
       "cues": [
         {
           "word": 1,
@@ -375,23 +741,6 @@
           "marks": [
             {
               "orig": "e4",
-              "brush": "blue"
-            }
-          ]
-        },
-        {
-          "word": 35,
-          "marks": []
-        },
-        {
-          "word": 43,
-          "marks": [
-            {
-              "orig": "d5",
-              "brush": "blue"
-            },
-            {
-              "orig": "c6",
               "brush": "blue"
             }
           ]

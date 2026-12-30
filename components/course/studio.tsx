@@ -17,6 +17,7 @@ import {
   position,
   blank,
   newLesson,
+  parseOpening,
   validate,
   silent,
   marksAt,
@@ -26,6 +27,7 @@ import {
 } from "@/lib/course/model";
 import philidor from "@/lib/course/philidor.json";
 import { BoardThemeProvider } from "@/components/board-theme-provider";
+import { ChapterOpening } from "./chapter-opening";
 import { Player } from "./player";
 import { Board } from "./board";
 import "./studio.css";
@@ -240,7 +242,7 @@ function Edit({
     }
   });
   const [index, go] = useState(0),
-    [preview, view] = useState<number | null>(null),
+    [preview, view] = useState<number | "lesson" | "opening" | null>(null),
     [note, status] = useState(""),
     [busy, wait] = useState(false);
   const [live, release] = useState(versions.live),
@@ -333,10 +335,11 @@ function Edit({
       wait(false);
     }
   }
+  if (preview === "opening" && lesson.intro) return <OpeningPreview lesson={lesson} close={()=>view(null)}/>;
   if (preview !== null)
     return (
       <div className="previewFull">
-        <Player lesson={lesson} start={preview} close={() => view(null)} />
+        <Player lesson={lesson} start={typeof preview === "number" ? preview : 0} opening={preview === "lesson" ? "full" : "skip"} close={() => view(null)} />
       </div>
     );
   return (
@@ -351,7 +354,7 @@ function Edit({
           <Play size={15} />
           From here
         </button>
-        <button className="go" onClick={() => check(() => view(0))}>
+        <button className="go" onClick={() => check(() => view("lesson"))}>
           Preview
         </button>
         {access !== "local" && (
@@ -376,6 +379,7 @@ function Edit({
       </div>
       <div className="studioGrid">
         <aside>
+          {lesson.intro && <button onClick={()=>view("opening")}><Play size={15}/> Preview opening</button>}
           <div className="sceneList">
             {scenes.map((item, n) => (
               <button key={n} aria-current={index === n} onClick={() => go(n)}>
@@ -464,6 +468,22 @@ function Edit({
                     }
                 }}
               />
+            </label>
+            <label className="file">
+              {lesson.intro ? "Replace opening" : "Import opening"}
+              <input hidden type="file" accept=".json" onChange={async (event) => {
+                const file=event.target.files?.[0];
+                event.target.value="";
+                if (!file) return;
+                try {
+                  const data=JSON.parse(await file.text());
+                  const intro=parseOpening(data.intro ?? data);
+                  update({intro});
+                  status("Opening loaded. Preview to watch from the beginning.");
+                } catch (e) {
+                  status((e as Error).message);
+                }
+              }}/>
             </label>
             {draft && (
               <button onClick={() => replace(draft)}>Load shared draft</button>
@@ -941,4 +961,13 @@ function SceneEditor({
       </div>
     </>
   );
+}
+
+function OpeningPreview({lesson,close}:{lesson: Lesson; close:()=>void}) {
+  const [muted,mute]=useState(false);
+  const [paused,pause]=useState(false);
+  return <div className="previewFull">
+    <ChapterOpening intro={lesson.intro!} id={lesson.id} name={master(lesson.id)!.name} joined={false}
+      muted={muted} mute={mute} paused={paused} pause={pause} auto close={close} done={close}/>
+  </div>
 }

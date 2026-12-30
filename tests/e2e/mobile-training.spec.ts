@@ -94,6 +94,7 @@ test("a first-time visitor can open, leave and resume Philidor by touch", async 
   await expect(start).toBeInViewport();
   await fits();
   await start.tap();
+  await button(page, "Skip intro").tap();
   await button(page, "Mute voice").tap();
   await expect(button(page, "Continue")).toBeInViewport();
   await button(page, "Continue").tap();

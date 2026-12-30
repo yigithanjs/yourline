@@ -5,6 +5,7 @@ test("only student moves get badges and the main game resumes automatically", as
 }) => {
   test.setTimeout(60000);
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await page.getByRole("button", { name: "Mute voice" }).click();
   await page.locator(".courseIndex").click();
   await page
@@ -95,6 +96,7 @@ test("pause holds narration, auto-advance hold is local and manual mode persists
   page,
 }) => {
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const audio = page.locator(".coach audio");
@@ -183,6 +185,7 @@ test("a guest resumes a newly published master from the path and starts fresh af
 test("scene navigation can be dismissed by keyboard or touch without advancing", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   const toggle = page.locator(".courseIndex");
   await toggle.focus();
   await page.keyboard.press("Enter");
@@ -200,6 +203,7 @@ test("scene navigation can be dismissed by keyboard or touch without advancing",
 
 test("a real question waits for a move with no auto-advance", async ({page}) => {
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await page.locator(".courseIndex").click();
   await page.locator(".chapters button").filter({hasText:"Brühl · Your line"}).click();
   await expect(page.locator(".movePrompt")).toContainText("Move a piece");

@@ -2,11 +2,35 @@ import { expect, test } from "vitest";
 import seed from "@/lib/course/philidor.json";
 import {
   newLesson,
+  parseOpening,
   validate,
   resolveLine,
   marksAt,
   position,
 } from "@/lib/course/model";
+
+test("a chapter opening travels with a lesson and preserves its scene numbers", () => {
+  const second = newLesson("anderssen");
+  expect(parseOpening(seed.intro).year).toBe(1749);
+  second.scenes[0].text = "Another master.";
+  const { intro } = validate({ ...second, intro: seed.intro });
+  expect(intro?.frames[intro.joinAt].text).toMatch(/^When you look/);
+  expect(validate({ ...second, intro }).scenes).toEqual(second.scenes);
+  expect(validate(second).intro).toBeUndefined();
+  expect(() =>
+    validate({ ...second, intro: { ...intro, joinAt: 100 } }),
+  ).toThrow(/starts past/);
+  expect(() =>
+    validate({
+      ...second,
+      intro: {
+        ...intro,
+        frames: [{ ...seed.intro.frames[0], times: [0] }],
+        joinAt: 0,
+      },
+    }),
+  ).toThrow(/timestamp/);
+});
 
 test("the full Philidor script and replies replay legally", () => {
   const l = validate(seed);

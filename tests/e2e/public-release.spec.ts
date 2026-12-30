@@ -39,6 +39,7 @@ test("guest can reach the mastery path and authentication form", async ({
   await page.locator(".play .entryButton").click();
   await page.getByRole("button", { name: "Play as Philidor" }).click();
   await expect(page).toHaveURL(/\/learn\/philidor$/);
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await expect(page.locator(".coach p")).toContainText(/How much is a bishop worth/);
   await page.getByRole("button", { name: "Mute voice" }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();

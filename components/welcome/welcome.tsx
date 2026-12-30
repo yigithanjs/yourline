@@ -5,22 +5,13 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import script from "./script.json";
 import "chessground/assets/chessground.cburnett.css";
-import "./welcome.css";
+import {Arrival, Photo} from "./arrival";
 
 const seen = "yourline.welcome.seen";
 function rememberVisit() {
   try {
     localStorage.setItem(seen, "1");
   } catch {}
-}
-
-function Photo({ id, name }: { id: string; name: string }) {
-  return (
-    <figure className="memoryPrint">
-      <div style={{ backgroundImage: "url(/journey/" + id + ".webp)" }} />
-      <figcaption>{name}</figcaption>
-    </figure>
-  );
 }
 
 const opening = [
@@ -75,18 +66,7 @@ function Artwork({ index, time }: { index: number; time: number }) {
     1,
     Math.max(0, (time - script[11].times[1]) / 1.86),
   );
-  const year =
-    1749 + Math.round((new Date().getFullYear() - 1749) * (1 - progress) ** 2);
-  if (index >= 11)
-    return (
-      <div className="arrival">
-        <div className="dateRoll">{year}</div>
-        <div className="dateStill">1749</div>
-        {progress === 1 && (
-          <Photo id="philidor" name="François-André Philidor" />
-        )}
-      </div>
-    );
+  if(index>=11)return <Arrival id="philidor" name="François-André Philidor" year={1749} progress={progress}/>;
   if (index === 1 || index === 2 || index === 9 || index === 10) {
     const moments =
       index <= 2
@@ -203,7 +183,7 @@ export function Welcome({ replay = false }: { replay?: boolean }) {
     audio.current?.pause();
     router.replace(
       lesson
-        ? "/learn/philidor?start=beginning" + (muted ? "&quiet=1" : "")
+        ? "/learn/philidor?start=beginning&intro=joined" + (muted ? "&quiet=1" : "")
         : "/dashboard",
     );
   }

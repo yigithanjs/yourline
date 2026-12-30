@@ -31,6 +31,7 @@ import { playBadgeSound, playChessMoveSound, standardMoveSound } from "@/lib/che
 import { MoveBadge } from "./move-badge";
 import { Board } from "./board";
 import "./course.css";
+import {ChapterOpening} from "./chapter-opening";
 
 const autoKey = "yourline.course.autoAdvance";
 // One local hold leaves the user's auto-advance preference untouched.
@@ -77,15 +78,18 @@ export function Player({
   lesson,
   start = 0,
   startMuted = false,
+  opening = "full",
   close,
   report,
 }: {
   lesson: Lesson;
   start?: number;
   startMuted?: boolean;
+  opening?: "full" | "joined" | "skip";
   close: () => void;
   report?: (index: number) => void;
 }) {
+  const [introducing, introduce] = useState(!!lesson.intro && !start && opening !== "skip");
   const [index, go] = useState(start),
     [muted, mute] = useState(startMuted),
     [run, restart] = useState(0);
@@ -138,6 +142,14 @@ export function Player({
     if (end) close();
     else go(index + 1);
   }
+  if (introducing && lesson.intro) return (
+    <ChapterOpening
+      intro={lesson.intro} id={lesson.id} name={playerName}
+      joined={opening === "joined"} muted={muted} mute={mute}
+      paused={menu || paused || hidden} pause={pause} auto={auto} close={close}
+      done={() => {pause(false); introduce(false);}}
+    />
+  );
   return (
     <div className="course">
       <header>

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("Continue keeps the same position still on every frame", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yourline.course.autoAdvance", "off"));
   await page.goto("/learn/philidor");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await expect(page.locator(".courseIndex")).toContainText("1 /");
   const button = page.getByRole("button", { name: "Continue", exact: true });
   await expect(button).toBeVisible();

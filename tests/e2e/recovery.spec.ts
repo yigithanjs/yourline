@@ -29,6 +29,7 @@ test("an open dashboard reflects a second tab's guest lesson without a refresh",
   await expect(page.getByRole("button", { name: "Play as Philidor" })).toBeVisible();
   const lesson = await context.newPage();
   await lesson.goto("/learn/philidor");
+  await lesson.getByRole("button", { name: "Skip intro" }).click();
   await lesson.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("button", { name: "Continue lesson" })).toBeVisible();
   await lesson.close();
