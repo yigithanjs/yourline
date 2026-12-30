@@ -59,6 +59,12 @@ test("George introduces Philidor once, with replay and a muted handoff", async (
   await expect(button("Enable voice")).toBeVisible();
   await button("Continue").click();
   await expect(page.locator(".courseIndex")).toContainText("2 /");
+  await button("Previous scene").click();
+  await button("Replay introduction").click();
+  await expect(page.locator(".chapterIntro")).toContainText("Let’s go back to seventeen forty-nine");
+  await expect(button("Enable voice")).toBeVisible();
+  await button("Skip intro").click();
+  await expect(page.locator(".courseIndex")).toContainText("1 /");
   await page.goto("/");
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/welcome");

@@ -89,7 +89,7 @@ export function Player({
   close: () => void;
   report?: (index: number) => void;
 }) {
-  const [introducing, introduce] = useState(!!lesson.intro && !start && opening !== "skip");
+  const [introMode, setIntroMode] = useState(!start ? opening : "skip");
   const [index, go] = useState(start),
     [muted, mute] = useState(startMuted),
     [run, restart] = useState(0);
@@ -142,12 +142,12 @@ export function Player({
     if (end) close();
     else go(index + 1);
   }
-  if (introducing && lesson.intro) return (
+  if (introMode !== "skip" && lesson.intro) return (
     <ChapterOpening
       intro={lesson.intro} id={lesson.id} name={playerName}
-      joined={opening === "joined"} muted={muted} mute={mute}
+      joined={introMode === "joined"} muted={muted} mute={mute}
       paused={menu || paused || hidden} pause={pause} auto={auto} close={close}
-      done={() => {pause(false); introduce(false);}}
+      done={() => {pause(false); setIntroMode("skip");}}
     />
   );
   return (
@@ -157,11 +157,13 @@ export function Player({
           <X />
         </button>
         <button
-          disabled={!index}
-          aria-label="Previous scene"
+          disabled={!index && !lesson.intro}
+          aria-label={!index && lesson.intro ? "Replay introduction" : "Previous scene"}
+          title={!index && lesson.intro ? "Replay introduction" : "Previous scene"}
           onClick={() => {
             pause(false);
-            go(index - 1);
+            if (index === 0) setIntroMode("full");
+            else go(index - 1);
           }}
         >
           <ChevronLeft />
