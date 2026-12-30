@@ -276,55 +276,42 @@
 .course .advanceToggle[aria-pressed="false"] {
   color: #ada69d;
 }
-.course .filmTimer {
-  position: relative;
+.course .holdScene {
   width: 44px;
   height: 44px;
-  padding: 0;
-  color: #e0ddd7;
-  font:
-    19px Georgia,
-    serif;
-  font-variant-numeric: tabular-nums;
+  color: #c9bca9;
 }
-.course .filmTimer svg:first-child {
-  position: absolute;
-  width: 38px;
-  height: 38px;
-  transform: rotate(-90deg);
-}
-.filmTimer circle {
-  fill: #aaa6a019;
-  stroke: #aaa6a04f;
-  stroke-width: 1.5;
-}
-.filmTimer .sweep {
-  fill: none;
-  stroke: #ccc8c1;
-  stroke-dasharray: 1;
-  stroke-linecap: round;
-}
-.filmTimer svg:last-child {
-  display: none;
-}
-@media (hover: hover) {
-  .filmTimer:hover svg:last-child {
-    display: block;
-  }
-  .filmTimer:hover span {
-    display: none;
-  }
+.courseActions .go {
+  position: relative;
+  overflow: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .filmTimer .sweep {
-    animation: courseCountdown 3s linear forwards;
+  .courseActions[data-flow="next"] .go::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff3d91f;
+    transform-origin: left;
+    animation: advanceFill 3s linear forwards;
+    pointer-events: none;
   }
-  @keyframes courseCountdown {
-    to {
-      stroke-dashoffset: 1;
-    }
+  .courseActions[data-paused] .go::after { animation-play-state: paused; }
+  @keyframes advanceFill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
   }
 }
+.course .movePrompt {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #e9e0d2;
+  font-size: 15px;
+  margin-top: 16px;
+}
+.movePrompt span:first-child { font-weight: 650; }
+.movePrompt span + span { color: #c5b9ac; }
+.movePrompt span + span::before { content: "·"; margin-right: 10px; }
 @media (max-width: 540px) {
   .course header {
     gap: 0;
@@ -394,7 +381,7 @@
   .courseActions { margin-top: 10px; }
   .chapters { top: 50px; max-height: calc(100dvh - 60px); }
 }
-.course .filmTimer:disabled .sweep { animation-play-state: paused; }
+
 
 /* Keep the board, pieces and hit targets perfectly still. */
 .courseBoard[data-your-turn]::after {

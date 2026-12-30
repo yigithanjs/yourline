@@ -23,26 +23,25 @@ test("Philidor keeps the board and Continue visible when rotated", async ({ page
   }
 });
 
-test("pausing and backgrounding preserve the remaining course countdown", async ({ page }) => {
+test("pausing and backgrounding preserve the remaining reflection time", async ({ page }) => {
   await page.goto("/learn/philidor");
   await button(page, "Mute voice").tap();
   const voice = page.locator(".coach audio");
   await expect.poll(() => voice.evaluate((el: HTMLAudioElement) => el.duration)).toBeGreaterThan(0);
   await voice.evaluate((el: HTMLAudioElement) => { el.currentTime = el.duration - 0.1; });
-  const timer = button(page, "Pause countdown");
-  await expect(timer).toHaveText("2");
+  const timer = button(page, "Stay on this scene");
+  await expect(timer).toBeVisible();
+  await page.waitForTimeout(1800);
   await button(page, "Pause lesson").tap();
   await expect(timer).toBeDisabled();
-  // A touch may land just after the next tick. Freeze the actual paused value.
-  const pausedAt = await timer.innerText();
-  expect(["1", "2"]).toContain(pausedAt);
   await visibility(page, true);
   await button(page, "Resume lesson").tap();
-  await page.waitForTimeout(3200);
-  await expect(timer).toHaveText(pausedAt);
+  await page.waitForTimeout(5700);
+  await expect(timer).toBeDisabled();
+  await expect(page.locator(".courseIndex")).toContainText("1 /");
   await visibility(page, false);
   await expect(timer).toBeEnabled();
-  await expect(page.locator(".courseIndex")).toContainText("2 /", { timeout: 2600 });
+  await expect(page.locator(".courseIndex")).toContainText("2 /", { timeout: 4800 });
 });
 
 test("a pending narration request falls back to reading and never replays late", async ({ page }) => {
@@ -60,7 +59,7 @@ test("a pending narration request falls back to reading and never replays late",
   await button(page, "Pause lesson").tap();
   await button(page, "Resume lesson").tap();
   await expect(page.locator(".coach audio")).toHaveAttribute("data-tries", attempts!);
-  await expect(button(page, "Pause countdown")).toBeVisible({ timeout: 16000 });
+  await expect(button(page, "Stay on this scene")).toBeVisible({ timeout: 16000 });
 });
 
 test("touch guessing holds the reply in the background and plays each impact once", async ({ page }) => {

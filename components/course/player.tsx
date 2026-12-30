@@ -33,17 +33,19 @@ import { Board } from "./board";
 import "./course.css";
 
 const autoKey = "yourline.course.autoAdvance";
-function Countdown({
+// One local hold leaves the user's auto-advance preference untouched.
+function AutoAdvance({
   paused,
+  delay,
   advance,
   stop,
 }: {
   paused: boolean;
+  delay: number;
   advance: () => void;
   stop: () => void;
 }) {
-  const [count, display] = useState(3);
-  const remaining = useRef(3000);
+  const remaining = useRef(delay);
   const callback = useRef(advance);
   useEffect(() => {
     callback.current = advance;
@@ -51,18 +53,7 @@ function Countdown({
   useEffect(() => {
     if (paused) return;
     const deadline = performance.now() + remaining.current;
-    let timer: number;
-    const tick = () => {
-      const left = deadline - performance.now();
-      if (left <= 0) {
-        callback.current();
-        return;
-      }
-      const seconds = Math.ceil(left / 1000);
-      display(seconds);
-      timer = window.setTimeout(tick, Math.ceil(left - (seconds - 1) * 1000));
-    };
-    tick();
+    const timer = window.setTimeout(() => callback.current(), remaining.current);
     return () => {
       window.clearTimeout(timer);
       remaining.current = Math.max(0, deadline - performance.now());
@@ -71,18 +62,13 @@ function Countdown({
   return (
     <button
       type="button"
-      className="filmTimer"
+      className="holdScene"
       disabled={paused}
-      aria-label="Pause countdown"
-      title="Pause countdown"
+      aria-label="Stay on this scene"
+      title="Stay on this scene"
       onClick={stop}
     >
-      <svg viewBox="0 0 40 40" aria-hidden>
-        <circle cx="20" cy="20" r="17" />
-        <circle className="sweep" cx="20" cy="20" r="17" pathLength="1" />
-      </svg>
-      <span>{Math.max(count, 1)}</span>
-      <Pause aria-hidden size={14} />
+      <Pause aria-hidden size={15} />
     </button>
   );
 }
@@ -372,6 +358,8 @@ function Step({
     }
   }
   const [held, setHeld] = useState(false);
+  // Switching auto-advance back on should also release a previous local hold.
+  if (!auto && held) setHeld(false);
   const reaction = phase === "branch" || phase === "other" || phase === "match";
   const returnsToGame = phase === "branch" || phase === "other";
   const eligible = reaction || done || s.mode === "talk";
@@ -379,8 +367,10 @@ function Step({
     phase === "other" ||
     phase === "compare" ||
     (voice && !blocked ? spoken : word >= words.length - 1);
-  const countdown =
-    eligible && read && auto && !held && (!end || returnsToGame);
+  // A question in narration invites reflection. Only a playable board waits for input.
+  const reflect = speaking && /[?？]$/.test(speech.text.trim());
+  const advancing =
+    !asking && eligible && read && auto && !held && (!end || returnsToGame);
   function proceed() {
     setHeld(false);
     resume();
@@ -499,10 +489,8 @@ function Step({
         ? s.variation
           ? "Let’s see the alternative."
           : "Here’s how " + name + " played it."
-        : asking && line.length
-          ? canPlay
-            ? "Continue your line."
-            : ""
+        : asking && line.length && canPlay
+          ? "Continue your line."
           : "";
   const alternate =
     s.variation ||
@@ -575,19 +563,29 @@ function Step({
                 </span>
               )))}
         </p>
-        {asking && (
-          <span className="sr-only" role="status">
-            {line.length % 2 === 0 ? "Your line" : "Opponent’s reply"}
-          </span>
+        {asking && !locked && (
+          <div className={canPlay && !line.length ? "movePrompt" : "sr-only"}>
+            <span role="status">{canPlay ? "Your line" : "Opponent’s reply"}</span>
+            {canPlay && !line.length && <span>Move a piece</span>}
+          </div>
         )}
         {eligible && (
-          <div className="courseActions">
+          <div
+            className="courseActions"
+            data-flow={advancing && !reflect ? "next" : undefined}
+            data-paused={locked || undefined}
+          >
             <button className="go" onClick={proceed}>
               {end && !returnsToGame ? "Finish lesson" : "Continue"}{" "}
               <span aria-hidden>→</span>
             </button>
-            {countdown && (
-              <Countdown paused={locked} advance={proceed} stop={() => setHeld(true)} />
+            {advancing && (
+              <AutoAdvance
+                delay={reflect ? 5500 : 3000}
+                paused={locked}
+                advance={proceed}
+                stop={() => setHeld(true)}
+              />
             )}
           </div>
         )}

@@ -38,7 +38,7 @@ test("only student moves get badges and the main game resumes automatically", as
   await expect(
     page.getByRole("button", { name: "Continue", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".filmTimer")).toBeVisible({ timeout: 11000 });
+  await expect(page.locator(".holdScene")).toBeVisible({ timeout: 11000 });
   await expect(page.locator(".coach")).toContainText("how Philidor played it", {
     timeout: 13500,
   });
@@ -69,7 +69,7 @@ test("only student moves get badges and the main game resumes automatically", as
   await expect(page.locator(".coach")).toContainText(
     "You’ve just played it yourself",
   );
-  await expect(page.locator(".filmTimer")).toBeVisible({ timeout: 10000 });
+  await expect(page.locator(".holdScene")).toBeVisible({ timeout: 10000 });
   await expect(page.locator(".coach")).toContainText(
     "Remember those two bishops",
     { timeout: 7500 },
@@ -91,7 +91,7 @@ test("anonymous users cannot view staff data or write drafts", async ({
   ).toBe(403);
 });
 
-test("pause holds narration, countdown hold is local and manual mode persists", async ({
+test("pause holds narration, auto-advance hold is local and manual mode persists", async ({
   page,
 }) => {
   await page.goto("/learn/philidor");
@@ -112,12 +112,13 @@ test("pause holds narration, countdown hold is local and manual mode persists", 
       a.currentTime = a.duration - 0.15;
     });
   await finish();
-  const timer = button("Pause countdown");
-  await expect(timer).toHaveText("3");
-  await expect(timer).toHaveText("2");
+  const timer = button("Stay on this scene");
+  await expect(timer).toBeVisible();
+  await expect(timer).toHaveText("");
+  await expect(page.locator(".courseActions")).not.toHaveAttribute("data-flow", "next");
   await timer.click();
   await expect(timer).toHaveCount(0);
-  await page.waitForTimeout(3100);
+  await page.waitForTimeout(5700);
   await expect(page.locator(".courseIndex")).toContainText("1 /");
   await button("Continue").click();
   await expect(button("Auto-advance")).toHaveAttribute("aria-pressed", "true");
@@ -125,7 +126,8 @@ test("pause holds narration, countdown hold is local and manual mode persists", 
     .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime))
     .toBeGreaterThan(0);
   await finish();
-  await expect(timer).toHaveText("3");
+  await expect(timer).toBeVisible();
+  await expect(page.locator(".courseActions")).toHaveAttribute("data-flow", "next");
   await button("Auto-advance").click();
   await expect(timer).toHaveCount(0);
   await page.reload();
@@ -194,4 +196,19 @@ test("scene navigation can be dismissed by keyboard or touch without advancing",
   await expect(menu).toHaveCount(0);
   await expect(toggle).toContainText("1 /");
   await expect(page).toHaveURL(/learn\/philidor/);
+});
+
+test("a real question waits for a move with no auto-advance", async ({page}) => {
+  await page.goto("/learn/philidor");
+  await page.locator(".courseIndex").click();
+  await page.locator(".chapters button").filter({hasText:"Brühl · Your line"}).click();
+  await expect(page.locator(".movePrompt")).toContainText("Move a piece");
+  const audio=page.locator(".coach audio");
+  await expect.poll(()=>audio.evaluate((a:HTMLAudioElement)=>a.duration)).toBeGreaterThan(0);
+  await audio.evaluate((a:HTMLAudioElement)=>{a.currentTime=a.duration-.1});
+  await expect.poll(()=>audio.evaluate((a:HTMLAudioElement)=>a.ended)).toBe(true);
+  await expect(page.locator(".courseActions")).toHaveCount(0);
+  await page.waitForTimeout(5800);
+  await expect(page.locator(".courseBoard[data-your-turn]")).toBeVisible();
+  await expect(page.locator(".movePrompt")).toContainText("Your line");
 });
