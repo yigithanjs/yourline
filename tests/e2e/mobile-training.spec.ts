@@ -85,6 +85,7 @@ test("a first-time visitor can open, leave and resume Philidor by touch", async 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   };
   await page.goto("/");
+  await button(page, "Skip").tap();
   const portrait = page.locator('[data-player="philidor"] .entryButton');
   await expect(portrait).toBeVisible();
   await fits();

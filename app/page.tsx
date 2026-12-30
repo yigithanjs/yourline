@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { Welcome } from "@/components/welcome/welcome";
 
 export default function Page() {
-  redirect("/dashboard");
+  return <Welcome />;
 }

@@ -14,7 +14,8 @@ export default function Learn({ params }: { params: Promise<{ id: string }> }) {
 
 function LessonPage({ id }: { id: string }) {
   const router = useRouter();
-  const fromStart = useSearchParams().get("start") === "beginning";
+  const params = useSearchParams();
+  const fromStart = params.get("start") === "beginning";
   const [loaded, set] = useState<{ lesson: Lesson; catalog: Catalog }>();
   const [error, fail] = useState(false);
   const [attempt, retry] = useState(0);
@@ -65,6 +66,7 @@ function LessonPage({ id }: { id: string }) {
   return (
     <Player
       key={progress.owner ?? "guest"}
+      startMuted={params.get("quiet") === "1"}
       lesson={loaded.lesson}
       start={fromStart ? 0 : resume(progress.rows[id], total)}
       close={close}

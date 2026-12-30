@@ -15,40 +15,70 @@
       "line": [],
       "success": "",
       "branches": [],
-      "text": "Philidor wrote that pawns were the soul of chess. Why did he care so much about them? Because where the pawns stand can decide how good a piece is.",
+      "text": "How much is a bishop worth? About three pawns, right? And a knight? About the same.\n\nNow, which of those two pieces would you rather have here?",
       "times": [
-        0.05,
-        0.57,
-        0.91,
-        1.13,
-        1.63,
-        1.79,
-        2.01,
-        2.41,
-        2.57,
-        3.69,
-        3.87,
-        4.01,
-        4.15,
-        4.43,
-        4.63,
-        4.85,
-        5.13,
-        5.93,
-        6.25,
-        6.49,
-        6.61,
-        7.01,
-        7.63,
-        7.81,
-        8.29,
-        8.57,
-        8.85,
-        8.93,
-        9.29
+        0.255,
+        0.453,
+        0.685,
+        0.801,
+        0.882,
+        1.242,
+        2.241,
+        2.554,
+        2.844,
+        3.274,
+        4.017,
+        4.226,
+        4.319,
+        4.888,
+        5.201,
+        5.329,
+        6.409,
+        6.757,
+        7.012,
+        7.105,
+        7.314,
+        7.535,
+        7.906,
+        8.08,
+        8.22,
+        8.522,
+        8.754
       ],
-      "audio": "/journey/philidor/line-10.mp3",
-      "cues": []
+      "audio": "/journey/philidor/line-27.mp3",
+      "cues": [
+        {
+          "word": 4,
+          "marks": [
+            {
+              "orig": "b3",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 12,
+          "marks": [
+            {
+              "orig": "e4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 17,
+          "marks": [
+            {
+              "orig": "b3",
+              "brush": "blue"
+            },
+            {
+              "orig": "e4",
+              "brush": "blue"
+            }
+          ]
+        }
+      ]
     },
     {
       "label": "The bishop and the knight",
@@ -202,34 +232,62 @@
       "line": [],
       "success": "",
       "branches": [],
-      "text": "The bishop’s diagonal is blocked. And if White takes the knight, that same pawn can take back. Neither piece moved. Both changed in value.",
+      "text": "White’s bishop has lost most of its diagonal. And now, if the rook takes the knight, Black can take back.\n\nNeither piece moved. One pawn made the bishop worse and the knight safer.\n\nThat’s why Philidor paid so much attention to where his pawns belonged. He called them the soul of chess.",
       "times": [
-        0.05,
-        0.19,
-        0.59,
-        1.31,
-        1.45,
-        2.43,
-        2.71,
-        2.85,
-        3.13,
-        3.45,
-        3.59,
-        4.21,
-        4.51,
-        4.83,
-        5.17,
-        5.35,
-        5.63,
-        6.59,
-        6.95,
-        7.29,
-        8.19,
-        8.65,
-        9.05,
-        9.19
+        0.303,
+        0.721,
+        1.057,
+        1.22,
+        1.51,
+        1.789,
+        1.882,
+        2.044,
+        2.95,
+        3.182,
+        3.507,
+        3.67,
+        3.809,
+        4.064,
+        4.378,
+        4.517,
+        5.074,
+        5.434,
+        5.608,
+        5.852,
+        7.036,
+        7.408,
+        7.698,
+        8.464,
+        8.754,
+        9.079,
+        9.288,
+        9.405,
+        9.764,
+        10.159,
+        10.31,
+        10.426,
+        10.716,
+        11.773,
+        12.052,
+        12.226,
+        12.69,
+        12.946,
+        13.12,
+        13.305,
+        13.77,
+        13.886,
+        14.107,
+        14.269,
+        14.664,
+        15.767,
+        15.941,
+        16.196,
+        16.521,
+        16.707,
+        16.986,
+        17.102
       ],
-      "audio": "/journey/philidor/line-13.mp3",
+      "audio": "/journey/philidor/line-28.mp3",
       "cues": [
         {
           "word": 1,
@@ -250,7 +308,7 @@
           ]
         },
         {
-          "word": 7,
+          "word": 12,
           "marks": [
             {
               "orig": "e4",
@@ -264,7 +322,7 @@
           ]
         },
         {
-          "word": 12,
+          "word": 16,
           "marks": [
             {
               "orig": "e4",
@@ -278,7 +336,7 @@
           ]
         },
         {
-          "word": 17,
+          "word": 20,
           "marks": [
             {
               "orig": "d5",
@@ -290,6 +348,50 @@
             },
             {
               "orig": "e4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 24,
+          "marks": [
+            {
+              "orig": "d5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 27,
+          "marks": [
+            {
+              "orig": "b3",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 31,
+          "marks": [
+            {
+              "orig": "e4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 35,
+          "marks": []
+        },
+        {
+          "word": 43,
+          "marks": [
+            {
+              "orig": "d5",
+              "brush": "blue"
+            },
+            {
+              "orig": "c6",
               "brush": "blue"
             }
           ]
@@ -1066,67 +1168,59 @@
       "line": [],
       "success": "",
       "branches": [],
-      "text": "That’s what Philidor meant. The very same piece can be strong in one position and almost useless in another. Sometimes all that’s changed is where the pawns are.",
+      "text": "Remember when I asked you how much a bishop was worth?\n\nNext time someone asks you that, you might want to see the pawns first.",
       "times": [
-        0.05,
-        0.33,
-        0.55,
-        0.99,
-        1.87,
-        1.99,
-        2.29,
-        2.61,
-        2.97,
-        3.13,
-        3.31,
-        3.69,
-        3.91,
-        4.05,
-        4.85,
-        4.97,
-        5.51,
-        5.93,
-        6.05,
-        7.09,
-        7.85,
-        8.01,
-        8.29,
-        8.87,
-        9.01,
-        9.23,
-        9.35,
-        9.89
+        0.424,
+        0.796,
+        0.958,
+        1.063,
+        1.341,
+        1.504,
+        1.655,
+        1.864,
+        1.957,
+        2.27,
+        2.433,
+        3.431,
+        3.71,
+        3.977,
+        4.302,
+        4.592,
+        4.708,
+        5.335,
+        5.475,
+        5.66,
+        5.823,
+        5.916,
+        6.09,
+        6.206,
+        6.589
       ],
-      "audio": "/journey/philidor/line-22.mp3",
+      "audio": "/journey/philidor/line-29.mp3",
       "cues": [
         {
-          "word": 5,
+          "word": 8,
           "marks": [
             {
               "orig": "b3",
-              "brush": "blue"
-            },
-            {
-              "orig": "e4",
               "brush": "blue"
             }
           ]
         },
         {
-          "word": 21,
+          "word": 11,
+          "marks": []
+        },
+        {
+          "word": 23,
           "marks": [
             {
               "orig": "d5",
-              "brush": "green"
+              "brush": "blue"
             },
             {
-              "orig": "b3",
-              "brush": "green"
-            },
-            {
-              "orig": "d5",
-              "dest": "e4",
-              "brush": "green"
+              "orig": "c6",
+              "brush": "blue"
             }
           ]
         }

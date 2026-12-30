@@ -25,6 +25,7 @@ test("guest can reach the mastery path and authentication form", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://www.yourline.app/dashboard");
   await expect(
@@ -38,7 +39,7 @@ test("guest can reach the mastery path and authentication form", async ({
   await page.locator(".play .entryButton").click();
   await page.getByRole("button", { name: "Play as Philidor" }).click();
   await expect(page).toHaveURL(/\/learn\/philidor$/);
-  await expect(page.locator(".coach p")).toContainText(/pawns were the soul/);
+  await expect(page.locator(".coach p")).toContainText(/How much is a bishop worth/);
   await page.getByRole("button", { name: "Mute voice" }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.locator(".coach p")).toContainText("White’s bishop");

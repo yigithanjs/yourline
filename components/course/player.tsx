@@ -90,16 +90,18 @@ function Countdown({
 export function Player({
   lesson,
   start = 0,
+  startMuted = false,
   close,
   report,
 }: {
   lesson: Lesson;
   start?: number;
+  startMuted?: boolean;
   close: () => void;
   report?: (index: number) => void;
 }) {
   const [index, go] = useState(start),
-    [muted, mute] = useState(false),
+    [muted, mute] = useState(startMuted),
     [run, restart] = useState(0);
   const playerName = master(lesson.id)?.name ?? "the master";
   const s = lesson.scenes[index],
@@ -318,6 +320,17 @@ function Step({
   const board = useMemo(() => position(s.fen, line), [s.fen, line]),
     last = board.history({ verbose: true }).at(-1);
   const words = speech.text.trim().split(/\s+/);
+  // A blank line introduces a new caption. Keep absolute word indices for board cues.
+  let firstWord = 0;
+  let afterWord = words.length;
+  if (voice && !blocked && !muted && speech.text.includes("\n\n")) {
+    const current = spoken ? words.length - 1 : Math.max(0, word);
+    for (const part of speech.text.trim().split(/\n\s*\n/)) {
+      afterWord = firstWord + part.trim().split(/\s+/).length;
+      if (current < afterWord) break;
+      firstWord = afterWord;
+    }
+  }
   const marks = speaking
     ? marksAt(speech.cues, spoken ? words.length : Math.max(word, 0))
     : [];
@@ -549,7 +562,7 @@ function Step({
         <p aria-live="polite">
           {caption ||
             (speaking &&
-              words.map((w, n) => (
+              words.map((w, n) => n >= firstWord && n < afterWord && (
                 <span
                   key={n}
                   className={

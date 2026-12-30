@@ -818,6 +818,7 @@ export default function SettingsPage() {
           {activeTab === "training" && (
             <>
               <Section title="Practice">
+                <a className="mb-5 inline-block text-sm underline underline-offset-4" href="/welcome">Replay George’s introduction</a>
                 <div className="grid gap-3 md:grid-cols-2">
                   <NumberField
                     label="Required moves"
