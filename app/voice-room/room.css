@@ -1,0 +1,119 @@
+.voiceRoom {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 30% 20%, #312820, #161311 78%);
+  color: #f7ecd9;
+  padding: 40px 6vw;
+}
+.voiceRoom section {
+  width: min(810px, 100%);
+}
+.voiceRoom h1 {
+  font:
+    normal clamp(52px, 7vw, 80px)/1 Georgia,
+    serif;
+  letter-spacing: -0.05em;
+}
+.voiceRoom button,
+.voiceRoom nav,
+.voiceNote,
+.lineTake,
+.takes,
+.takes > div {
+  display: flex;
+  align-items: center;
+}
+.voiceRoom button {
+  justify-content: center;
+  cursor: pointer;
+  min-height: 42px;
+  min-width: 40px;
+  border-radius: 30px;
+  color: #c4b8aa;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.voiceRoom button:hover {
+  background: #ffffff0c;
+  color: white;
+}
+.voiceRoom button:focus-visible {
+  outline: 2px solid #e1ba91;
+}
+.voiceRoom nav {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 26px 0;
+}
+.voiceRoom nav button {
+  padding: 0 15px;
+  font-size: 15px;
+}
+.voiceRoom nav button[aria-pressed="true"] {
+  background: #f8ecd8;
+  color: #281d13;
+}
+.voiceNote,
+.lineTake {
+  justify-content: space-between;
+  gap: 16px;
+}
+.voiceNote {
+  color: #c4b8aa;
+  margin-bottom: 12px;
+}
+.lineTake {
+  border-top: 1px solid #fff2;
+  padding: 22px 0;
+  min-height: 100px;
+}
+.lineTake > p {
+  font:
+    normal clamp(22px, 3vw, 30px)/1.2 Georgia,
+    serif;
+  text-wrap: pretty;
+  letter-spacing: -0.02em;
+}
+.takes {
+  gap: 14px;
+}
+.takes .hear {
+  gap: 9px;
+  min-width: 72px;
+  background: #ffffff0d;
+  color: #fff4df;
+}
+.takes .hear[aria-pressed="true"] {
+  background: #a84028;
+  color: white;
+}
+.takes button[aria-pressed="true"] {
+  color: #ee996d;
+}
+@media (max-width: 680px) {
+  .lineTake {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 17px 0;
+    gap: 10px;
+  }
+  .voiceRoom nav {
+    margin: 16px 0;
+    gap: 0;
+  }
+  .voiceRoom nav button {
+    font-size: 14px;
+    padding: 0 10px;
+  }
+  .voiceRoom {
+    padding: 26px 5vw;
+  }
+  .takes {
+    gap: 26px;
+  }
+  .voiceNote {
+    font-size: 14px;
+  }
+}

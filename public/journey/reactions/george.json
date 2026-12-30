@@ -1,0 +1,92 @@
+[
+  {
+    "title": "A good move",
+    "note": "A short acknowledgment when the move works.",
+    "lines": [
+      {
+        "text": "Good job!",
+        "id": "good-job"
+      },
+      {
+        "text": "That's it.",
+        "id": "thats-it"
+      },
+      {
+        "text": "Well played.",
+        "id": "well-played"
+      }
+    ]
+  },
+  {
+    "title": "A difficult idea",
+    "note": "When the student spots something easy to miss.",
+    "lines": [
+      {
+        "text": "Oh, nicely spotted.",
+        "id": "nicely-spotted"
+      },
+      {
+        "text": "Yes! That's the idea.",
+        "id": "idea"
+      },
+      {
+        "text": "You saw it. Very good.",
+        "id": "saw-it"
+      }
+    ]
+  },
+  {
+    "title": "The same line",
+    "note": "After the whole continuation matches the game.",
+    "lines": [
+      {
+        "text": "Exactly how it was played.",
+        "id": "exactly"
+      },
+      {
+        "text": "Move for move. You got it.",
+        "id": "move-for-move"
+      },
+      {
+        "text": "Well, you've just played the game yourself.",
+        "id": "yourself"
+      }
+    ]
+  },
+  {
+    "title": "A different plan",
+    "note": "When the student takes a different approach.",
+    "lines": [
+      {
+        "text": "Interesting. Let's see how that plays out.",
+        "id": "interesting"
+      },
+      {
+        "text": "All right, let's follow your idea.",
+        "id": "follow"
+      },
+      {
+        "text": "Let's see where that takes us.",
+        "id": "where"
+      }
+    ]
+  },
+  {
+    "title": "A second look",
+    "note": "Before showing a concrete reply the student missed.",
+    "lines": [
+      {
+        "text": "Ah, there's a catch.",
+        "id": "catch"
+      },
+      {
+        "text": "Have another look at that.",
+        "id": "another-look"
+      },
+      {
+        "text": "What if they play this?",
+        "id": "what-if"
+      }
+    ]
+  }
+]
