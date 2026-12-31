@@ -36,6 +36,20 @@ function reportError(error) {
   });
 }
 
+function trackDownload(body) {
+  let last = -Infinity;
+  return body.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      controller.enqueue(chunk);
+      const now = performance.now();
+      if (chunk.byteLength && now - last >= 1000) {
+        self.postMessage({ type: "downloading" });
+        last = now;
+      }
+    },
+  }));
+}
+
 async function loadNetwork(url, variant) {
   const location = new URL(url, self.location.origin);
   const local = location.origin === self.location.origin;
@@ -50,7 +64,7 @@ async function loadNetwork(url, variant) {
     try {
       const packed = await fetch(url + ".gz", { cache: "force-cache" });
       if (packed.ok && packed.body) {
-        const stream = packed.body.pipeThrough(new DecompressionStream("gzip"));
+        const stream = trackDownload(packed.body).pipeThrough(new DecompressionStream("gzip"));
         const bytes = await new Response(stream).arrayBuffer();
         if (bytes.byteLength === expectedSize) return bytes;
       }
@@ -60,7 +74,9 @@ async function loadNetwork(url, variant) {
   }
   const response = await fetch(url, { cache: "force-cache" });
   if (!response.ok) throw Error("Could not load " + variant + " network (" + response.status + ")");
-  return response.arrayBuffer();
+  return response.body && typeof TransformStream !== "undefined"
+    ? new Response(trackDownload(response.body)).arrayBuffer()
+    : response.arrayBuffer();
 }
 
 async function initialize(variant, assets) {

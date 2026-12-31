@@ -14,7 +14,7 @@ import type {
 } from "@/lib/variants/variant-runtime-types";
 
 export type FairyRules = SupportedVariant | "chess960" | "horde" | "racingkings" | "kingofthehill" | "3check" | "antichess";
-export const FAIRY_STOCKFISH_HOST_URL = "/variant-runtime/fairy-stockfish-host.js?v=compressed1";
+export const FAIRY_STOCKFISH_HOST_URL = "/variant-runtime/fairy-stockfish-host.js?v=compressed2";
 export const FAIRY_STOCKFISH_SCRIPT_URL = "/fairy-stockfish/stockfish.js";
 export const FAIRY_STOCKFISH_WASM_URL = joinAssetUrl(
   FAIRY_STOCKFISH_ASSET_BASE_URL,
@@ -38,6 +38,7 @@ type FairyWorkerMessage =
   | { type: "error"; message: string }
   | { type: "line"; line: string; ownerId: string | null }
   | { type: "nnue"; filename: string | null }
+  | { type: "downloading" }
   | { type: "ready" };
 
 type AnalysisRequest = {
@@ -348,10 +349,28 @@ class FairyStockfishManager {
       this.initReject = reject;
       const worker = new Worker(FAIRY_STOCKFISH_HOST_URL);
       this.worker = worker;
+      // The timeout measures lack of progress, independent of total download time.
+      let timer: number;
+      const armTimeout = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          if (this.worker !== worker || !this.initResolve) return;
+          this.handleWorkerError(new Error("Fairy-Stockfish did not become ready."));
+        }, READY_TIMEOUT_MS);
+      };
+      armTimeout();
       worker.addEventListener("message", (event: MessageEvent<FairyWorkerMessage>) => {
+        if (this.worker !== worker) return;
+        if (event.data.type === "downloading") {
+          if (this.initResolve) armTimeout();
+          return;
+        }
+        if (event.data.type === "ready" || event.data.type === "error") window.clearTimeout(timer);
         this.handleWorkerMessage(event.data);
       });
       worker.addEventListener("error", () => {
+        if (this.worker !== worker) return;
+        window.clearTimeout(timer);
         this.handleWorkerError(new Error("Fairy-Stockfish worker failed to load."));
       });
       worker.postMessage({
@@ -364,10 +383,7 @@ class FairyStockfishManager {
           wasmUrl: FAIRY_STOCKFISH_WASM_URL,
         },
       });
-      window.setTimeout(() => {
-        if (!this.initResolve) return;
-        this.handleWorkerError(new Error("Fairy-Stockfish did not become ready."));
-      }, READY_TIMEOUT_MS);
+
     });
     return this.initPromise;
   }
@@ -384,7 +400,7 @@ class FairyStockfishManager {
       this.handleWorkerError(new Error(message.message));
       return;
     }
-    if (message.type === "nnue") return;
+    if (message.type === "nnue" || message.type === "downloading") return;
     const waiter = message.ownerId ? this.readyWaiters.get(message.ownerId) : null;
     if (waiter && message.line === "readyok") {
       window.clearTimeout(waiter.timeoutId);
@@ -436,6 +452,7 @@ class FairyStockfishManager {
     this.initReject = null;
     this.initResolve = null;
     reject?.(error);
+    if (reject) this.terminate();
     for (const waiter of this.readyWaiters.values()) {
       window.clearTimeout(waiter.timeoutId);
       waiter.reject(error);
