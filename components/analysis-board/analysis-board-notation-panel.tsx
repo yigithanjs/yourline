@@ -96,14 +96,19 @@ function notationPath(node: AnalysisBoardNotationNode): string {
   return `var.${node.anchorPly ?? 0}.${node.lineId ?? ""}.${node.step ?? 0}`;
 }
 
-function hasBranching(node: AnalysisBoardNotationNode | undefined, depth: number): boolean {
+function hasBranching(
+  node: AnalysisBoardNotationNode | undefined,
+  depth: number,
+): boolean {
   if (!node) return false;
   if (depth <= 0) return true;
   if (node.children.length > 1) return true;
   return !!node.children[0] && hasBranching(node.children[0], depth - 1);
 }
 
-function shouldRenderParenthetical(node: { children: AnalysisBoardNotationNode[] }): boolean {
+function shouldRenderParenthetical(node: {
+  children: AnalysisBoardNotationNode[];
+}): boolean {
   const [, second, third] = node.children;
   return !third && !!second && !hasBranching(second, 6);
 }
@@ -128,14 +133,18 @@ export function AnalysisBoardNotationPanel({
   onOpenMainlineMove,
   onOpenAnnotationPrompt,
 }: AnalysisBoardNotationPanelProps) {
-  const makeEntries = (parent: { children: AnalysisBoardNotationNode[] }): RenderEntry[] =>
-    parent.children.map((node) => ({ node, ply: node.ply }));
+  const makeEntries = (parent: {
+    children: AnalysisBoardNotationNode[];
+  }): RenderEntry[] => parent.children.map((node) => ({ node, ply: node.ply }));
 
   const moveComment = (node: AnalysisBoardNotationNode): string => {
     const key =
       node.kind === "mainline"
         ? analysisBoardMainAnnotationKey(node.mainlinePly ?? node.ply)
-        : analysisBoardVariationAnnotationKey(node.lineId ?? "", node.step ?? 0);
+        : analysisBoardVariationAnnotationKey(
+            node.lineId ?? "",
+            node.step ?? 0,
+          );
     return (annotations[key] ?? "").trim();
   };
 
@@ -146,8 +155,9 @@ export function AnalysisBoardNotationPanel({
     review: ComputerReviewEntry | null,
   ): ReactNode =>
     createElement(
-      "comment",
+      "span",
       {
+        "data-part": "comment",
         key,
         className: annotationSeverityClass(review?.label ?? null, text),
         "data-notation-anchor": anchorPly,
@@ -157,13 +167,17 @@ export function AnalysisBoardNotationPanel({
 
   const topLevelIndexNode = (ply: number, key: string): ReactNode =>
     createElement(
-      "index",
-      { key },
+      "span",
+      { "data-part": "index", key },
       analysisBoardMoveNumberForPly(ply, notationTree),
     );
 
   const emptyMoveNode = (key: string): ReactNode =>
-    createElement("move", { key, className: "empty", "aria-hidden": true }, "...");
+    createElement(
+      "span",
+      { "data-part": "move", key, className: "empty", "aria-hidden": true },
+      "...",
+    );
 
   const isNodeActive = (node: AnalysisBoardNotationNode): boolean => {
     if (node.kind === "mainline") {
@@ -178,7 +192,8 @@ export function AnalysisBoardNotationPanel({
     return (
       cursor.kind === "variation" &&
       cursor.anchorPly === node.anchorPly &&
-      cursor.lineId === node.lineId &&
+      (cursor.lineId === node.lineId ||
+        !!node.lineIds?.includes(cursor.lineId)) &&
       cursor.step === node.step
     );
   };
@@ -188,8 +203,13 @@ export function AnalysisBoardNotationPanel({
       onOpenMainlineMove(node.mainlinePly ?? node.ply);
       return;
     }
-    if (node.anchorPly === undefined || !node.lineId || node.step === undefined) return;
-    onOpenVariationMove(node.anchorPly, node.lineId, node.step);
+    if (node.anchorPly === undefined || !node.lineId || node.step === undefined)
+      return;
+    const id =
+      cursor.kind === "variation" && node.lineIds?.includes(cursor.lineId)
+        ? cursor.lineId
+        : node.lineId;
+    onOpenVariationMove(node.anchorPly, id, node.step);
   };
 
   const annotationKeyForNode = (node: AnalysisBoardNotationNode): string =>
@@ -197,7 +217,11 @@ export function AnalysisBoardNotationPanel({
       ? analysisBoardMainAnnotationKey(node.mainlinePly ?? node.ply)
       : analysisBoardVariationAnnotationKey(node.lineId ?? "", node.step ?? 0);
 
-  const renderMove = (entry: RenderEntry, args: RenderArgs, key: string): ReactNode => {
+  const renderMove = (
+    entry: RenderEntry,
+    args: RenderArgs,
+    key: string,
+  ): ReactNode => {
     const node = entry.node;
     const active = isNodeActive(node);
     const withIndex =
@@ -207,23 +231,23 @@ export function AnalysisBoardNotationPanel({
           (!args.parenthetical || args.parentNode.children[0] !== node)));
     const review =
       node.kind === "mainline"
-        ? computerReviewByPly[String(node.mainlinePly ?? node.ply)] ?? null
+        ? (computerReviewByPly[String(node.mainlinePly ?? node.ply)] ?? null)
         : null;
     const severityClass = notationSeverityClass(review?.label ?? null, active);
-    const className = [
-      active ? "active" : "",
-      severityClass ?? "",
-    ]
+    const className = [active ? "active" : "", severityClass ?? ""]
       .filter(Boolean)
       .join(" ");
 
     return createElement(
-      "move",
+      "button",
       {
+        "data-part": "move",
+        type: "button",
         key,
         className: className || undefined,
-        p: notationPath(node),
-        role: "button",
+        "data-student": node.student || undefined,
+        "data-path": notationPath(node),
+        "aria-current": active ? "step" : undefined,
         tabIndex: 0,
         onClick: () => openNode(node),
         onContextMenu: (event: ReactMouseEvent<HTMLElement>) => {
@@ -235,9 +259,13 @@ export function AnalysisBoardNotationPanel({
         title: labels.rightClickToAnnotate,
       },
       withIndex
-        ? createElement("index", { key: "index" }, analysisBoardMoveIndexLabel(entry.ply, notationTree))
+        ? createElement(
+            "span",
+            { "data-part": "index", key: "index" },
+            analysisBoardMoveIndexLabel(entry.ply, notationTree),
+          )
         : null,
-      createElement("san", { key: "san" }, node.san),
+      createElement("span", { "data-part": "san", key: "san" }, node.san),
     );
   };
 
@@ -260,24 +288,38 @@ export function AnalysisBoardNotationPanel({
     };
 
     if (args.parenthetical) {
-      return createElement("inline", { key }, renderSidelineNodes(entries, lineArgs));
+      return createElement(
+        "span",
+        { "data-part": "inline", key },
+        renderSidelineNodes(entries, lineArgs),
+      );
     }
 
     return createElement(
-      "lines",
-      { key, className: entries.length === 1 ? "single" : undefined },
+      "span",
+      {
+        "data-part": "lines",
+        key,
+        className: entries.length === 1 ? "single" : undefined,
+      },
       entries.map((entry) =>
         createElement(
-          "line",
-          { key: `line-${notationPath(entry.node)}` },
-          createElement("branch", { key: "branch" }),
+          "span",
+          { "data-part": "line", key: `line-${notationPath(entry.node)}` },
+          createElement("span", { "data-part": "branch", key: "branch" }),
+          entry.node.student && entry.node.step === 1 ? (
+            <span className="studentLabel">Your line</span>
+          ) : null,
           renderSidelineNodes([entry], lineArgs),
         ),
       ),
     );
   };
 
-  const renderSidelineNodes = (entries: RenderEntry[], args: RenderArgs): ReactNode[] => {
+  const renderSidelineNodes = (
+    entries: RenderEntry[],
+    args: RenderArgs,
+  ): ReactNode[] => {
     const [child, ...siblings] = entries;
     if (!child) return [];
 
@@ -292,14 +334,19 @@ export function AnalysisBoardNotationPanel({
           `comment-${key}`,
           node.ply,
           node.kind === "mainline"
-            ? computerReviewByPly[String(node.mainlinePly ?? node.ply)] ?? null
+            ? (computerReviewByPly[String(node.mainlinePly ?? node.ply)] ??
+                null)
             : null,
         ),
       );
     }
 
     if (args.parenthetical) {
-      const siblingLines = renderLines(siblings, args, `siblings-inline-${key}`);
+      const siblingLines = renderLines(
+        siblings,
+        args,
+        `siblings-inline-${key}`,
+      );
       if (siblingLines) out.push(siblingLines);
     }
 
@@ -322,7 +369,10 @@ export function AnalysisBoardNotationPanel({
     return out;
   };
 
-  const renderColumnNodes = (entries: RenderEntry[], args: RenderArgs): ReactNode[] => {
+  const renderColumnNodes = (
+    entries: RenderEntry[],
+    args: RenderArgs,
+  ): ReactNode[] => {
     const [child, ...siblings] = entries;
     if (!child) return [];
 
@@ -355,11 +405,21 @@ export function AnalysisBoardNotationPanel({
       if (variationLines) interruptChildren.push(variationLines);
       else if (trailingComments.length && node.children.length > 0) {
         interruptChildren.push(
-          createElement("lines", { key: `single-${key}`, className: "single" }),
+          createElement("span", {
+            "data-part": "lines",
+            key: `single-${key}`,
+            className: "single",
+          }),
         );
       }
 
-      out.push(createElement("interrupt", { key: `interrupt-${key}` }, interruptChildren));
+      out.push(
+        createElement(
+          "span",
+          { "data-part": "interrupt", key: `interrupt-${key}` },
+          interruptChildren,
+        ),
+      );
 
       if (isWhite && node.children.length > 0) {
         out.push(topLevelIndexNode(child.ply, `index-repeat-${key}`));
@@ -459,14 +519,29 @@ export function AnalysisBoardNotationPanel({
 
       {rootEntries.length === 0 ? (
         <div className="clubNotationEmpty">
-          <svg viewBox="0 0 208 148" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-            <circle cx="104" cy="76" r="59" strokeOpacity=".28"/>
-            <circle cx="104" cy="76" r="52" strokeDasharray="1 8"/>
+          <svg
+            viewBox="0 0 208 148"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          >
+            <circle cx="104" cy="76" r="59" strokeOpacity=".28" />
+            <circle cx="104" cy="76" r="52" strokeDasharray="1 8" />
             <path d="M104 7v14m0 111v12M34 76h14m112 0h14" />
-            <path d="M68 107l39-39 30-26-19 34-50 31Z" fill="#b44d31" stroke="#b44d31"/>
-            <path d="M68 107l23-44 46-21Z" fill="currentColor"/>
-            <circle cx="104" cy="74" r="6" fill="#241f1b"/>
-            <path d="m26 29 3 10 8 3-8 3-3 9-3-9-8-3 8-3Zm153 62 2 8 6 2-6 2-2 8-2-8-6-2 6-2Z" fill="currentColor" stroke="none"/>
+            <path
+              d="M68 107l39-39 30-26-19 34-50 31Z"
+              fill="#b44d31"
+              stroke="#b44d31"
+            />
+            <path d="M68 107l23-44 46-21Z" fill="currentColor" />
+            <circle cx="104" cy="74" r="6" fill="#241f1b" />
+            <path
+              d="m26 29 3 10 8 3-8 3-3 9-3-9-8-3 8-3Zm153 62 2 8 6 2-6 2-2 8-2-8-6-2 6-2Z"
+              fill="currentColor"
+              stroke="none"
+            />
           </svg>
           <span>{labels.noMovesYet}</span>
         </div>

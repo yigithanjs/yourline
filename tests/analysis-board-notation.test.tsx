@@ -166,14 +166,14 @@ describe("analysis-board-notation", () => {
       }),
     );
 
-    expect(markup).toContain('<lines class="single">');
-    expect(markup).toContain("<branch></branch>");
-    expect(markup).toContain("<inline>");
-    expect(markup).toContain("<comment");
+    expect(markup).toContain('<span data-part="lines" class="single">');
+    expect(markup).toContain("<span data-part=\"branch\"></span>");
+    expect(markup).toContain("<span data-part=\"inline\">");
+    expect(markup).toContain("<span data-part=\"comment\"");
     expect(markup).toContain("Main note");
     expect(markup).not.toContain("delete-line");
-    expect(markup.indexOf("<san>e5</san>")).toBeLessThan(
-      markup.indexOf("<san>c5</san>"),
+    expect(markup.indexOf("<span data-part=\"san\">e5</span>")).toBeLessThan(
+      markup.indexOf("<span data-part=\"san\">c5</span>"),
     );
   });
 
@@ -212,11 +212,11 @@ describe("analysis-board-notation", () => {
       }),
     );
 
-    expect(markup.indexOf("<san>c4</san>")).toBeLessThan(
-      markup.indexOf("<san>Nf3</san>"),
+    expect(markup.indexOf("<span data-part=\"san\">c4</span>")).toBeLessThan(
+      markup.indexOf("<span data-part=\"san\">Nf3</span>"),
     );
-    expect(markup.indexOf("<san>Nf3</san>")).toBeLessThan(
-      markup.indexOf("<san>g6</san>", markup.indexOf("<san>Nf3</san>")),
+    expect(markup.indexOf("<span data-part=\"san\">Nf3</span>")).toBeLessThan(
+      markup.indexOf("<span data-part=\"san\">g6</span>", markup.indexOf("<span data-part=\"san\">Nf3</span>")),
     );
   });
 

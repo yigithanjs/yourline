@@ -1,3 +1,4 @@
+import { buildAnalysisBoardNotationTree,analysisBoardPlyIsWhite,analysisBoardMoveIndexLabel,type AnalysisBoardNotationNode } from "./analysis-board-notation";
 import { Chess, type Move } from "chess.js";
 import {
   areVariationSequencesEqual,
@@ -74,39 +75,6 @@ class VariationParseAbort extends Error {
   }
 }
 
-function moveNumberFromFen(fen: string): number {
-  const parts = fen.trim().split(/\s+/);
-  const parsed = Number(parts[5] ?? "1");
-  if (!Number.isFinite(parsed) || parsed <= 0) return 1;
-  return Math.floor(parsed);
-}
-
-function turnFromFen(fen: string): "w" | "b" {
-  const parts = fen.trim().split(/\s+/);
-  return parts[1] === "b" ? "b" : "w";
-}
-
-function advanceNotationContext(turn: "w" | "b", moveNumber: number): {
-  turn: "w" | "b";
-  moveNumber: number;
-} {
-  if (turn === "w") {
-    return { turn: "b", moveNumber };
-  }
-  return { turn: "w", moveNumber: moveNumber + 1 };
-}
-
-function contextAtPly(rootFen: string, ply: number) {
-  let turn = turnFromFen(rootFen);
-  let moveNumber = moveNumberFromFen(rootFen);
-  for (let i = 0; i < ply; i += 1) {
-    const next = advanceNotationContext(turn, moveNumber);
-    turn = next.turn;
-    moveNumber = next.moveNumber;
-  }
-  return { turn, moveNumber };
-}
-
 function toVariationMoves(moves: AnalysisPgnMove[]): VariationMoveLike[] {
   return moves.map((move) => ({
     from: move.from,
@@ -143,43 +111,6 @@ function mainAnnotationKey(ply: number): string {
 
 function variationAnnotationKey(lineId: string, step: number): string {
   return `var:${lineId}:${step}`;
-}
-
-function serializeVariationLine(params: {
-  rootFen: string;
-  anchorPly: number;
-  line: AnalysisPgnVariationLine;
-  annotations: Record<string, string>;
-}): string {
-  const { rootFen, anchorPly, line, annotations } = params;
-  const tokens: string[] = [];
-  let { turn, moveNumber } = contextAtPly(rootFen, anchorPly);
-
-  for (let i = 0; i < line.moves.length; i += 1) {
-    const move = line.moves[i];
-    if (!move) continue;
-    const includePrefix = i === 0 || turn === "w";
-    const prefix = turn === "w" ? `${moveNumber}.` : `${moveNumber}...`;
-    tokens.push(includePrefix ? `${prefix} ${move.san}` : move.san);
-
-    const note = sanitizeComment(annotations[variationAnnotationKey(line.id, i + 1)] ?? "");
-    if (note) {
-      tokens.push(`{${note}}`);
-    }
-
-    const next = advanceNotationContext(turn, moveNumber);
-    turn = next.turn;
-    moveNumber = next.moveNumber;
-  }
-
-  return tokens.join(" ").trim();
-}
-
-function sortedLinesAtAnchor(
-  variationGroups: Record<string, AnalysisPgnVariationGroup>,
-  anchorPly: number,
-): AnalysisPgnVariationLine[] {
-  return [...(variationGroups[anchorKey(anchorPly)]?.lines ?? [])];
 }
 
 function stripHeaders(text: string): string {
@@ -540,43 +471,29 @@ export function exportAnalysisBoardPgn(params: {
   annotations: Record<string, string>;
   headers?: Record<string, string>;
 }): string {
-  const { rootFen, mainlineMoves, variationGroups, annotations } = params;
-  const tokens: string[] = [];
-  let { turn, moveNumber } = contextAtPly(rootFen, 0);
-
-  for (let i = 0; i < mainlineMoves.length; i += 1) {
-    const move = mainlineMoves[i];
-    if (!move) continue;
-
-    const ply = i + 1;
-    const includePrefix = i === 0 || turn === "w";
-    const prefix = turn === "w" ? `${moveNumber}.` : `${moveNumber}...`;
-    tokens.push(includePrefix ? `${prefix} ${move.san}` : move.san);
-
-    const mainlineNote = sanitizeComment(annotations[mainAnnotationKey(ply)] ?? "");
-    if (mainlineNote) {
-      tokens.push(`{${mainlineNote}}`);
-    }
-
-    // RAV attaches to the move that reached the anchor position.
-    const ravAnchorPly = ply - 1;
-    sortedLinesAtAnchor(variationGroups, ravAnchorPly).forEach((line) => {
-      const variationText = serializeVariationLine({
-        rootFen,
-        anchorPly: ravAnchorPly,
-        line,
-        annotations,
-      });
-      if (variationText) {
-        tokens.push(`(${variationText})`);
+  const tree=buildAnalysisBoardNotationTree({...params,variationGroups:Object.fromEntries(Object.entries(params.variationGroups).filter(([,g])=>g.anchorPly<params.mainlineMoves.length))});
+  const tokens:string[]=[];
+  // Each RAV branches before the preceding move. Emit the shared prefix once.
+  function writeLine(entries:AnalysisBoardNotationNode[]){
+    let numberBlack=true;
+    while(entries.length){
+      const [move,...alternatives]=entries;
+      if(numberBlack || analysisBoardPlyIsWhite(move.ply,tree))tokens.push(analysisBoardMoveIndexLabel(move.ply,tree));
+      tokens.push(move.san);
+      const note=sanitizeComment(params.annotations[move.id]??"");
+      if(note)tokens.push("{"+note+"}");
+      for(const alt of alternatives){
+        const index=tokens.length;
+        writeLine([alt]);
+        tokens[index]="("+tokens[index];
+        tokens[tokens.length-1]+=")";
       }
-    });
-
-    const next = advanceNotationContext(turn, moveNumber);
-    turn = next.turn;
-    moveNumber = next.moveNumber;
+      numberBlack=!!alternatives.length || !!note;
+      entries=move.children;
+    }
   }
-
+  writeLine(tree.root.children);
+  if(params.headers?.Result && /^(?:1-0|0-1|1\/2-1\/2|\*)$/.test(params.headers.Result))tokens.push(params.headers.Result);
   const movetext = tokens.join(" ").replace(/\s+/g, " ").trim();
   const headers = params.headers ? serializePgnHeaders(params.headers) : [];
   return headers.length > 0 ? `${headers.join("\n")}\n\n${movetext}`.trim() : movetext;

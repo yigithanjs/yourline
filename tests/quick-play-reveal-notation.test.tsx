@@ -78,9 +78,9 @@ describe("quick-play-reveal-notation", () => {
     expect(host.textContent).toContain("Strong central control.");
     expect(host.textContent).toContain("Target line ends here");
     expect(host.textContent).toContain("Your line");
-    expect(host.innerHTML).toContain("<interrupt>");
-    expect(host.innerHTML).toContain("<lines");
-    expect(host.innerHTML).toContain("<branch></branch>");
+    expect(host.innerHTML).toContain("<span data-part=\"interrupt\">");
+    expect(host.innerHTML).toContain("<span data-part=\"lines\"");
+    expect(host.innerHTML).toContain("<span data-part=\"branch\"></span>");
 
     const e4Move = host.querySelector('[data-ply="1"]');
     const variationMove = host.querySelector('[data-variation-step="1"]');

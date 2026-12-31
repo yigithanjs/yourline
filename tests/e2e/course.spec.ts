@@ -333,31 +333,30 @@ test("partial matches get voiced credit and the final board opens in place", asy
   await audio.evaluate(
     (a: HTMLAudioElement) => (a.currentTime = a.duration - 0.1),
   );
-  const pieces = () =>
-    board
-      .locator("piece:not(.ghost)")
-      .evaluateAll((els) =>
-        els.map((e) => e.className + e.getAttribute("style")).sort(),
-      );
-  const before = await pieces();
   await button("Analyze positions").click();
-  await expect.poll(pieces).toEqual(before);
+  const tree = page.locator(".analysis-notation-tview:visible");
+  const active = tree.locator('[aria-current="step"]');
+  await expect(active).toHaveText(/Bb1/, { timeout: 15000 });
+  await expect(tree.locator('[data-path^="main."]')).toHaveCount(79);
   await button("Brühl").click();
-  await page
-    .getByLabel("Line", { exact: true })
-    .selectOption({ label: "Defending with a knight" });
-  await expect(page.locator(".reviewMoves")).toContainText("Nf3");
-  await page
-    .getByLabel("Line", { exact: true })
-    .selectOption({ label: "Your line" });
-  await expect(page.locator(".reviewMoves")).toContainText("Nbd7");
-  await expect(page.locator(".reviewEngine strong")).toHaveText(/[0-9]/, {
-    timeout: 12000,
-  });
-  await button("Next move").click();
-  await expect(page.locator(".reviewMoves [aria-current=true]")).toContainText(
-    "e4",
-  );
+  await expect(tree.locator('[data-path^="main."]')).toHaveCount(94);
+  await expect(tree).toContainText("Your line");
+  await expect(tree).toContainText("Nf3");
+  const attempt = tree
+    .locator("[data-student=true]")
+    .filter({ hasText: "Nbd7" });
+  await attempt.click();
+  await expect(active).toContainText("Nbd7");
+  await button("Atwood").click();
+  await expect(active).toContainText("Bb1");
+  await button("Brühl").click();
+  await expect(active).toContainText("Nbd7");
+  await button("Save position").click();
+  await expect(button("Saved")).toBeVisible();
+  await page.goto("/analysis-board");
+  await page.locator('.clubSidebar button[title*="Nbd7"]').first().click();
+  await expect(active).toContainText("Nbd7");
+  await expect(tree).toContainText("Your line");
 });
 
 test("Atwood advances past the space assessment and remembers an improvement", async ({

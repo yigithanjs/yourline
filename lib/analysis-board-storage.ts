@@ -11,6 +11,7 @@ export type AnalysisMove = {
 export type AnalysisVariationLine = {
   id: string;
   moves: AnalysisMove[];
+  studentSteps?:number;
 };
 
 export type AnalysisVariationGroup = {
@@ -49,6 +50,7 @@ export type AnalysisSnapshot = {
   id: string;
   ownerUserId?: string | null;
   title: string;
+  headers?:Record<string,string>;
   createdAt: number;
   updatedAt: number;
   rootFen: string;

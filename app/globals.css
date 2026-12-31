@@ -418,7 +418,7 @@ html[data-board-theme="graphite"] cg-board {
   align-content: flex-start;
 }
 
-.analysis-notation-tview .tview2-column > index {
+.analysis-notation-tview .tview2-column > [data-part="index"] {
   flex: 0 0 13%;
   display: flex;
   align-items: center;
@@ -427,7 +427,7 @@ html[data-board-theme="graphite"] cg-board {
   line-height: 1.9rem;
 }
 
-.analysis-notation-tview .tview2 move {
+.analysis-notation-tview .tview2 [data-part="move"] {
   display: inline-flex;
   align-items: center;
   gap: 0.18rem;
@@ -437,35 +437,35 @@ html[data-board-theme="graphite"] cg-board {
   white-space: nowrap;
 }
 
-.analysis-notation-tview .tview2-column > move {
+.analysis-notation-tview .tview2-column > [data-part="move"] {
   flex: 0 0 43.5%;
   min-height: 1.9rem;
   padding: 0.1rem 0.35rem;
 }
 
-.analysis-notation-tview .tview2 move.empty {
+.analysis-notation-tview .tview2 [data-part="move"].empty {
   pointer-events: none;
   color: rgba(255, 255, 255, 0.34);
 }
 
-.analysis-notation-tview .tview2 move:hover:not(.empty),
-.analysis-notation-tview .tview2 move.active {
+.analysis-notation-tview .tview2 [data-part="move"]:hover:not(.empty),
+.analysis-notation-tview .tview2 [data-part="move"].active {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 
-.analysis-notation-tview .tview2 move.text-yellow-300,
-.analysis-notation-tview .tview2 move.text-orange-300,
-.analysis-notation-tview .tview2 move.text-red-300 {
+.analysis-notation-tview .tview2 [data-part="move"].text-yellow-300,
+.analysis-notation-tview .tview2 [data-part="move"].text-orange-300,
+.analysis-notation-tview .tview2 [data-part="move"].text-red-300 {
   padding-inline: 0.35rem;
 }
 
-.analysis-notation-tview .tview2 move index {
+.analysis-notation-tview .tview2 [data-part="move"] [data-part="index"] {
   color: rgba(255, 255, 255, 0.44);
   font-size: 0.9em;
 }
 
-.analysis-notation-tview .tview2-column > interrupt {
+.analysis-notation-tview .tview2-column > [data-part="interrupt"] {
   flex: 0 0 100%;
   max-width: 100%;
   display: block;
@@ -474,7 +474,7 @@ html[data-board-theme="graphite"] cg-board {
   background: rgba(255, 255, 255, 0.035);
 }
 
-.analysis-notation-tview .tview2-column > interrupt > comment {
+.analysis-notation-tview .tview2-column > [data-part="interrupt"] > [data-part="comment"] {
   display: block;
   margin-left: 0.15rem;
   border-left: 2px solid rgba(255, 255, 255, 0.14);
@@ -483,13 +483,13 @@ html[data-board-theme="graphite"] cg-board {
   line-height: 1.4;
 }
 
-.analysis-notation-tview .tview2 line {
+.analysis-notation-tview .tview2 [data-part="line"] {
   display: block;
   position: relative;
   padding-left: 0.65rem;
 }
 
-.analysis-notation-tview .tview2 line > branch {
+.analysis-notation-tview .tview2 [data-part="line"] > [data-part="branch"] {
   position: absolute;
   left: 0;
   top: -0.1rem;
@@ -498,7 +498,7 @@ html[data-board-theme="graphite"] cg-board {
   border-left: 2px solid rgba(255, 255, 255, 0.16);
 }
 
-.analysis-notation-tview .tview2 line > branch::after {
+.analysis-notation-tview .tview2 [data-part="line"] > [data-part="branch"]::after {
   content: "";
   position: absolute;
   top: 0.82rem;
@@ -507,61 +507,61 @@ html[data-board-theme="graphite"] cg-board {
   border-top: 2px solid rgba(255, 255, 255, 0.16);
 }
 
-.analysis-notation-tview .tview2 line:last-child > branch {
+.analysis-notation-tview .tview2 [data-part="line"]:last-child > [data-part="branch"] {
   height: 0.95rem;
 }
 
-.analysis-notation-tview .tview2 lines {
+.analysis-notation-tview .tview2 [data-part="lines"] {
   display: block;
   margin-block: 0.1rem;
   overflow-x: clip;
 }
 
-.analysis-notation-tview .tview2 line move {
+.analysis-notation-tview .tview2 [data-part="line"] [data-part="move"] {
   margin-inline: 0.08rem;
   padding: 0.08rem 0.18rem;
 }
 
-.analysis-notation-tview .tview2 line comment {
+.analysis-notation-tview .tview2 [data-part="line"] [data-part="comment"] {
   display: inline;
   margin-inline: 0.25rem;
   color: rgba(255, 255, 255, 0.55);
   font-size: 0.9em;
 }
 
-.analysis-notation-tview .tview2 inline {
+.analysis-notation-tview .tview2 [data-part="inline"] {
   display: inline;
   font-size: 0.92em;
   opacity: 0.88;
 }
 
-.analysis-notation-tview .tview2 inline::before {
+.analysis-notation-tview .tview2 [data-part="inline"]::before {
   content: "(";
   margin-inline: 0.15rem 0;
 }
 
-.analysis-notation-tview .tview2 inline::after {
+.analysis-notation-tview .tview2 [data-part="inline"]::after {
   content: ")";
   margin-inline: 0 0.15rem;
 }
 
-.quick-play-notation-tview .tview2 move.quick-play-answer-move {
+.quick-play-notation-tview .tview2 [data-part="move"].quick-play-answer-move {
   background: rgba(16, 185, 129, 0.22);
   color: rgba(236, 253, 245, 0.96);
   border-radius: 0;
 }
 
-.quick-play-notation-tview .tview2 move.quick-play-answer-move:hover:not(.empty),
-.quick-play-notation-tview .tview2 move.quick-play-answer-move.active {
+.quick-play-notation-tview .tview2 [data-part="move"].quick-play-answer-move:hover:not(.empty),
+.quick-play-notation-tview .tview2 [data-part="move"].quick-play-answer-move.active {
   background: rgba(16, 185, 129, 0.52);
   color: #ecfdf5;
 }
 
-.quick-play-notation-tview .tview2 move.quick-play-user-move {
+.quick-play-notation-tview .tview2 [data-part="move"].quick-play-user-move {
   color: rgba(251, 207, 232, 0.95);
 }
 
-.quick-play-notation-tview .tview2 line.quick-play-user-line {
+.quick-play-notation-tview .tview2 [data-part="line"].quick-play-user-line {
   margin-block: 0.35rem;
   border-radius: 0.35rem;
   background: rgba(236, 72, 153, 0.1);
@@ -569,11 +569,11 @@ html[data-board-theme="graphite"] cg-board {
   padding-right: 0.45rem;
 }
 
-.quick-play-notation-tview .tview2 line.quick-play-user-line > branch {
+.quick-play-notation-tview .tview2 [data-part="line"].quick-play-user-line > [data-part="branch"] {
   border-left-color: rgba(244, 114, 182, 0.42);
 }
 
-.quick-play-notation-tview .tview2 line.quick-play-user-line > branch::after {
+.quick-play-notation-tview .tview2 [data-part="line"].quick-play-user-line > [data-part="branch"]::after {
   border-top-color: rgba(244, 114, 182, 0.42);
 }
 

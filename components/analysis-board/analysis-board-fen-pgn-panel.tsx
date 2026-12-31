@@ -34,7 +34,6 @@ type AnalysisBoardFenPgnPanelProps = {
   onToggleCollapsed: () => void;
   onResetBoard: () => void;
   onOpenCurrentAnnotation: () => void;
-  onSaveAnalysis: () => void;
   canAnnotateCurrentMove: boolean;
   hasCurrentAnnotation: boolean;
   fenInput: string;
@@ -94,7 +93,6 @@ export function AnalysisBoardFenPgnPanel({
   onToggleCollapsed,
   onResetBoard,
   onOpenCurrentAnnotation,
-  onSaveAnalysis,
   canAnnotateCurrentMove,
   hasCurrentAnnotation,
   fenInput,
@@ -134,13 +132,6 @@ export function AnalysisBoardFenPgnPanel({
             {hasCurrentAnnotation
               ? labels.editAnnotation
               : labels.addAnnotation}
-          </button>
-          <button
-            type="button"
-            onClick={onSaveAnalysis}
-            className={analysisControlButtonClass}
-          >
-            {labels.saveAnalysis}
           </button>
         </div>
         <button

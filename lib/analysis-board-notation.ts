@@ -10,6 +10,7 @@ export type AnalysisBoardMove = {
 export type AnalysisBoardVariationLine = {
   id: string;
   moves: AnalysisBoardMove[];
+  studentSteps?:number;
 };
 
 export type AnalysisBoardVariationGroup = {
@@ -35,6 +36,8 @@ export type AnalysisBoardNotationNode = {
   anchorPly?: number;
   lineId?: string;
   step?: number;
+  lineIds?:string[];
+  student?:boolean;
   children: AnalysisBoardNotationNode[];
 };
 
@@ -185,6 +188,10 @@ export function buildAnalysisBoardNotationTree(params: {
                 children: [],
               };
               cursor.children.push(child);
+            }
+            if(child.kind==="variation"){
+              (child.lineIds??=[]).push(line.id);
+              if(step<=(line.studentSteps??0)) child.student=true;
             }
             cursor = child;
           });

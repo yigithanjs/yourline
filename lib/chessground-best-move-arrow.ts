@@ -28,6 +28,7 @@ export const STOCKFISH_BEST_MOVE_DRAWABLE = {
       opacity: 1,
       lineWidth: 10,
     },
+    stockfishAlternative: {key:"sfalt",color:"#514943",opacity:0.39,lineWidth:7},
     [STOCKFISH_BEST_MOVE_BRUSH]: {
       key: "sfbest",
       color: "#575757",

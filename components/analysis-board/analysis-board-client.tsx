@@ -1,5 +1,8 @@
 ﻿"use client";
 
+import type {Study} from "@/lib/course/analysis";
+import { Bookmark, Check } from "lucide-react";
+import "./workspace.css";
 import { MAIA2_RATING_OPTIONS } from "@/lib/maia2/maia2-ratings";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -894,6 +897,13 @@ function buildSnapshotTitle(moves: FullGameMove[]) {
   return "Analysis snapshot";
 }
 
+function positionTitle(study:Study,fen:string){
+ const {cursor,mainlineMoves,variationGroups,headers}=study;
+ const last=cursor.kind==="variation"?variationGroups[anchorKey(cursor.anchorPly)]?.lines.find(l=>l.id===cursor.lineId)?.moves[cursor.step-1]:mainlineMoves[cursor.ply-1];
+ const title=headers.White&&headers.Black?headers.White.split(" ").at(-1)+" – "+headers.Black.split(" ").at(-1):buildSnapshotTitle(mainlineMoves);
+ const black=turnFromFen(fen)==="w";
+ return last?title+" · "+(Number(fen.split(" ")[5])-(black?1:0))+(black?"…":".")+last.san:title
+}
 function buildPvLineFromFen(
   fen: string,
   pvUci: string[],
@@ -1483,7 +1493,7 @@ function useStockfish() {
   return { analyze, analyzeDeep, requestReady };
 }
 
-export function AnalysisBoardClient() {
+export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; retain?:(state:Study)=>void;lessonPly?:number}={}) {
   const { locale } = useUiLocale();
   const analysisText = useMemo(
     () => ANALYSIS_BOARD_COPY[locale] ?? ANALYSIS_BOARD_COPY.en,
@@ -1491,8 +1501,8 @@ export function AnalysisBoardClient() {
   );
   const { analyze, analyzeDeep, requestReady } = useStockfish();
   const searchParams = useSearchParams();
-  const snapshotId = searchParams.get("snapshot");
-  const newAnalysisKey = searchParams.get("new");
+  const snapshotId = initial?null:searchParams.get("snapshot");
+  const newAnalysisKey = initial?null:searchParams.get("new");
 
   const [quickPlaySettings, setQuickPlaySettings] = useState<QuickPlaySettings>(
     defaultQuickPlaySettings,
@@ -1500,21 +1510,21 @@ export function AnalysisBoardClient() {
   const [analysisEngineSettings, setAnalysisEngineSettings] =
     useState<AnalysisEngineSettings>(defaultAnalysisEngineSettings);
   const [orientation, setOrientation] = useState<"white" | "black">(
-    defaultQuickPlaySettings.boardFlipped ? "black" : "white",
+    initial?.orientation ?? (defaultQuickPlaySettings.boardFlipped ? "black" : "white"),
   );
 
-  const [rootFen, setRootFen] = useState(START_FEN);
-  const [mainlineMoves, setMainlineMoves] = useState<FullGameMove[]>([]);
+  const [rootFen, setRootFen] = useState(initial?.rootFen??START_FEN);
+  const [mainlineMoves, setMainlineMoves] = useState<FullGameMove[]>(initial?.mainlineMoves??[]);
   const [variationGroups, setVariationGroups] = useState<
     Record<string, VariationGroup>
-  >({});
-  const [annotations, setAnnotations] = useState<Record<string, string>>({});
-  const [cursor, setCursor] = useState<CursorState>({
+  >(initial?.variationGroups??{});
+  const [annotations, setAnnotations] = useState<Record<string, string>>(initial?.annotations??{});
+  const [cursor, setCursor] = useState<CursorState>(initial?.cursor??{
     kind: "mainline",
     ply: 0,
   });
 
-  const [engineEnabled, setEngineEnabled] = useState(false);
+  const [engineEnabled, setEngineEnabled] = useState(initial?.engineEnabled??false);
   const [analysisHasLoadedOnce, setAnalysisHasLoadedOnce] = useState(false);
   const [analysisSearchPending, setAnalysisSearchPending] = useState(false);
   const [analysisUnavailable, setAnalysisUnavailable] = useState(false);
@@ -1537,14 +1547,11 @@ export function AnalysisBoardClient() {
   const [computerReviewRunning, setComputerReviewRunning] = useState(false);
   const [isMobileAnalysisProfile, setIsMobileAnalysisProfile] =
     useState(false);
-  const resolvedAnalysisEngineSettings = useMemo(
-    () =>
-      resolveAnalysisEngineSettings(
-        analysisEngineSettings,
-        isMobileAnalysisProfile,
-      ),
-    [analysisEngineSettings, isMobileAnalysisProfile],
-  );
+  const [linesOverride,setLinesOverride]=useState<number|null>(null);
+  const resolvedAnalysisEngineSettings = useMemo(()=>{
+    const defaults=resolveAnalysisEngineSettings(analysisEngineSettings,isMobileAnalysisProfile);
+    return {...defaults,multiPv:linesOverride??(initial && !isMobileAnalysisProfile?3:defaults.multiPv)};
+  },[linesOverride,initial,analysisEngineSettings,isMobileAnalysisProfile]);
   const [computerReviewProgress, setComputerReviewProgress] =
     useState<ReviewProgress | null>(null);
   const [hideAnalysisCompleteBadge, setHideAnalysisCompleteBadge] =
@@ -1566,7 +1573,11 @@ export function AnalysisBoardClient() {
 
   const [fenInput, setFenInput] = useState(rootFen);
   const [pgnInput, setPgnInput] = useState("");
-  const [pgnHeaders, setPgnHeaders] = useState<Record<string, string>>({});
+  const [pgnHeaders, setPgnHeaders] = useState<Record<string, string>>(initial?.headers??{});
+ const [saving,setSaving]=useState(false);
+ const [saved,setSaved]=useState<Study|null>(null);
+ const study=useMemo<Study>(()=>({rootFen,mainlineMoves,variationGroups,cursor,orientation,engineEnabled,annotations,headers:pgnHeaders,title:initial?.title??buildSnapshotTitle(mainlineMoves)}),[rootFen,mainlineMoves,variationGroups,cursor,orientation,engineEnabled,annotations,pgnHeaders,initial?.title]);
+ useEffect(()=>{retain?.(study)},[study,retain]);
   const [pgnImportWarning, setPgnImportWarning] = useState<string | null>(null);
   const [pgnCopyStatus, setPgnCopyStatus] = useState<
     "idle" | "copied" | "error"
@@ -1581,7 +1592,7 @@ export function AnalysisBoardClient() {
     x: number;
     y: number;
   } | null>(null);
-  const [fenPgnCollapsed, setFenPgnCollapsed] = useState(false);
+  const [fenPgnCollapsed, setFenPgnCollapsed] = useState(!!initial);
   const [maiaPanelPromoted, setMaiaPanelPromoted] = useState(false);
   const [boardCardHeight, setBoardCardHeight] = useState<number | null>(null);
   const [isXlUp, setIsXlUp] = useState(false);
@@ -1861,9 +1872,13 @@ export function AnalysisBoardClient() {
     if (cursor.kind === "mainline") {
       return cursor.ply > 0 ? mainAnnotationKey(cursor.ply) : null;
     }
-    if (cursor.step > 0) return variationAnnotationKey(cursor.lineId, cursor.step);
+    if(cursor.step>0){
+      const moves=resolveVariationLine(cursor.anchorPly,cursor.lineId)?.moves.slice(0,cursor.step);
+      const first=moves&&variationGroups[anchorKey(cursor.anchorPly)]?.lines.find(l=>moves.every((m,i)=>moveEquals(l.moves[i],m)));
+      return variationAnnotationKey(first?.id??cursor.lineId,cursor.step)
+    }
     return cursor.anchorPly > 0 ? mainAnnotationKey(cursor.anchorPly) : null;
-  }, [cursor]);
+  }, [cursor,resolveVariationLine,variationGroups]);
 
   const baselineDepthTarget = useMemo(
     () =>
@@ -1944,7 +1959,7 @@ export function AnalysisBoardClient() {
     const sync = () => {
       const settings = readQuickPlaySettings();
       setQuickPlaySettings(settings);
-      setOrientation(settings.boardFlipped ? "black" : "white");
+      if(!initial && !snapshotId)setOrientation(settings.boardFlipped ? "black" : "white");
     };
     sync();
     window.addEventListener("quick-play-settings-change", sync);
@@ -1953,7 +1968,7 @@ export function AnalysisBoardClient() {
       window.removeEventListener("quick-play-settings-change", sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [initial,snapshotId]);
 
   useEffect(() => {
     const sync = () => {
@@ -2038,7 +2053,10 @@ export function AnalysisBoardClient() {
         setVariationGroups(snapshot.variationGroups);
         setAnnotations(snapshot.annotations);
         setComputerReviewByPly(snapshot.computerReviewByPly ?? {});
-        setCursor({ kind: "mainline", ply: 0 });
+        const at=snapshot.cursor;
+        const valid=at?.kind==="variation"?snapshot.variationGroups[anchorKey(at.anchorPly)]?.lines.some(l=>l.id===at.lineId && at.step>=1 && at.step<=l.moves.length):at?.kind==="mainline"&&at.ply>=0&&at.ply<=snapshot.mainlineMoves.length;
+        setCursor(valid?at:{kind:"mainline",ply:0});
+        setPgnHeaders(snapshot.headers??{});
         setOrientation(snapshot.orientation);
         setEngineEnabled(snapshot.engineEnabled);
         setAnalysisTargetDepth(
@@ -2475,7 +2493,7 @@ export function AnalysisBoardClient() {
           (candidate) =>
             candidate.id !== cursor.lineId &&
             areVariationSequencesEqual(
-              toVariationMoves(candidate.moves),
+              toVariationMoves(candidate.moves.slice(0,nextMoves.length)),
               toVariationMoves(nextMoves),
             ),
         );
@@ -2515,7 +2533,7 @@ export function AnalysisBoardClient() {
       }
       const duplicate = variationGroups[key]?.lines.find((candidate) =>
         areVariationSequencesEqual(
-          toVariationMoves(candidate.moves),
+          toVariationMoves(candidate.moves.slice(0,nextMoves.length)),
           toVariationMoves(nextMoves),
         ),
       );
@@ -2588,7 +2606,7 @@ export function AnalysisBoardClient() {
     }
 
     cg.set({
-      fen: currentFen,
+      ...(cg.getFen()===currentFen.split(" ")[0]?{}:{fen:currentFen}),
       orientation,
       turnColor: chess.turn() === "w" ? "white" : "black",
       blockTouchScroll: true,
@@ -2638,13 +2656,14 @@ export function AnalysisBoardClient() {
     ) {
       const parsed = uciToMove(displayBestMoveUci);
       if (parsed) {
-        cg.setAutoShapes([
-          {
-            orig: parsed.from as Key,
-            dest: parsed.to as Key,
-            brush: STOCKFISH_BEST_MOVE_BRUSH,
-          },
-        ]);
+        const lines=analysisFrame?.multiPv??[];
+        const suggestions=sortStockfishMultiPvLines(lines).slice(0,resolvedAnalysisEngineSettings.multiPv);
+        const alternatives=suggestions.flatMap(line=>{
+          const move=line.pvUci[0]&&uciToMove(line.pvUci[0]);
+          if(!move || (move.from===parsed.from && move.to===parsed.to))return [];
+          return [{orig:move.from as Key,dest:move.to as Key,brush:"stockfishAlternative"}];
+        });
+        cg.setAutoShapes([...alternatives.slice(0,resolvedAnalysisEngineSettings.multiPv-1),{orig:parsed.from as Key,dest:parsed.to as Key,brush:STOCKFISH_BEST_MOVE_BRUSH}]);
         return;
       }
     }
@@ -2656,6 +2675,7 @@ export function AnalysisBoardClient() {
     currentLastMove,
     engineEnabled,
     quickPlaySettings.showBestMoveArrow,
+    resolvedAnalysisEngineSettings.multiPv,
     analysisFrame,
   ]);
 
@@ -2807,7 +2827,7 @@ export function AnalysisBoardClient() {
         if (!cached) {
           const persisted = readPersistedAnalysis(currentFen, moveTime);
           if (
-            persisted &&
+            persisted && persisted.multiPv.length>=analysisMultiPv &&
             hasUsableInteractiveAnalysisPayload({
               scoreCp: persisted.scoreCp,
               mateIn: persisted.mateIn,
@@ -3031,10 +3051,13 @@ export function AnalysisBoardClient() {
       if (!line) {
         return { kind: "mainline", ply: state.anchorPly };
       }
-      if (state.step >= line.moves.length) return state;
+      if (state.step >= line.moves.length){
+        const continuation=variationGroups[anchorKey(state.anchorPly)]?.lines.find(candidate=>candidate.moves.length>state.step && line.moves.every((m,i)=>moveEquals(candidate.moves[i],m)));
+        return continuation?{...state,lineId:continuation.id,step:state.step+1}:state;
+      }
       return { ...state, step: state.step + 1 };
     },
-    [mainlineMoves.length, resolveVariationLine],
+    [mainlineMoves.length, resolveVariationLine,variationGroups],
   );
 
   const moveCursor = useCallback(
@@ -3438,9 +3461,11 @@ export function AnalysisBoardClient() {
 
   const handleSaveAnalysis = useCallback(async () => {
     const now = Date.now();
+    setSaving(true);
     const snapshot: AnalysisSnapshot = {
       id: makeSnapshotId(),
-      title: buildSnapshotTitle(mainlineMoves),
+      title:positionTitle(study,currentFen),
+      headers:pgnHeaders,
       createdAt: now,
       updatedAt: now,
       rootFen,
@@ -3457,7 +3482,7 @@ export function AnalysisBoardClient() {
     };
 
     try {
-      await saveAnalysisSnapshot(snapshot);
+      await saveAnalysisSnapshot(snapshot);setSaved(study);
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("analysis-snapshots-updated"));
       }
@@ -3465,8 +3490,8 @@ export function AnalysisBoardClient() {
       setErrorMessage(null);
     } catch {
       setErrorMessage(analysisText.analysisSaveFailed);
-    }
-  }, [
+    }finally{setSaving(false)}
+  }, [study,currentFen,pgnHeaders,
     analysisText.analysisSaveFailed,
     analysisText.analysisSavedSuccess,
     analysisTargetDepth,
@@ -3911,6 +3936,7 @@ export function AnalysisBoardClient() {
           goDeeperTitle="Increase target analysis depth by 4"
           goDeeperAria="Increase target analysis depth by 4"
           lines={analysisDisplayLines}
+          onLineCount={setLinesOverride}
           lineCount={resolvedAnalysisEngineSettings.multiPv}
           showLineText={analysisShowLineText}
         />
@@ -3972,28 +3998,11 @@ export function AnalysisBoardClient() {
       if (!active) return;
 
       const containerRect = container.getBoundingClientRect();
-      let targetTop = active.getBoundingClientRect().top;
-      let targetBottom = active.getBoundingClientRect().bottom;
+      const targetTop = active.getBoundingClientRect().top;
+      const targetBottom = active.getBoundingClientRect().bottom;
 
-      let anchorPly: number | null = null;
-      if (cursor.kind === "mainline" && cursor.ply > 0) {
-        anchorPly = cursor.ply;
-      } else if (cursor.kind === "variation" && cursor.step > 0) {
-        anchorPly = cursor.anchorPly + cursor.step;
-      }
-
-      if (anchorPly !== null) {
-        const related = container.querySelectorAll<HTMLElement>(
-          `[data-notation-anchor="${anchorPly}"]`,
-        );
-        related.forEach((node) => {
-          const rect = node.getBoundingClientRect();
-          targetTop = Math.min(targetTop, rect.top);
-          targetBottom = Math.max(targetBottom, rect.bottom);
-        });
-      }
-
-      const margin = 12;
+      // Equal ply numbers can refer to unrelated branches.
+      const margin = Math.min(42,container.clientHeight/4);
       const viewTop = containerRect.top + margin;
       const viewBottom = containerRect.bottom - margin;
 
@@ -4007,11 +4016,11 @@ export function AnalysisBoardClient() {
     return () => {
       window.cancelAnimationFrame(frameId);
     };
-  }, [cursor, notationTree]);
+  }, [cursor, notationTree,engineEnabled,analysisDisplayLines.length]);
 
   return (
     <div
-      className={`${chessBoardLayout.workspaceMaxWidth} ${chessBoardLayout.fixedMobileFooterPadding}`}
+      className={`analysisDesk ${chessBoardLayout.workspaceMaxWidth} ${chessBoardLayout.fixedMobileFooterPadding}`}
     >
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4">
         <section>
@@ -4027,6 +4036,11 @@ export function AnalysisBoardClient() {
             isResizing={isBoardResizing}
             onResizePointerDown={handleBoardResizePointerDown}
           />
+          <div className="deskActions">
+            {lessonPly!==undefined && <button onClick={()=>openMainlineMove(lessonPly)}>Lesson position</button>}
+            <button type="button" className="saveStudy" disabled={saving||saved===study} onClick={()=>void handleSaveAnalysis()} title="Save this position and all variations on this device">
+            {saved===study?<Check size={16}/>:<Bookmark size={16}/>}{saving?"Saving…":saved===study?"Saved":"Save position"}</button>
+          </div>
         </section>
 
         <aside
@@ -4072,7 +4086,6 @@ export function AnalysisBoardClient() {
               onToggleCollapsed={() => setFenPgnCollapsed((prev) => !prev)}
               onResetBoard={handleResetBoard}
               onOpenCurrentAnnotation={handleOpenCurrentAnnotation}
-              onSaveAnalysis={() => void handleSaveAnalysis()}
               canAnnotateCurrentMove={Boolean(currentAnnotationTargetKey)}
               hasCurrentAnnotation={Boolean(
                 currentAnnotationTargetKey &&

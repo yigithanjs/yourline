@@ -335,7 +335,7 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
   });
 
   const renderComment = (text: string, key: string, className?: string): ReactNode =>
-    createElement("comment", { key, className }, text);
+    createElement("span", { "data-part": "comment", key, className }, text);
 
   const renderMove = (entry: RenderEntry, args: RenderArgs, key: string): ReactNode => {
     const node = entry.node;
@@ -371,17 +371,15 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
       .filter(Boolean)
       .join(" ");
 
-    return createElement(
-      "move",
-      {
+    return createElement("button", { "data-part": "move",type:"button",
         key,
         ref:
           node.kind === "mainline" && node.ply === props.highlightStartPly
             ? props.firstHighlightedMoveRef
             : undefined,
         className: className || undefined,
-        p: notationPath(node),
-        role: "button",
+        "data-path": notationPath(node),
+        "aria-current": active ? "step" : undefined,
         tabIndex: 0,
         onClick: () => openNode(node),
         onContextMenu: (event: ReactMouseEvent<HTMLElement>) => {
@@ -393,8 +391,8 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
         "data-variation-step":
           node.kind === "variation" ? activeLineRef?.step ?? node.step : undefined,
       },
-      withIndex ? createElement("index", { key: "index" }, moveIndexLabel(entry.ply)) : null,
-      createElement("san", { key: "san" }, node.san),
+      withIndex ? createElement("span", { "data-part": "index", key: "index" }, moveIndexLabel(entry.ply)) : null,
+      createElement("span", { "data-part": "san", key: "san" }, node.san),
     );
   };
 
@@ -411,12 +409,10 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
     };
 
     if (args.parenthetical) {
-      return createElement("inline", { key }, renderSidelineNodes(entries, lineArgs));
+      return createElement("span", { "data-part": "inline", key }, renderSidelineNodes(entries, lineArgs));
     }
 
-    return createElement(
-      "lines",
-      { key, className: entries.length === 1 ? "single" : undefined },
+    return createElement("span", { "data-part": "lines", key, className: entries.length === 1 ? "single" : undefined },
       entries.map((entry) => {
         // Resolve line metadata from the lineMetaMap first (handles the case
         // where the first move of a user_trial line is the same as mainline
@@ -437,9 +433,7 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
                 props.yourLineText
               : primaryLineRef?.label ?? resolvedMeta?.label ?? props.yourLineText
             : null;
-        return createElement(
-          "line",
-          {
+        return createElement("span", { "data-part": "line",
             key: `line-${notationPath(entry.node)}`,
             className:
               isUserTrialLine && !parentAlreadyContainsLine
@@ -448,7 +442,7 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
             "data-variation-line-id": entry.node.lineId,
             "data-variation-container-id": entry.node.lineId,
           },
-          createElement("branch", { key: "branch" }),
+          createElement("span", { "data-part": "branch", key: "branch" }),
           label ? renderComment(label, "line-label", "quick-play-line-label") : null,
           renderSidelineNodes([entry], lineArgs),
           null,
@@ -497,7 +491,7 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
     const key = notationPath(node);
     const out: ReactNode[] = [];
     const isWhite = isWhitePly(child.ply);
-    if (isWhite) out.push(createElement("index", { key: `index-${key}` }, moveNumberForPly(child.ply)));
+    if (isWhite) out.push(createElement("span", { "data-part": "index", key: `index-${key}` }, moveNumberForPly(child.ply)));
 
     out.push(renderMove(child, args, `move-${key}`));
 
@@ -515,17 +509,15 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
 
     if (hasAnyInterrupt) {
       if (isWhite && mainlineChildren.length) {
-        out.push(createElement("move", { key: `empty-black-${key}`, className: "empty", "aria-hidden": true }, "..."));
+        out.push(createElement("span", { "data-part": "move", key: `empty-black-${key}`, className: "empty", "aria-hidden": true }, "..."));
       }
       out.push(
-        createElement(
-          "interrupt",
-          { key: `interrupt-${key}` },
+        createElement("span", { "data-part": "interrupt", key: `interrupt-${key}` },
           annotation ? renderComment(annotation, `comment-${key}`) : null,
           siblingLines,
           childVariationLines,
           !siblingLines && !childVariationLines && mainlineChildren.length
-            ? createElement("lines", { key: "empty-lines", className: "single" })
+            ? createElement("span", { "data-part": "lines", key: "empty-lines", className: "single" })
             : null,
           props.hasAnswerSegment && node.kind === "mainline" && node.ply === props.highlightEndPly
             ? renderComment(props.targetLineEndsHereText, "target-end", "quick-play-target-end")
@@ -533,8 +525,8 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
         ),
       );
       if (isWhite && mainlineChildren.length) {
-        out.push(createElement("index", { key: `repeat-index-${key}` }, moveNumberForPly(child.ply)));
-        out.push(createElement("move", { key: `empty-white-${key}`, className: "empty", "aria-hidden": true }, "..."));
+        out.push(createElement("span", { "data-part": "index", key: `repeat-index-${key}` }, moveNumberForPly(child.ply)));
+        out.push(createElement("span", { "data-part": "move", key: `empty-white-${key}`, className: "empty", "aria-hidden": true }, "..."));
       }
     } else if (
       props.hasAnswerSegment &&
@@ -542,9 +534,7 @@ export function QuickPlayRevealNotation(props: QuickPlayRevealNotationProps) {
       node.ply === props.highlightEndPly
     ) {
       out.push(
-        createElement(
-          "interrupt",
-          { key: `target-end-${key}` },
+        createElement("span", { "data-part": "interrupt", key: `target-end-${key}` },
           renderComment(props.targetLineEndsHereText, "target-end", "quick-play-target-end"),
         ),
       );

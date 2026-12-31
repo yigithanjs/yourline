@@ -30,6 +30,7 @@ type StockfishInsightPanelProps = {
   goDeeperAria: string;
   lines: StockfishInsightDisplayLine[];
   lineCount?: number;
+  onLineCount?:(value:number)=>void;
   showLineText: boolean;
   engineLabel?: string;
   networkLabel?: string;
@@ -55,6 +56,7 @@ export function StockfishInsightPanel({
   goDeeperTitle,
   goDeeperAria,
   lines,
+  onLineCount,
   lineCount = STOCKFISH_PANEL_LINE_COUNT,
   showLineText,
   engineLabel = STOCKFISH_ENGINE_LABEL,
@@ -63,7 +65,7 @@ export function StockfishInsightPanel({
 }: StockfishInsightPanelProps) {
   const displayLineCount = Math.max(1, Math.min(STOCKFISH_PANEL_LINE_COUNT, Math.trunc(lineCount)));
   const displayLines = lines.slice(0, displayLineCount);
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(() => new Set([0]));
+  const [expandedRows, setExpandedRows] = useState<Set<number>>(() => new Set(onLineCount?[]:[0]));
   const lastStableEvalRef = useRef("");
 
   useEffect(() => {
@@ -90,7 +92,7 @@ export function StockfishInsightPanel({
     : "Depth --";
 
   return (
-    <div className="shrink-0 space-y-1.5">
+    <div className="stockPanel shrink-0 space-y-1.5">
       <div className="grid grid-cols-[auto_6.4rem_minmax(0,1fr)_2.25rem] items-start gap-3 max-[359px]:grid-cols-[auto_5.6rem_minmax(0,1fr)_1.9rem] max-[359px]:gap-2">
         <button
           type="button"
@@ -133,7 +135,7 @@ export function StockfishInsightPanel({
 
         <div className="min-w-0 overflow-hidden pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/62 max-[359px]:text-[8px] max-[359px]:tracking-[0.08em]">
           <div className="truncate whitespace-nowrap">{engineLabel}</div>
-          {networkLabel ? (
+          {onLineCount && enabled ? <select aria-label="Engine lines" className="engineLines" value={displayLineCount} onChange={e=>onLineCount(Number(e.currentTarget.value))}>{[1,2,3].map(n=><option key={n} value={n}>{n} {n===1?"line":"lines"}</option>)}</select>:networkLabel ? (
             <div className="mt-0.5 truncate whitespace-nowrap text-[8px] tracking-[0.1em] text-white/48">
               {networkLabel}
             </div>

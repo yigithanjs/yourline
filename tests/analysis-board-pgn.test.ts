@@ -211,3 +211,11 @@ describe("analysis board PGN utility", () => {
     expect(imported.warnings.length).toBeGreaterThan(0);
   });
 });
+
+it("exports shared prefixes once and preserves nested alternatives on reimport",()=>{
+  const rootFen=new Chess().fen();
+  const imported=importAnalysisBoardPgn({rootFen,pgnText:"1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6 (2... e6 3. g3)) 2... d6) 2. Nf3"});
+  const pgn=exportAnalysisBoardPgn({rootFen,...imported});
+  expect(pgn).toContain("(1... c5 2. Nf3 (2. Nc3 Nc6 (2... e6 3. g3)) 2... d6)");
+  expect(importAnalysisBoardPgn({rootFen,pgnText:pgn})).toEqual(imported);
+});
