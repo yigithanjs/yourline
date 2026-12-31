@@ -4,8 +4,8 @@ import {
 } from "@/lib/quick-play-feedback";
 
 export const badges = {
-  master: ["★", "Matched the master"],
-  best: ["✓", "Best move"],
+  master: ["♛", "Matched the master"],
+  best: ["★", "Best move"],
   okay: ["OK", "Okay"],
   inaccuracy: ["?!", "Inaccuracy"],
   mistake: ["?", "Mistake"],

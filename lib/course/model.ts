@@ -37,6 +37,15 @@ const scene = speech.extend({
   variation: z.boolean(),
   line: moves,
   moveWords: z.array(z.number().int().nonnegative()).optional(),
+  narratedReplay: z.boolean().optional(),
+  partial: z.array(speech).max(75).optional(),
+  familiar: speech
+    .extend({
+      prefix: moves.min(1),
+      moveWords: z.array(z.number().int().nonnegative()),
+    })
+    .optional(),
+  variationAfter: z.number().int().min(0).optional(),
   reactions: z
     .object({ blunder: speech, compare: speech, other: speech })
     .optional(),
@@ -188,6 +197,18 @@ export function validate(input: unknown): Lesson {
           ))
       )
         throw Error("Match each demonstration move to a successive word");
+      if (s.familiar) {
+        if (
+          !s.moveWords ||
+          s.familiar.moveWords.length !== s.line.length ||
+          s.familiar.moveWords.some(
+            (n, i, a) =>
+              n >= s.familiar!.text.trim().split(/\s+/).length ||
+              (i > 0 && n <= a[i - 1]),
+          )
+        )
+          throw Error("Check alternate narration timing");
+      }
       const lines = [s, ...s.branches];
       for (const [n, item] of lines.entries()) {
         position(s.fen, item.line);

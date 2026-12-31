@@ -32,11 +32,13 @@ import {
   playChessMoveSound,
   standardMoveSound,
 } from "@/lib/chess-move-sound";
+import { LessonReview } from "./lesson-review";
 import { MoveBadge } from "./move-badge";
 import { Board } from "./board";
 import "./course.css";
 import { ChapterOpening } from "./chapter-opening";
 
+const noMoves: string[] = [];
 const autoKey = "yourline.course.autoAdvance";
 function AutoAdvance({
   paused,
@@ -87,7 +89,20 @@ export function Player({
     [muted, mute] = useState(startMuted),
     [run, restart] = useState(0);
   const playerName = master(lesson.id)?.name ?? "the master";
-  const s = lesson.scenes[index],
+  const [attempts, save] = useState<Record<number, string[]>>({});
+  const [review, reviewing] = useState(false);
+  const scene = lesson.scenes[index];
+  const previous = lesson.scenes
+    .slice(0, index)
+    .findLastIndex((item) => item.mode === "play");
+  const prior = attempts[previous];
+  const s =
+      scene.familiar &&
+      prior &&
+      prior.length >= scene.familiar.prefix.length &&
+      follows(prior, scene.familiar.prefix)
+        ? { ...scene, ...scene.familiar }
+        : scene,
     end = index === lesson.scenes.length - 1;
   const [menu, show] = useState(false);
   const sceneDialog = useRef<HTMLDialogElement>(null);
@@ -136,6 +151,8 @@ export function Player({
     if (end) close();
     else go(index + 1);
   }
+  if (review)
+    return <LessonReview lesson={lesson} attempts={attempts} close={close} />;
   const introducing = !!lesson.intro && introMode !== "skip";
   return (
     <div className="course">
@@ -308,6 +325,15 @@ export function Player({
         <Step
           key={index + "-" + run}
           s={s}
+          remember={(line) => save((old) => ({ ...old, [index]: line }))}
+          analyze={
+            end && lesson.scenes.some((x) => x.mode === "play")
+              ? () => {
+                  report?.(index);
+                  reviewing(true);
+                }
+              : undefined
+          }
           name={master(lesson.id)?.name.split(" ").at(-1) ?? "the master"}
           muted={muted}
           auto={auto}
@@ -323,6 +349,8 @@ export function Player({
 }
 
 function Step({
+  remember,
+  analyze,
   s,
   name,
   muted,
@@ -333,6 +361,8 @@ function Step({
   next,
   end,
 }: {
+  remember: (line: string[]) => void;
+  analyze?: () => void;
   s: Scene;
   name: string;
   muted: boolean;
@@ -358,13 +388,14 @@ function Step({
     start: 0,
     line: [],
   });
-  const [compared, setCompared] = useState(false);
+  const [overlap, shared] = useState(0);
+  const partial = s.partial?.[overlap - 1];
   const showingMistake = phase === "refute" && line.length === refutation.start;
   const reactionSpeech =
     phase === "refute"
       ? s.reactions?.blunder
-      : (phase === "compare" && !compared) || phase === "other"
-        ? s.reactions?.[phase]
+      : phase === "compare" || phase === "other"
+        ? (partial ?? s.reactions?.[phase])
         : undefined;
   const speech: Speech =
     reactionSpeech ??
@@ -386,7 +417,12 @@ function Step({
     !(s.mode === "play" && phase === "main" && line.length);
   const voice = speaking && speech.audio;
   const locked = hold;
-  const demonstration = phase === "refute" ? refutation.line : s.line;
+  const demonstration =
+    phase === "refute"
+      ? refutation.line
+      : phase === "compare" && s.narratedReplay
+        ? noMoves
+        : s.line;
   const demo =
     phase === "refute" ||
     phase === "compare" ||
@@ -423,6 +459,9 @@ function Step({
   function choose(san: string) {
     const updated = [...line, san],
       r = resolveLine(s, updated);
+    remember(updated);
+    const diverged = updated.findIndex((m, i) => s.line[i] !== m);
+    shared(diverged < 0 ? 0 : Math.ceil(diverged / 2));
     play(updated);
     if (r.kind === "match") {
       set("match");
@@ -468,11 +507,11 @@ function Step({
     !asking && eligible && read && auto && (!end || returnsToGame);
   function proceed() {
     resume();
-    if (!returnsToGame) {
+    if (!returnsToGame || (phase === "other" && s.narratedReplay)) {
       next();
       return;
     }
-    setCompared(phase === "other" && !!reactionSpeech);
+
     play([]);
     set("compare");
     point(-1);
@@ -546,6 +585,18 @@ function Step({
     function playing() {
       window.clearTimeout(watchdog);
     }
+    let lastTime = a.currentTime;
+    function checkProgress() {
+      if (!active || !a) return;
+      if (a.ended) {
+        finish(true);
+        return;
+      }
+      if (!a.paused && a.currentTime !== lastTime) {
+        lastTime = a.currentTime;
+        watch();
+      }
+    }
     function attempt() {
       if (!active || !a) return;
       removeGesture();
@@ -571,12 +622,14 @@ function Step({
     function remove() {
       playing();
       removeGesture();
-      a?.removeEventListener("playing", playing);
+      a?.removeEventListener("timeupdate", checkProgress);
+      a?.removeEventListener("playing", watch);
       a?.removeEventListener("waiting", watch);
       a?.removeEventListener("error", giveUp);
     }
     // A media request can stall without ever firing error or resolving play().
-    a.addEventListener("playing", playing);
+    a.addEventListener("timeupdate", checkProgress);
+    a.addEventListener("playing", watch);
     a.addEventListener("waiting", watch);
     a.addEventListener("error", giveUp);
     attempt();
@@ -601,7 +654,7 @@ function Step({
           ? "Continue your line."
           : "";
   const alternate =
-    s.variation ||
+    (s.variation && line.length >= (s.variationAfter ?? 0)) ||
     (s.mode === "play" && phase !== "compare" && line.length > 0);
   const userMove = line.length % 2 === 1 ? last : undefined;
   const before = userMove?.before ?? board.fen();
@@ -719,8 +772,13 @@ function Step({
               {end && !returnsToGame ? "Finish lesson" : "Continue"}{" "}
               <span aria-hidden>→</span>
             </button>
+            {analyze && !returnsToGame && read && (
+              <button className="reviewLink" onClick={analyze}>
+                Analyze positions
+              </button>
+            )}
             {advancing && (
-              <AutoAdvance delay={3000} paused={locked} advance={proceed} />
+              <AutoAdvance delay={2000} paused={locked} advance={proceed} />
             )}
           </div>
         )}

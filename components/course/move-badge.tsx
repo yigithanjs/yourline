@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Crown } from "lucide-react";
 import { Chess, type Move } from "chess.js";
 import {
   useQuickPlayStockfish,
@@ -127,7 +128,11 @@ export function MoveBadge({
         top: (row + 0.08) * 12.5 + "%",
       }}
     >
-      {symbol}
+      {verdict === "master" ? (
+        <Crown size="68%" fill="currentColor" aria-hidden />
+      ) : (
+        symbol
+      )}
     </span>
   );
 }

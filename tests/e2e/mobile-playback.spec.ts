@@ -33,7 +33,7 @@ test("pausing and backgrounding preserve the remaining reflection time", async (
   await voice.evaluate((el: HTMLAudioElement) => { el.currentTime = el.duration - 0.1; });
   const timer = page.locator('.courseActions[data-flow="next"]');
   await expect(timer).toBeVisible();
-  await page.waitForTimeout(1800);
+  await page.waitForTimeout(900);
   await button(page, "Pause lesson").tap();
   await expect(timer).toHaveAttribute("data-paused","true");
   await visibility(page, true);
