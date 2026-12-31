@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowUpRight, RefreshCw, ChevronDown, Users } from "lucide-react";
 
 const analysisIconButtonClass =
   "inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/75 transition-colors hover:bg-white/[0.04] hover:text-white disabled:cursor-default disabled:opacity-45";
@@ -48,10 +48,11 @@ type AnalysisBoardMaiaPanelProps = {
   onInstall: () => void;
   onRefresh: () => void;
   onTogglePlacement?: () => void;
+  compact?: boolean;
   promoted?: boolean;
 };
 
-function ratingLabel(value: number) {
+export function ratingLabel(value: number) {
   return value === 2000
     ? "2000+"
     : value === 1000
@@ -77,11 +78,92 @@ export function AnalysisBoardMaiaPanel({
   onRefresh,
   onTogglePlacement,
   promoted,
+  compact,
 }: AnalysisBoardMaiaPanelProps) {
   const loading = status === "checking" || status === "loading";
   const installing = status === "installing";
   const needsInstall = status === "install_required";
   const openingUnavailable = status === "opening_unavailable";
+
+  if (compact) {
+    const top = status === "ready" ? moves[0] : null;
+    return (
+      <details className="maiaStrip" open={promoted || undefined}>
+        <summary title={labels.maiaPredictionSubtitle}>
+          <Users size={15} />
+          <strong>Maia</strong>
+          <span>{ratingLabel(rating)}</span>
+          <span className="maiaPeek">
+            {openingUnavailable
+              ? labels.maiaOpeningUnavailable
+              : top
+                ? top.san + "  " + formatProbability(top.probability)
+                : installing
+                  ? labels.maiaInstalling
+                  : needsInstall
+                    ? labels.maiaInstall
+                    : loading
+                      ? labels.maiaLoading
+                      : null}
+          </span>
+          <ChevronDown size={15} />
+        </summary>
+        <div className="maiaContent">
+          <div className="maiaCaption">
+            {labels.maiaPredictionSubtitle}
+            {!openingUnavailable && !needsInstall && !installing && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={onRefresh}
+                aria-label={labels.maiaRefresh}
+                title={labels.maiaRefresh}
+              >
+                <RefreshCw size={14} />
+              </button>
+            )}
+            {onTogglePlacement && (
+              <button
+                type="button"
+                onClick={onTogglePlacement}
+                title={promoted ? labels.maiaRestore : labels.maiaPromote}
+                aria-label={promoted ? labels.maiaRestore : labels.maiaPromote}
+              >
+                <ArrowUpRight
+                  size={16}
+                  className={promoted ? "rotate-180" : ""}
+                />
+              </button>
+            )}
+          </div>
+          {needsInstall &&
+            (installAvailable ? (
+              <button className="installMaia" type="button" onClick={onInstall}>
+                {labels.maiaInstall}
+              </button>
+            ) : (
+              labels.maiaUnavailable
+            ))}
+          {installing && (installProgressLabel ?? labels.maiaInstalling)}
+          {status === "error" && (errorMessage ?? labels.maiaUnavailable)}
+          {status === "ready" &&
+            (!moves.length
+              ? labels.maiaNoMoves
+              : moves.map((move) => (
+                  <div className="maiaMove" key={move.uci}>
+                    <b>{move.san}</b>
+                    <span>
+                      <i
+                        style={{ width: formatProbability(move.probability) }}
+                      />
+                    </span>
+                    {formatProbability(move.probability)}
+                  </div>
+                )))}
+        </div>
+      </details>
+    );
+  }
 
   return (
     <div className="rounded-lg border border-white/10 bg-black/15 p-3">

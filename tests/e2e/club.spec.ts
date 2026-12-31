@@ -211,7 +211,17 @@ test("engine line updates keep the notation anchored", async ({ page }) => {
   const toggle = page.locator(".stockPanel button[aria-pressed]").first();
   if ((await toggle.getAttribute("aria-pressed")) === "false")
     await toggle.click();
-  await page.getByRole("button", { name: "3 engine lines" }).click();
+  const gear = page.getByRole("button", { name: "Analysis settings" });
+  const lines = page.getByRole("button", { name: "3 engine lines" });
+  await expect(lines).toBeHidden();
+  await gear.click();
+  await lines.click();
+  const rating = page.getByRole("slider", { name: "Maia rating" });
+  await rating.press("End");
+  await expect(rating).toHaveAttribute("aria-valuetext", "2000+");
+  await page.keyboard.press("Escape");
+  await expect(rating).toBeHidden();
+  await expect(page.locator(".maiaStrip summary")).toContainText("2000+");
   const size = await board.evaluate(
     (el) => el.getBoundingClientRect().width / 8,
   );

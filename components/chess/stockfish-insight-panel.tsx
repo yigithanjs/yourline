@@ -30,7 +30,7 @@ type StockfishInsightPanelProps = {
   goDeeperAria: string;
   lines: StockfishInsightDisplayLine[];
   lineCount?: number;
-  onLineCount?: (value: number) => void;
+  settings?: React.ReactNode;
   showLineText: boolean;
   engineLabel?: string;
   networkLabel?: string;
@@ -57,7 +57,7 @@ export function StockfishInsightPanel({
   goDeeperTitle,
   goDeeperAria,
   lines,
-  onLineCount,
+  settings,
   lineCount = STOCKFISH_PANEL_LINE_COUNT,
   showLineText,
   engineLabel = STOCKFISH_ENGINE_LABEL,
@@ -70,7 +70,7 @@ export function StockfishInsightPanel({
   );
   const displayLines = lines.slice(0, displayLineCount);
   const [expandedRows, setExpandedRows] = useState<Set<number>>(
-    () => new Set(onLineCount ? [] : [0]),
+    () => new Set(settings ? [] : [0]),
   );
   const lastStableEvalRef = useRef("");
 
@@ -143,7 +143,7 @@ export function StockfishInsightPanel({
 
         <div className="min-w-0 overflow-hidden pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/62 max-[359px]:text-[8px] max-[359px]:tracking-[0.08em]">
           <div className="truncate whitespace-nowrap">{engineLabel}</div>
-          {!onLineCount && networkLabel ? (
+          {!settings && networkLabel ? (
             <div className="mt-0.5 truncate whitespace-nowrap text-[8px] tracking-[0.1em] text-white/48">
               {networkLabel}
             </div>
@@ -153,23 +153,7 @@ export function StockfishInsightPanel({
           </div>
         </div>
 
-        {onLineCount && (
-          <div className="engineLines" role="group" aria-label="Engine lines">
-            {[1, 2, 3].map((n) => (
-              <button
-                type="button"
-                key={n}
-                disabled={!enabled}
-                aria-label={n + (n === 1 ? " engine line" : " engine lines")}
-                title={n + (n === 1 ? " engine line" : " engine lines")}
-                aria-pressed={displayLineCount === n}
-                onClick={() => onLineCount(n)}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        )}
+        {settings}
         <button
           type="button"
           onClick={onGoDeeper}
@@ -187,7 +171,7 @@ export function StockfishInsightPanel({
           className="engineVariations max-h-[10.5rem] overflow-y-auto"
           aria-busy={loading}
           style={
-            onLineCount
+            settings
               ? {
                   height:
                     displayLineCount * 30 +

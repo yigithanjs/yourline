@@ -66,7 +66,7 @@
 .analysisDesk .tview2 [data-part="move"].active {
   color: #fff3dd;
   background: #814730;
-  box-shadow: inset 3px 0 #f1b079;
+  box-shadow: none;
 }
 .analysisDesk .tview2 [data-part="move"]:focus-visible {
   outline: 2px solid #ffd79f;
@@ -198,24 +198,6 @@
   color: #efc599;
   background: #efb87a0d;
   min-width: 123px;
-}
-.deskMaia > div > div {
-  background: #201c18;
-  border: 1px solid #fff1;
-}
-.maiaRange {
-  min-width: 55px;
-  flex: 1;
-  accent-color: #dbab76;
-  height: 18px;
-  cursor: pointer;
-}
-.ratingValue {
-  font-size: 12px;
-  color: #edcfac;
-  min-width: 76px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 .analysisDesk .stockPanel {
   padding: 10px 12px 0;
@@ -379,9 +361,6 @@
     font-size: 20px;
     line-height: 28px;
   }
-  .engineLines button {
-    width: 23px;
-  }
 }
 @media (max-width: 500px) {
   .lessonAnalysis > header {
@@ -409,4 +388,222 @@
   > button:first-child[aria-pressed="true"]
   > span {
   left: 22px;
+}
+.analysisDesk .stockPanel {
+  position: relative;
+}
+.openOptions,
+.maiaCaption button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: #bdad9e;
+}
+.openOptions:hover,
+.openOptions[aria-expanded="true"],
+.maiaCaption button:hover {
+  background: #ffffff0d;
+  color: #ffe1b9;
+}
+.optionSheet {
+  position: absolute;
+  z-index: 10;
+  top: 50px;
+  right: 9px;
+  width: min(320px, calc(100% - 18px));
+  padding: 10px 16px 14px;
+  background: #2c2621;
+  border: 1px solid #fff2;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #0006;
+  color: #eaded0;
+  font: 500 13px system-ui;
+}
+.optionSheet > div,
+.optionSheet > label,
+.maiaChoice > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 40px;
+}
+.optionSheet label {
+  cursor: pointer;
+}
+.optionSheet input[role="switch"] {
+  appearance: none;
+  cursor: pointer;
+  width: 32px;
+  height: 18px;
+  border-radius: 15px;
+  background: #584e45;
+  padding: 3px;
+}
+.optionSheet input[role="switch"]:before {
+  display: block;
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #dfd3c7;
+  transition: transform 0.15s;
+}
+.optionSheet input:checked {
+  background: #955e38;
+}
+.optionSheet input:checked:before {
+  transform: translateX(14px);
+  background: #ffdfaa;
+}
+.optionSheet .engineLines button {
+  width: auto;
+  min-width: 30px;
+  padding: 0 6px;
+}
+.optionSheet .maiaChoice {
+  display: block;
+  margin-top: 6px;
+  border-top: 1px solid #fff1;
+  padding-top: 7px;
+}
+.maiaChoice > span {
+  min-height: 30px;
+}
+.maiaChoice strong {
+  color: #edbd87;
+  font-variant-numeric: tabular-nums;
+}
+.maiaChoice > span:last-child {
+  min-height: 15px;
+  color: #b29f8c;
+  font-size: 11px;
+}
+.maiaChoice input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 24px;
+  cursor: pointer;
+  background: transparent center/100% 4px no-repeat;
+}
+.maiaChoice input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #ffdcad;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #503b2b;
+}
+.maiaChoice input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: #ffdcad;
+  border-radius: 50%;
+  border: 0;
+  box-shadow: 0 0 0 3px #503b2b;
+}
+.maiaStrip {
+  font: 13px system-ui;
+  color: #b9aa99;
+  overflow: auto;
+  max-height: 100%;
+}
+.maiaStrip summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.maiaStrip summary::-webkit-details-marker {
+  display: none;
+}
+.maiaStrip strong,
+.maiaMove b {
+  color: #ebdac4;
+  font-weight: 600;
+}
+.maiaStrip summary svg {
+  flex-shrink: 0;
+}
+.maiaStrip[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.maiaStrip[open],
+.maiaStrip summary:hover {
+  border-radius: 8px;
+  background: #ffffff06;
+}
+.maiaPeek {
+  margin-left: auto;
+  color: #d4b28e;
+  font-size: 12px;
+  text-align: right;
+}
+.maiaStrip[open]:has(.installMaia, .maiaMove) .maiaPeek {
+  visibility: hidden;
+}
+.maiaContent {
+  padding: 0 12px 12px;
+}
+.maiaCaption {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  font-size: 12px;
+}
+.maiaCaption button:first-of-type {
+  margin-left: auto;
+}
+.maiaMove {
+  display: grid;
+  grid-template-columns: 52px 1fr 48px;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-height: 32px;
+}
+.maiaMove b {
+  text-align: left;
+}
+.maiaMove span,
+.maiaMove i {
+  display: block;
+  height: 4px;
+  background: #ffffff12;
+  border-radius: 4px;
+}
+.maiaMove i {
+  background: #c59a6b;
+}
+.installMaia {
+  color: #f2c494;
+  cursor: pointer;
+  padding: 6px 0;
+}
+@media (max-width: 767px) {
+  .optionSheet .barChoice {
+    display: none;
+  }
+}
+@container workspace (max-width:380px) {
+  .optionSheet > div:nth-child(2) {
+    flex-wrap: wrap;
+  }
+  .optionSheet {
+    padding-inline: 10px;
+  }
+  .optionSheet .engineLines button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .maiaStrip summary {
+    padding-inline: 4px;
+  }
 }

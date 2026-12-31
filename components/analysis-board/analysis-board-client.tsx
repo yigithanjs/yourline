@@ -126,6 +126,7 @@ import {
 } from "@/components/analysis-board/analysis-board-maia-panel";
 import { AnalysisBoardNavigationControls } from "@/components/analysis-board/analysis-board-navigation-controls";
 import { AnalysisBoardNotationPanel } from "@/components/analysis-board/analysis-board-notation-panel";
+import { AnalysisSettings } from "./analysis-settings";
 import { AnalysisBoardStage } from "@/components/analysis-board/analysis-board-stage";
 import {
   STOCKFISH_BEST_MOVE_BRUSH,
@@ -408,14 +409,14 @@ const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
     computerAnalysisSummaryHint:
       "Run computer analysis to see White and Black summaries.",
     maiaPrediction: "Maia's prediction",
-    maiaPredictionSubtitle: "Human-likely moves for the current position.",
+    maiaPredictionSubtitle: "Moves people at this rating are likely to play.",
     maiaRating: "Rating",
     maiaInstallRequired: "Install Maia-2 once to see predictions on the analysis board.",
     maiaInstall: "Install Maia",
     maiaInstalling: "Installing Maia...",
     maiaLoading: "Maia is thinking...",
     maiaOpeningUnavailable:
-      "Maia-2 predictions are hidden in the first 10 plies because this model was trained for post-opening positions.",
+      "After White's 6th move",
     maiaNoMoves: "No legal moves from this position.",
     maiaUnavailable: "Maia prediction is unavailable for this position.",
     maiaRefresh: "Refresh Maia prediction",
@@ -1548,11 +1549,15 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
   const [computerReviewRunning, setComputerReviewRunning] = useState(false);
   const [isMobileAnalysisProfile, setIsMobileAnalysisProfile] =
     useState(false);
+  const [timeOverride,setTimeOverride]=useState<number|null>(null);
+  const [arrowOverride,setArrowOverride]=useState<boolean|null>(null);
+  const [showBar,setShowBar]=useState(true);
+  const showArrows=arrowOverride ?? quickPlaySettings.showBestMoveArrow;
   const [linesOverride,setLinesOverride]=useState<number|null>(null);
   const resolvedAnalysisEngineSettings = useMemo(()=>{
     const defaults=resolveAnalysisEngineSettings(analysisEngineSettings,isMobileAnalysisProfile);
-    return {...defaults,multiPv:linesOverride??(initial && !isMobileAnalysisProfile?3:defaults.multiPv)};
-  },[linesOverride,initial,analysisEngineSettings,isMobileAnalysisProfile]);
+    return {...defaults,moveTimeMs:timeOverride??defaults.moveTimeMs,multiPv:linesOverride??(initial && !isMobileAnalysisProfile?3:defaults.multiPv)};
+  },[timeOverride,linesOverride,initial,analysisEngineSettings,isMobileAnalysisProfile]);
   const [computerReviewProgress, setComputerReviewProgress] =
     useState<ReviewProgress | null>(null);
   const [hideAnalysisCompleteBadge, setHideAnalysisCompleteBadge] =
@@ -2621,7 +2626,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
 
     if (
       engineEnabled &&
-      quickPlaySettings.showBestMoveArrow &&
+      showArrows &&
       displayBestMoveUci
     ) {
       const parsed = uciToMove(displayBestMoveUci);
@@ -2644,7 +2649,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     handleBoardAfter,
     currentLastMove,
     engineEnabled,
-    quickPlaySettings.showBestMoveArrow,
+    showArrows,
     resolvedAnalysisEngineSettings.multiPv,
     analysisFrame,
   ]);
@@ -3860,6 +3865,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
 
   const maiaPanel = (
     <AnalysisBoardMaiaPanel
+      compact
       labels={analysisText}
       rating={maiaRating}
       ratingOptions={MAIA2_RATING_OPTIONS}
@@ -3906,7 +3912,20 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
           goDeeperTitle="Increase target analysis depth by 4"
           goDeeperAria="Increase target analysis depth by 4"
           lines={analysisDisplayLines}
-          onLineCount={setLinesOverride}
+          settings={
+            <AnalysisSettings
+              lines={resolvedAnalysisEngineSettings.multiPv}
+              onLines={setLinesOverride}
+              time={resolvedAnalysisEngineSettings.moveTimeMs}
+              onTime={setTimeOverride}
+              arrows={showArrows}
+              onArrows={setArrowOverride}
+              bar={showBar}
+              onBar={setShowBar}
+              rating={maiaRating}
+              onRating={setMaiaRating}
+            />
+          }
           lineCount={resolvedAnalysisEngineSettings.multiPv}
           showLineText={analysisShowLineText}
         />
@@ -3998,7 +4017,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
             boardShellRef={boardShellRef}
             boardRef={boardRef}
             boardShellStyle={resizableBoardShellStyle}
-            engineEnabled={engineEnabled}
+            engineEnabled={engineEnabled && showBar}
             evalBarWhitePercent={evalBarWhitePercent}
             checkmateEvalBarWhitePercent={checkmateEvalBarWhitePercent}
             showResizeHandle={showBoardResizeHandle}
