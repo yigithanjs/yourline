@@ -314,3 +314,25 @@ test("analysis board resize keeps tools aligned and restores larger sizes", asyn
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect.poll(width).toBe(large);
 });
+
+test("custom positions and annotated PGN stay playable", async ({ page }) => {
+  await page.goto("/analysis-board");
+  await page.getByRole("button", { name: "Show FEN and PGN" }).click();
+  const fen = page.getByRole("textbox", { name: "FEN", exact: true });
+  await fen.fill("8/8/2k5/8/8/4K3/8/8_b");
+  await fen.press("Enter");
+  const pgn = page.getByRole("textbox", { name: "PGN", exact: true });
+  await expect(pgn).toHaveValue(/SetUp "1"/);
+  await pgn.fill("1.e4!? {[%cal Ge2e4] [%csl Rd4] [%clk 0:05:00]} (1.d4!) *");
+  await page.getByRole("button", { name: "Apply PGN" }).click();
+  await expect(page.locator(".analysis-notation-tview")).toContainText("e4!?");
+  await expect(page.locator(".analysis-notation-tview")).toContainText(
+    "Clock 0:05:00",
+  );
+  await expect(page.locator("cg-container svg line")).toHaveCount(1);
+  await expect(page.locator("cg-container svg circle")).toHaveCount(1);
+  await expect(pgn).toHaveValue(/e4 \$5/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PGN" }).click();
+  expect((await download).suggestedFilename()).toBe("yourline.pgn");
+});

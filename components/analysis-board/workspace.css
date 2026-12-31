@@ -139,7 +139,9 @@
   right: -9px;
   bottom: -7px;
   color: #ebd5b9;
-  background: #211d19e0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 .deskGrid > * {
   min-width: 0;

@@ -2,6 +2,7 @@ import { turnFromFen } from "@/lib/eval-orientation";
 
 export type AnalysisBoardMove = {
   san: string;
+  nags?: number[];
   from: string;
   to: string;
   promotion?: string | null;
@@ -27,6 +28,7 @@ export type AnalysisBoardMoveRow = {
 export type AnalysisBoardNotationNode = {
   id: string;
   san: string;
+  nags?: number[];
   from: string;
   to: string;
   promotion?: string | null;
@@ -147,6 +149,7 @@ export function buildAnalysisBoardNotationTree(params: {
     const node: AnalysisBoardNotationNode = {
       id: `main:${ply}`,
       san: move.san,
+      nags: move.nags,
       from: move.from,
       to: move.to,
       promotion: move.promotion ?? null,
@@ -177,6 +180,7 @@ export function buildAnalysisBoardNotationTree(params: {
               child = {
                 id: `var:${line.id}:${step}`,
                 san: move.san,
+      nags: move.nags,
                 from: move.from,
                 to: move.to,
                 promotion: move.promotion ?? null,

@@ -7,6 +7,8 @@ import {
   type RefObject,
 } from "react";
 
+import { nagSymbols } from "@/lib/analysis-board-pgn";
+import { studyComment } from "@/lib/pgn-display";
 import type { ComputerReviewEntry } from "@/lib/analysis-board-storage";
 import {
   analysisBoardMainAnnotationKey,
@@ -143,7 +145,7 @@ export function AnalysisBoardNotationPanel({
             node.lineId ?? "",
             node.step ?? 0,
           );
-    return (annotations[key] ?? "").trim();
+    return studyComment(annotations[key] ?? "").text;
   };
 
   const commentNode = (
@@ -263,7 +265,7 @@ export function AnalysisBoardNotationPanel({
             analysisBoardMoveIndexLabel(entry.ply, notationTree),
           )
         : null,
-      createElement("span", { "data-part": "san", key: "san" }, node.san),
+      createElement("span", { "data-part": "san", key: "san" }, node.san, node.nags?.map(n => nagSymbols[n] ?? " $"+n).join("")),
     );
   };
 
@@ -537,6 +539,7 @@ export function AnalysisBoardNotationPanel({
           ref={notationScrollRef}
           className="analysis-notation-tview min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 text-sm"
         >
+          {annotations["main:0"] && <div className="px-3 py-1 text-white/70">{studyComment(annotations["main:0"]).text}</div>}
           <div className="tview2 tview2-column">{body}</div>
         </div>
       )}

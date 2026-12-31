@@ -111,6 +111,7 @@ import {
   extractRootFenFromPgn,
   importAnalysisBoardPgn,
 } from "@/lib/analysis-board-pgn";
+import { analysisFenInput, studyComment } from "@/lib/pgn-display";
 import { extractPgnHeaders, normalizePgnForImport } from "@/lib/pgn-normalization";
 import {
   isEditableWheelTarget,
@@ -440,7 +441,7 @@ const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
     pgnImportedWithWarnings:
       "PGN imported with warnings. Some malformed variation branches were skipped.",
     pgnImportHint:
-      "PGN import supports mainline, comments, and nested variations.",
+      "Paste one standard game, including comments and variations.",
     loadingSavedAnalysis: "Loading saved analysis...",
     annotation: "Annotation",
     annotationPlaceholder: "Write your note for this move...",
@@ -472,7 +473,7 @@ const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
     pgnEmpty: "PGN is empty.",
     pgnInvalidFenHeader: "PGN has an invalid FEN header.",
     invalidPgnMainlineCommentsExpected:
-      "Invalid PGN. Mainline and comments are expected.",
+      "Could not load this PGN. Check the moves and paste one standard game at a time.",
     loadedLabel: "Loaded",
     computerAnalysisCancelled: "Computer analysis cancelled.",
   },
@@ -2620,6 +2621,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
       lastMove: currentLastMove,
     });
 
+    const importedShapes = studyComment(annotations[currentAnnotationTargetKey ?? "main:0"] ?? "").shapes;
     const displayBestMoveUci =
       analysisFrame && analysisFrame.fen === currentFen
         ? analysisFrame.bestMoveUci
@@ -2639,12 +2641,14 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
           if(!move || (move.from===parsed.from && move.to===parsed.to))return [];
           return [{orig:move.from as Key,dest:move.to as Key,brush:"stockfishAlternative"}];
         });
-        cg.setAutoShapes([...alternatives.slice(0,resolvedAnalysisEngineSettings.multiPv-1),{orig:parsed.from as Key,dest:parsed.to as Key,brush:STOCKFISH_BEST_MOVE_BRUSH}]);
+        cg.setAutoShapes([...importedShapes,...alternatives.slice(0,resolvedAnalysisEngineSettings.multiPv-1),{orig:parsed.from as Key,dest:parsed.to as Key,brush:STOCKFISH_BEST_MOVE_BRUSH}]);
         return;
       }
     }
-    cg.setAutoShapes([]);
+    cg.setAutoShapes(importedShapes);
   }, [
+    annotations,
+    currentAnnotationTargetKey,
     currentFen,
     orientation,
     handleBoardAfter,
@@ -3375,7 +3379,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
   void handleRunComputerReview;
 
   const handleApplyFen = useCallback(() => {
-    const value = fenInput.trim();
+    const value = fenInput.trim() && analysisFenInput(fenInput);
     if (!value) {
       setErrorMessage(analysisText.fenEmpty);
       return;
@@ -3490,7 +3494,12 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
       return;
     }
 
-    const parsedRootFen = extractRootFenFromPgn(value, START_FEN);
+    const headers=extractPgnHeaders(value);
+    if(headers.Variant && !/^(?:standard|chess|from position|normal)$/i.test(headers.Variant)){
+      setErrorMessage("This board supports standard chess only.");
+      return;
+    }
+    const parsedRootFen = analysisFenInput(extractRootFenFromPgn(value, START_FEN));
     const parsedFen = validateFen(parsedRootFen);
     if (!parsedFen.ok) {
       setPgnImportWarning(null);
@@ -3517,6 +3526,10 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     }
 
     const importedMoves = imported.mainlineMoves;
+    if (!importedMoves.length && !headers.FEN) {
+      setErrorMessage("No playable moves found. Paste one game or a position with a FEN header.");
+      return;
+    }
 
     computerReviewCancelRef.current = true;
     computerReviewAbortRef.current?.abort();
@@ -3524,7 +3537,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     setComputerReviewRunning(false);
     setComputerReviewProgress(null);
     setRootFen(root.fen());
-    setPgnHeaders(extractPgnHeaders(value));
+    setPgnHeaders(imported.result ? {...headers, Result:imported.result} : headers);
     setMainlineMoves(importedMoves);
     setVariationGroups(imported.variationGroups);
     setAnnotations(imported.annotations);

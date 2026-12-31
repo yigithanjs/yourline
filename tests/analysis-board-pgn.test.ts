@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { analysisFenInput, studyComment } from "@/lib/pgn-display";
 import { Chess } from "chess.js";
 import {
   exportAnalysisBoardPgn,
@@ -62,7 +63,14 @@ function buildVariationLineFromAnchor(params: {
 describe("analysis board PGN utility", () => {
   it("exports RAV anchors after parent move and skips non-representable tail anchors", () => {
     const rootFen = new Chess().fen();
-    const mainlineMoves = buildMovesFromSan(rootFen, ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]);
+    const mainlineMoves = buildMovesFromSan(rootFen, [
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bb5",
+      "a6",
+    ]);
 
     const variationGroups: Record<string, AnalysisPgnVariationGroup> = {
       "ply:0": {
@@ -137,7 +145,12 @@ describe("analysis board PGN utility", () => {
     });
 
     expect(imported.warnings).toHaveLength(0);
-    expect(imported.mainlineMoves.map((move) => move.san)).toEqual(["e4", "e5", "Nf3", "Nc6"]);
+    expect(imported.mainlineMoves.map((move) => move.san)).toEqual([
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+    ]);
 
     const anchorGroup = imported.variationGroups["ply:1"];
     expect(anchorGroup).toBeDefined();
@@ -206,16 +219,56 @@ describe("analysis board PGN utility", () => {
       rootFen,
     });
 
-    expect(imported.mainlineMoves.map((move) => move.san)).toEqual(["e4", "e5", "Nf3", "Nc6"]);
+    expect(imported.mainlineMoves.map((move) => move.san)).toEqual([
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+    ]);
     expect(Object.keys(imported.variationGroups)).toHaveLength(0);
     expect(imported.warnings.length).toBeGreaterThan(0);
   });
 });
 
-it("exports shared prefixes once and preserves nested alternatives on reimport",()=>{
-  const rootFen=new Chess().fen();
-  const imported=importAnalysisBoardPgn({rootFen,pgnText:"1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6 (2... e6 3. g3)) 2... d6) 2. Nf3"});
-  const pgn=exportAnalysisBoardPgn({rootFen,...imported});
-  expect(pgn).toContain("(1... c5 2. Nf3 (2. Nc3 Nc6 (2... e6 3. g3)) 2... d6)");
-  expect(importAnalysisBoardPgn({rootFen,pgnText:pgn})).toEqual(imported);
+it("exports shared prefixes once and preserves nested alternatives on reimport", () => {
+  const rootFen = new Chess().fen();
+  const imported = importAnalysisBoardPgn({
+    rootFen,
+    pgnText:
+      "1. e4 e5 (1... c5 2. Nf3 (2. Nc3 Nc6 (2... e6 3. g3)) 2... d6) 2. Nf3",
+  });
+  const pgn = exportAnalysisBoardPgn({ rootFen, ...imported });
+  expect(pgn).toContain(
+    "(1... c5 2. Nf3 (2. Nc3 Nc6 (2... e6 3. g3)) 2... d6)",
+  );
+  expect(importAnalysisBoardPgn({ rootFen, pgnText: pgn })).toEqual(imported);
+});
+
+it("roundtrips custom black starts, glyphs, intro, arrows and result", () => {
+  const rootFen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 23";
+  const game = importAnalysisBoardPgn({
+    rootFen,
+    pgnText:
+      "{Try it} 23...c5!? {[%cal Gc7c5] [%csl Re4]} (23...e5 $1) 24.Nf3$2 1-0",
+  });
+  const pgn = exportAnalysisBoardPgn({ rootFen, ...game });
+  expect(pgn).toContain('[SetUp "1"]');
+  expect(pgn).toContain('[FEN "' + rootFen + '"]');
+  expect(pgn).toContain("23... c5 $5");
+  expect(pgn).toContain("23... e5 $1");
+  expect(pgn).toContain("Nf3 $2 1-0");
+  expect(importAnalysisBoardPgn({ rootFen, pgnText: pgn })).toEqual(game);
+  expect(studyComment(game.annotations["main:1"]).shapes).toHaveLength(2);
+  expect(game.annotations["main:0"]).toBe("Try it");
+});
+it("handles partial FEN and refuses to merge multiple games", () => {
+  expect(analysisFenInput("8/8/2k5/8/8/4K3/8/8_b")).toBe(
+    "8/8/2k5/8/8/4K3/8/8 b - - 0 1",
+  );
+  expect(() =>
+    importAnalysisBoardPgn({
+      rootFen: new Chess().fen(),
+      pgnText: "1.e4 1-0 1...e5 *",
+    }),
+  ).toThrow();
 });

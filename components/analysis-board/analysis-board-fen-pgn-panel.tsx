@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { useState } from "react";
+import { Check, Copy, Download } from "lucide-react";
 
 const analysisControlButtonClass =
   "rounded-md border border-white/15 bg-transparent px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.04] hover:text-white disabled:cursor-default disabled:opacity-50";
@@ -71,6 +72,7 @@ export function AnalysisBoardFenPgnPanel({
   errorMessage,
   loadingSnapshot,
 }: AnalysisBoardFenPgnPanelProps) {
+  const [copy, setCopy] = useState("");
   return (
     <div>
       <div className="studyToolbar flex items-center justify-between">
@@ -118,10 +120,34 @@ export function AnalysisBoardFenPgnPanel({
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
+                aria-label={labels.fen}
+                onFocus={(event) => event.currentTarget.select()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") onApplyFen();
+                }}
                 value={fenInput}
                 onChange={(event) => onFenInputChange(event.target.value)}
                 className={`${analysisInputClass} flex-1`}
               />
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(fenInput);
+                    setCopy(fenInput);
+                  } catch {
+                    setCopy("error");
+                  }
+                }}
+                disabled={!fenInput.trim()}
+                className={analysisControlButtonClass}
+              >
+                {copy === "error"
+                  ? "Copy failed"
+                  : copy && copy === fenInput
+                    ? labels.copied
+                    : "Copy FEN"}
+              </button>
               <button
                 type="button"
                 onClick={onApplyFen}
@@ -137,6 +163,7 @@ export function AnalysisBoardFenPgnPanel({
               {labels.pgn}
             </label>
             <textarea
+              aria-label={labels.pgn}
               value={pgnInput}
               onChange={(event) => onPgnInputChange(event.target.value)}
               className={`${analysisInputClass} min-h-[150px] w-full resize-y font-mono leading-6`}
@@ -162,6 +189,23 @@ export function AnalysisBoardFenPgnPanel({
                   <Copy size={14} />
                 )}
                 <span>{labels.copyPgn}</span>
+              </button>
+              <button
+                type="button"
+                disabled={!pgnInput.trim()}
+                className={analysisControlButtonClass}
+                onClick={() => {
+                  const link = document.createElement("a");
+                  link.href = URL.createObjectURL(
+                    new Blob([pgnInput], { type: "application/x-chess-pgn" }),
+                  );
+                  link.download = "yourline.pgn";
+                  link.click();
+                  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                }}
+              >
+                <Download className="inline mr-1" size={14} />
+                Download PGN
               </button>
               {pgnCopyStatus === "copied" && (
                 <span className="text-[11px] text-club-200/85">

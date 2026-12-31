@@ -1,4 +1,9 @@
-import { buildAnalysisBoardNotationTree,analysisBoardPlyIsWhite,analysisBoardMoveIndexLabel,type AnalysisBoardNotationNode } from "./analysis-board-notation";
+import {
+  buildAnalysisBoardNotationTree,
+  analysisBoardPlyIsWhite,
+  analysisBoardMoveIndexLabel,
+  type AnalysisBoardNotationNode,
+} from "./analysis-board-notation";
 import { Chess, type Move } from "chess.js";
 import {
   areVariationSequencesEqual,
@@ -6,10 +11,14 @@ import {
   validateVariation,
   type VariationMoveLike,
 } from "@/lib/variation-id";
-import { normalizePgnForImport } from "@/lib/pgn-normalization";
+import {
+  extractPgnHeaders,
+  normalizePgnForImport,
+} from "@/lib/pgn-normalization";
 
 export type AnalysisPgnMove = {
   san: string;
+  nags?: number[];
   from: string;
   to: string;
   promotion?: string | null;
@@ -30,8 +39,10 @@ export type AnalysisPgnImportResult = {
   variationGroups: Record<string, AnalysisPgnVariationGroup>;
   annotations: Record<string, string>;
   warnings: string[];
+  result?: string;
 };
 
+export const nagSymbols = ["", "!", "?", "!!", "??", "!?", "?!"];
 const START_FEN = new Chess().fen();
 
 type PgnToken =
@@ -48,6 +59,7 @@ type VariationCandidate = {
 };
 
 type ImportParserState = {
+  result?: string;
   tokens: PgnToken[];
   index: number;
   variationOrder: number;
@@ -114,7 +126,9 @@ function variationAnnotationKey(lineId: string, step: number): string {
 }
 
 function stripHeaders(text: string): string {
-  return normalizePgnForImport(text).replace(/^\s*\[[^\]]*]\s*$/gm, " ");
+  return normalizePgnForImport(text)
+    .replace(/^\s*\[\w+\s+"(?:\\.|[^"\\])*"\]\s*$/gm, " ")
+    .replace(/^%.*$/gm, "");
 }
 
 function tokenizeMovetext(text: string): PgnToken[] {
@@ -168,7 +182,13 @@ function tokenizeMovetext(text: string): PgnToken[] {
     let end = index + 1;
     while (end < source.length) {
       const current = source[end];
-      if (!current || /\s/.test(current) || current === "(" || current === ")" || current === "{") {
+      if (
+        !current ||
+        /\s/.test(current) ||
+        current === "(" ||
+        current === ")" ||
+        current === "{"
+      ) {
         break;
       }
       end += 1;
@@ -185,7 +205,13 @@ function normalizeSymbolToSan(symbol: string): string | null {
   if (!value) return null;
 
   if (value.startsWith("$")) return null;
-  if (value === "1-0" || value === "0-1" || value === "1/2-1/2" || value === "*") return null;
+  if (
+    value === "1-0" ||
+    value === "0-1" ||
+    value === "1/2-1/2" ||
+    value === "*"
+  )
+    return null;
 
   value = value.replace(/^\d+\.(\.\.)?/, "");
   value = value.replace(/^\.\.\./, "");
@@ -196,7 +222,13 @@ function normalizeSymbolToSan(symbol: string): string | null {
   value = value.replace(/[!?]+$/g, "");
   if (!value) return null;
 
-  if (value === "1-0" || value === "0-1" || value === "1/2-1/2" || value === "*") return null;
+  if (
+    value === "1-0" ||
+    value === "0-1" ||
+    value === "1/2-1/2" ||
+    value === "*"
+  )
+    return null;
   return value;
 }
 
@@ -245,15 +277,21 @@ function appendCommentToContext(
 ): void {
   if (context.kind === "mainline") {
     const ply = state.mainlineMoves.length;
-    if (ply <= 0) return;
+
     const key = mainAnnotationKey(ply);
-    state.mainlineAnnotations[key] = mergeComment(state.mainlineAnnotations[key], comment);
+    state.mainlineAnnotations[key] = mergeComment(
+      state.mainlineAnnotations[key],
+      comment,
+    );
     return;
   }
 
   const step = context.lineMoves.length;
   if (step <= 0) return;
-  context.lineAnnotationsByStep[step] = mergeComment(context.lineAnnotationsByStep[step], comment);
+  context.lineAnnotationsByStep[step] = mergeComment(
+    context.lineAnnotationsByStep[step],
+    comment,
+  );
 }
 
 function applySanToContext(
@@ -328,7 +366,9 @@ function buildVariationContext(parent: ParseContext): {
   const prefixLength = parent.lastMovePrefixLength;
   const prefixMoves = parent.lineMoves.slice(0, prefixLength);
   const prefixAnnotationsByStep: Record<number, string> = {};
-  for (const [stepKey, comment] of Object.entries(parent.lineAnnotationsByStep)) {
+  for (const [stepKey, comment] of Object.entries(
+    parent.lineAnnotationsByStep,
+  )) {
     const step = Number(stepKey);
     if (!Number.isFinite(step)) continue;
     if (step <= 0 || step > prefixLength) continue;
@@ -354,6 +394,7 @@ function parseSequence(
   state: ImportParserState,
   context: ParseContext,
   stopAtCloseParen: boolean,
+  depth = 0,
 ): void {
   while (state.index < state.tokens.length) {
     const token = state.tokens[state.index];
@@ -368,6 +409,8 @@ function parseSequence(
     }
 
     if (token.kind === "open_paren") {
+      if (depth >= 64 || state.variationOrder >= 512)
+        throw new Error("Too many variations");
       const variationOrder = state.variationOrder;
       state.variationOrder += 1;
       const variationBuild = buildVariationContext(context);
@@ -378,7 +421,7 @@ function parseSequence(
       }
 
       try {
-        parseSequence(state, variationBuild.context, true);
+        parseSequence(state, variationBuild.context, true, depth + 1);
       } catch (error) {
         if (error instanceof VariationParseAbort) {
           state.warnings.push("Skipped malformed variation branch.");
@@ -388,7 +431,9 @@ function parseSequence(
         throw error;
       }
 
-      if (variationBuild.context.lineMoves.length <= variationBuild.prefixLength) {
+      if (
+        variationBuild.context.lineMoves.length <= variationBuild.prefixLength
+      ) {
         continue;
       }
 
@@ -406,9 +451,37 @@ function parseSequence(
       continue;
     }
 
-    const san = normalizeSymbolToSan(token.value);
-    if (!san) continue;
-    applySanToContext(state, context, san);
+    if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(token.value)) {
+      if (!stopAtCloseParen) {
+        if (state.result) throw new Error("Multiple games");
+        state.result = token.value;
+      }
+      continue;
+    }
+    const symbol = token.value;
+    const suffix = symbol.match(/(?:[!?]{1,2}|(?:\$\d+)+)$/)?.[0] ?? "";
+    const san = normalizeSymbolToSan(
+      symbol.slice(0, symbol.length - suffix.length),
+    );
+    if (san) {
+      if (state.result) throw new Error("Moves after game result");
+      applySanToContext(
+        state,
+        context,
+        san.replace(/^0-0(?:-0)?/, (castle) => castle.replaceAll("0", "O")),
+      );
+    }
+    const last = (
+      context.kind === "mainline" ? state.mainlineMoves : context.lineMoves
+    ).at(-1);
+    if (last && suffix && context.lastMoveStartFen) {
+      const ids = suffix.startsWith("$")
+        ? suffix.slice(1).split("$").map(Number)
+        : [nagSymbols.indexOf(suffix)];
+      for (const id of ids)
+        if (id >= 0 && id <= 255 && !last.nags?.includes(id))
+          (last.nags ??= []).push(id);
+    }
   }
 
   if (stopAtCloseParen) {
@@ -416,7 +489,10 @@ function parseSequence(
   }
 }
 
-function buildMainlineFens(rootFen: string, moves: AnalysisPgnMove[]): string[] {
+function buildMainlineFens(
+  rootFen: string,
+  moves: AnalysisPgnMove[],
+): string[] {
   const replay = cloneChessFromFen(rootFen);
   if (!replay) return [];
 
@@ -433,14 +509,15 @@ function buildMainlineFens(rootFen: string, moves: AnalysisPgnMove[]): string[] 
   return fens;
 }
 
-export function extractRootFenFromPgn(text: string, fallbackFen = START_FEN): string {
-  const fenMatch = normalizePgnForImport(text).match(/\[FEN\s+"([^"]+)"\]/i);
-  if (!fenMatch?.[1]) return fallbackFen;
-  return fenMatch[1].trim();
+export function extractRootFenFromPgn(
+  text: string,
+  fallbackFen = START_FEN,
+): string {
+  return extractPgnHeaders(text).FEN ?? fallbackFen;
 }
 
 function escapePgnHeaderValue(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
 function serializePgnHeaders(headers: Record<string, string>): string[] {
@@ -461,7 +538,9 @@ function serializePgnHeaders(headers: Record<string, string>): string[] {
       .filter((key) => !preferredOrder.includes(key))
       .sort((a, b) => a.localeCompare(b)),
   ];
-  return keys.map((key) => `[${key} "${escapePgnHeaderValue(headers[key] ?? "")}"]`);
+  return keys.map(
+    (key) => `[${key} "${escapePgnHeaderValue(headers[key] ?? "")}"]`,
+  );
 }
 
 export function exportAnalysisBoardPgn(params: {
@@ -470,39 +549,61 @@ export function exportAnalysisBoardPgn(params: {
   variationGroups: Record<string, AnalysisPgnVariationGroup>;
   annotations: Record<string, string>;
   headers?: Record<string, string>;
+  result?: string;
 }): string {
-  const tree=buildAnalysisBoardNotationTree({...params,variationGroups:Object.fromEntries(Object.entries(params.variationGroups).filter(([,g])=>g.anchorPly<params.mainlineMoves.length))});
-  const tokens:string[]=[];
+  const tree = buildAnalysisBoardNotationTree({
+    ...params,
+    variationGroups: Object.fromEntries(
+      Object.entries(params.variationGroups).filter(
+        ([, g]) => g.anchorPly < params.mainlineMoves.length,
+      ),
+    ),
+  });
+  const tokens: string[] = [];
+  const intro = sanitizeComment(params.annotations["main:0"] ?? "");
+  if (intro) tokens.push("{" + intro + "}");
   // Each RAV branches before the preceding move. Emit the shared prefix once.
-  function writeLine(entries:AnalysisBoardNotationNode[]){
-    let numberBlack=true;
-    while(entries.length){
-      const [move,...alternatives]=entries;
-      if(numberBlack || analysisBoardPlyIsWhite(move.ply,tree))tokens.push(analysisBoardMoveIndexLabel(move.ply,tree));
+  function writeLine(entries: AnalysisBoardNotationNode[]) {
+    let numberBlack = true;
+    while (entries.length) {
+      const [move, ...alternatives] = entries;
+      if (numberBlack || analysisBoardPlyIsWhite(move.ply, tree))
+        tokens.push(analysisBoardMoveIndexLabel(move.ply, tree));
       tokens.push(move.san);
-      const note=sanitizeComment(params.annotations[move.id]??"");
-      if(note)tokens.push("{"+note+"}");
-      for(const alt of alternatives){
-        const index=tokens.length;
+      for (const nag of move.nags ?? []) tokens.push("$" + nag);
+      const note = sanitizeComment(params.annotations[move.id] ?? "");
+      if (note) tokens.push("{" + note + "}");
+      for (const alt of alternatives) {
+        const index = tokens.length;
         writeLine([alt]);
-        tokens[index]="("+tokens[index];
-        tokens[tokens.length-1]+=")";
+        tokens[index] = "(" + tokens[index];
+        tokens[tokens.length - 1] += ")";
       }
-      numberBlack=!!alternatives.length || !!note;
-      entries=move.children;
+      numberBlack = !!alternatives.length || !!note;
+      entries = move.children;
     }
   }
   writeLine(tree.root.children);
-  if(params.headers?.Result && /^(?:1-0|0-1|1\/2-1\/2|\*)$/.test(params.headers.Result))tokens.push(params.headers.Result);
+  const result = params.result ?? params.headers?.Result;
+  if (result && /^(?:1-0|0-1|1\/2-1\/2|\*)$/.test(result)) tokens.push(result);
   const movetext = tokens.join(" ").replace(/\s+/g, " ").trim();
-  const headers = params.headers ? serializePgnHeaders(params.headers) : [];
-  return headers.length > 0 ? `${headers.join("\n")}\n\n${movetext}`.trim() : movetext;
+  const tags = { ...params.headers };
+  if (result) tags.Result = result;
+  if (params.rootFen !== START_FEN) {
+    tags.SetUp = "1";
+    tags.FEN = params.rootFen;
+  }
+  const headers = serializePgnHeaders(tags);
+  return headers.length > 0
+    ? `${headers.join("\n")}\n\n${movetext}`.trim()
+    : movetext;
 }
 
 export function importAnalysisBoardPgn(params: {
   pgnText: string;
   rootFen: string;
 }): AnalysisPgnImportResult {
+  if (params.pgnText.length > 500000) throw new Error("PGN too large");
   const rootFen = params.rootFen.trim() || START_FEN;
   const rootChess = cloneChessFromFen(rootFen);
   if (!rootChess) {
@@ -519,6 +620,7 @@ export function importAnalysisBoardPgn(params: {
     variationCandidates: [],
   };
 
+  if (state.tokens.length > 12000) throw new Error("PGN too complex");
   const mainlineContext: ParseContext = {
     kind: "mainline",
     chess: rootChess,
@@ -536,25 +638,41 @@ export function importAnalysisBoardPgn(params: {
   const variationGroups: Record<string, AnalysisPgnVariationGroup> = {};
   const mainlineFens = buildMainlineFens(rootFen, state.mainlineMoves);
 
-  for (const candidate of [...state.variationCandidates].sort((a, b) => a.order - b.order)) {
-    if (candidate.anchorPly < 0 || candidate.anchorPly >= state.mainlineMoves.length) {
+  for (const candidate of [...state.variationCandidates].sort(
+    (a, b) => a.order - b.order,
+  )) {
+    if (
+      candidate.anchorPly < 0 ||
+      candidate.anchorPly >= state.mainlineMoves.length
+    ) {
       state.warnings.push("Skipped variation outside mainline range.");
       continue;
     }
 
     const baseFen = mainlineFens[candidate.anchorPly];
-    if (!baseFen || !validateVariation(baseFen, toVariationMoves(candidate.moves))) {
+    if (
+      !baseFen ||
+      !validateVariation(baseFen, toVariationMoves(candidate.moves))
+    ) {
       state.warnings.push("Skipped invalid variation line.");
       continue;
     }
 
     const key = anchorKey(candidate.anchorPly);
-    const group = variationGroups[key] ?? { anchorPly: candidate.anchorPly, lines: [] };
+    const group = variationGroups[key] ?? {
+      anchorPly: candidate.anchorPly,
+      lines: [],
+    };
     const duplicate = group.lines.find((line) =>
-      areVariationSequencesEqual(toVariationMoves(line.moves), toVariationMoves(candidate.moves)),
+      areVariationSequencesEqual(
+        toVariationMoves(line.moves),
+        toVariationMoves(candidate.moves),
+      ),
     );
 
-    const lineId = duplicate?.id ?? createVariationLineId(key, toVariationMoves(candidate.moves));
+    const lineId =
+      duplicate?.id ??
+      createVariationLineId(key, toVariationMoves(candidate.moves));
     if (!duplicate) {
       group.lines.push({
         id: lineId,
@@ -563,13 +681,18 @@ export function importAnalysisBoardPgn(params: {
     }
     variationGroups[key] = group;
 
-    for (const [stepKey, commentValue] of Object.entries(candidate.annotationsByStep)) {
+    for (const [stepKey, commentValue] of Object.entries(
+      candidate.annotationsByStep,
+    )) {
       const step = Number(stepKey);
       if (!Number.isFinite(step) || step <= 0) continue;
       const comment = sanitizeComment(commentValue);
       if (!comment) continue;
       const annotationKey = variationAnnotationKey(lineId, step);
-      annotations[annotationKey] = mergeComment(annotations[annotationKey], comment);
+      annotations[annotationKey] = mergeComment(
+        annotations[annotationKey],
+        comment,
+      );
     }
   }
 
@@ -578,5 +701,6 @@ export function importAnalysisBoardPgn(params: {
     variationGroups,
     annotations,
     warnings: state.warnings,
+    result: state.result,
   };
 }
