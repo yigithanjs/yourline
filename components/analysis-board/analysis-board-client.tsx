@@ -412,7 +412,7 @@ export const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
     maiaPrediction: "Maia's prediction",
     maiaPredictionSubtitle: "Moves people at this rating are likely to play.",
     maiaRating: "Rating",
-    maiaInstallRequired: "Install Maia-2 once to see predictions on the analysis board.",
+    maiaInstallRequired: "Install Maia-3 once to see predictions on the analysis board.",
     maiaInstall: "Install Maia",
     maiaInstalling: "Installing Maia...",
     maiaLoading: "Maia is thinking...",
@@ -506,12 +506,12 @@ export const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
     maiaPrediction: "Maia tahmini",
     maiaPredictionSubtitle: "Ge\u00e7erli pozisyon i\u00e7in insan benzeri hamleler.",
     maiaRating: "Rating",
-    maiaInstallRequired: "Analiz tahtasinda tahminleri gormek icin Maia-2'yi bir kez kur.",
+    maiaInstallRequired: "Analiz tahtasinda tahminleri gormek icin Maia-3'yi bir kez kur.",
     maiaInstall: "Maia'yi kur",
     maiaInstalling: "Maia kuruluyor...",
     maiaLoading: "Maia dusunuyor...",
     maiaOpeningUnavailable:
-      "Maia-2 tahminleri ilk 10 ply icinde gizlenir; bu model acilis sonrasi pozisyonlar icin egitildi.",
+      "Maia-3 tahminleri ilk 10 ply icinde gizlenir; bu model acilis sonrasi pozisyonlar icin egitildi.",
     maiaNoMoves: "Bu pozisyonda yasal hamle yok.",
     maiaUnavailable: "Bu pozisyon icin Maia tahmini kullanilamiyor.",
     maiaRefresh: "Maia tahminini yenile",
@@ -599,12 +599,12 @@ export const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
     maiaPrediction: "Pr\u00e9diction de Maia",
     maiaPredictionSubtitle: "Coups probables humains pour la position actuelle.",
     maiaRating: "Niveau",
-    maiaInstallRequired: "Installez Maia-2 une fois pour voir les pr\u00e9dictions sur l'\u00e9chiquier d'analyse.",
+    maiaInstallRequired: "Installez Maia-3 une fois pour voir les pr\u00e9dictions sur l'\u00e9chiquier d'analyse.",
     maiaInstall: "Installer Maia",
     maiaInstalling: "Installation de Maia...",
     maiaLoading: "Maia r\u00e9fl\u00e9chit...",
     maiaOpeningUnavailable:
-      "Les pr\u00e9dictions Maia-2 sont masqu\u00e9es pendant les 10 premiers demi-coups, car ce mod\u00e8le a \u00e9t\u00e9 entra\u00een\u00e9 pour les positions apr\u00e8s l'ouverture.",
+      "Les pr\u00e9dictions Maia-3 sont masqu\u00e9es pendant les 10 premiers demi-coups, car ce mod\u00e8le a \u00e9t\u00e9 entra\u00een\u00e9 pour les positions apr\u00e8s l'ouverture.",
     maiaNoMoves: "Aucun coup l\u00e9gal dans cette position.",
     maiaUnavailable: "La pr\u00e9diction Maia est indisponible pour cette position.",
     maiaRefresh: "Actualiser la pr\u00e9diction Maia",
@@ -704,12 +704,12 @@ export const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
     maiaPrediction: "Maia prediction",
     maiaPredictionSubtitle: "Current position ke human-likely moves.",
     maiaRating: "Rating",
-    maiaInstallRequired: "Analysis board par predictions dekhne ke liye Maia-2 ek baar install karein.",
+    maiaInstallRequired: "Analysis board par predictions dekhne ke liye Maia-3 ek baar install karein.",
     maiaInstall: "Maia install karein",
     maiaInstalling: "Maia install ho raha hai...",
     maiaLoading: "Maia soch raha hai...",
     maiaOpeningUnavailable:
-      "Maia-2 predictions first 10 plies me hidden hain, kyunki model post-opening positions ke liye trained hai.",
+      "Maia-3 predictions first 10 plies me hidden hain, kyunki model post-opening positions ke liye trained hai.",
     maiaNoMoves: "Is position se koi legal move nahi hai.",
     maiaUnavailable: "Is position ke liye Maia prediction unavailable hai.",
     maiaRefresh: "Maia prediction refresh karein",
@@ -1745,6 +1745,15 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
     () => resolveFenFromCursor(cursor),
     [resolveFenFromCursor, cursor],
   );
+  const maiaHistory=useMemo(()=>{
+    const at=cursor.kind==="mainline"?cursor.ply:cursor.anchorPly;
+    const history=mainlineFens.slice(Math.max(0,at-7),at);
+    if(cursor.kind==="variation"){
+      for(let step=Math.max(0,cursor.step-7);step<cursor.step;step++)
+        history.push(resolveFenFromCursor({...cursor,step}));
+    }
+    return history.slice(-7);
+  },[cursor,mainlineFens,resolveFenFromCursor]);
   const currentFenRef = useRef(currentFen);
   const previousCurrentFenRef = useRef<string | null>(null);
   const staleScoreFallbackExpiresAtRef = useRef(0);
@@ -1795,6 +1804,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
           setMaiaPredictionStatus("loading");
           const prediction = await getMaia2BrowserEngine().predict({
             fen: currentFen,
+            previous:maiaHistory,
             eloSelf: maiaRating,
             eloOppo: maiaRating,
           });
@@ -1821,7 +1831,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [analysisText.maiaUnavailable, currentFen, maiaRating, maiaRefreshNonce, rootFen]);
+  }, [analysisText.maiaUnavailable, currentFen, maiaHistory, maiaRating, maiaRefreshNonce, rootFen]);
 
   const handleInstallMaia = useCallback(async () => {
     const token = maiaPredictionTokenRef.current + 1;

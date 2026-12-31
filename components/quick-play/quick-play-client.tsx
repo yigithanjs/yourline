@@ -1,4 +1,5 @@
 "use client";
+import {precedingPositions} from "@/lib/maia2/maia3-policy";
 import { useRouter } from "next/navigation";
 import { readActiveProgressionUser } from "@/lib/progression-cloud-sync-metadata";
 import { useTrainingOwner } from "@/components/train/training-account";
@@ -872,12 +873,12 @@ export function QuickPlayClient({
         maiaPrediction: "Maia's prediction",
         maiaPredictionSubtitle: "Human-likely moves for the current position.",
         maiaRating: "Rating",
-        maiaInstallRequired: "Install Maia-2 once to see predictions in review.",
+        maiaInstallRequired: "Install Maia-3 once to see predictions in review.",
         maiaInstall: "Install Maia",
         maiaInstalling: "Installing Maia...",
         maiaLoading: "Maia is thinking...",
         maiaOpeningUnavailable:
-          "Maia-2 predictions are hidden in the first 10 plies because this model was trained for post-opening positions.",
+          "Maia-3 predictions are hidden in the first 10 plies because this model was trained for post-opening positions.",
         maiaNoMoves: "No legal moves from this position.",
         maiaUnavailable: "Maia prediction is unavailable for this position.",
         maiaRefresh: "Refresh Maia prediction",
@@ -984,12 +985,12 @@ goDeeperAria: "Hedef analiz derinligini 4 artir",
         maiaPrediction: "Prédiction de Maia",
         maiaPredictionSubtitle: "Coups probables humains pour la position actuelle.",
         maiaRating: "Niveau",
-        maiaInstallRequired: "Installez Maia-2 une fois pour voir les prédictions en revue.",
+        maiaInstallRequired: "Installez Maia-3 une fois pour voir les prédictions en revue.",
         maiaInstall: "Installer Maia",
         maiaInstalling: "Installation de Maia...",
         maiaLoading: "Maia réfléchit...",
         maiaOpeningUnavailable:
-          "Les prédictions Maia-2 sont masquées pendant les 10 premiers demi-coups, car ce modèle a été entraîné pour les positions après l'ouverture.",
+          "Les prédictions Maia-3 sont masquées pendant les 10 premiers demi-coups, car ce modèle a été entraîné pour les positions après l'ouverture.",
         maiaNoMoves: "Aucun coup légal dans cette position.",
         maiaUnavailable: "La prédiction Maia est indisponible pour cette position.",
         maiaRefresh: "Actualiser la prédiction Maia",
@@ -1096,12 +1097,12 @@ goDeeperAria: "Augmenter la profondeur cible d'analyse de 4",
         maiaPrediction: "Maia prediction",
         maiaPredictionSubtitle: "Current position ke human-likely moves.",
         maiaRating: "Rating",
-        maiaInstallRequired: "Review me predictions dekhne ke liye Maia-2 ek baar install karein.",
+        maiaInstallRequired: "Review me predictions dekhne ke liye Maia-3 ek baar install karein.",
         maiaInstall: "Maia install karein",
         maiaInstalling: "Maia install ho raha hai...",
         maiaLoading: "Maia soch raha hai...",
         maiaOpeningUnavailable:
-          "Maia-2 predictions first 10 plies me hidden hain, kyunki model post-opening positions ke liye trained hai.",
+          "Maia-3 predictions first 10 plies me hidden hain, kyunki model post-opening positions ke liye trained hai.",
         maiaNoMoves: "Is position se koi legal move nahi hai.",
         maiaUnavailable: "Is position ke liye Maia prediction unavailable hai.",
         maiaRefresh: "Maia prediction refresh karein",
@@ -1207,12 +1208,12 @@ goDeeperAria: "Target analysis depth ?? 4 ??????",
       maiaPrediction: "Maia's prediction",
       maiaPredictionSubtitle: "Human-likely moves for the current position.",
       maiaRating: "Rating",
-      maiaInstallRequired: "Install Maia-2 once to see predictions in review.",
+      maiaInstallRequired: "Install Maia-3 once to see predictions in review.",
       maiaInstall: "Install Maia",
       maiaInstalling: "Installing Maia...",
       maiaLoading: "Maia is thinking...",
       maiaOpeningUnavailable:
-        "Maia-2 predictions are hidden in the first 10 plies because this model was trained for post-opening positions.",
+        "Maia-3 predictions are hidden in the first 10 plies because this model was trained for post-opening positions.",
       maiaNoMoves: "No legal moves from this position.",
       maiaUnavailable: "Maia prediction is unavailable for this position.",
       maiaRefresh: "Refresh Maia prediction",
@@ -2301,7 +2302,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       },
       (error) => {
         if (process.env.NODE_ENV !== "production") {
-          console.debug("[quick-play] Maia-2 session warmup failed", error);
+          console.debug("[quick-play] Maia-3 session warmup failed", error);
         }
       },
     );
@@ -3295,7 +3296,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       try {
         const thinkStartedAt = Date.now();
         const reply = await requestReply({
-          position: { fen: replyFen, ...resolveMaia2ReplyRatings({ sessionSource, opponentColor, playerColor }) },
+          position: { fen: replyFen, previous: precedingPositions(chess,position.full_game_pgn), ...resolveMaia2ReplyRatings({ sessionSource, opponentColor, playerColor }) },
           seed: [position.id, chess.history().length, replyFen].join(":"),
           historical: forcedReplyUci,
           canReview: true,
@@ -3511,7 +3512,7 @@ goDeeperAria: "Increase target analysis depth by 4",
       const fen = chess.fen();
       try {
         const reply = await requestReply({
-          position: { fen, eloSelf: maiaWarmupRatings.eloSelf, eloOppo: maiaWarmupRatings.eloOppo },
+          position: { fen, previous: precedingPositions(chess,position.full_game_pgn), eloSelf: maiaWarmupRatings.eloSelf, eloOppo: maiaWarmupRatings.eloOppo },
           seed: [position.id, 0, fen].join(":"),
           historical: masterLineUci[0] ?? null,
           canReview: false,
@@ -5697,7 +5698,9 @@ goDeeperAria: "Increase target analysis depth by 4",
       return;
     }
 
-    const cacheKey = `${maiaRating}:${boardFen}`;
+    const branch = branchChessRef.current;
+    const previous = branch?.fen()===boardFen ? precedingPositions(branch) : fullGameCursor!==null && fullGameFens[fullGameCursor]===boardFen ? fullGameFens.slice(Math.max(0,fullGameCursor-7),fullGameCursor) : [];
+    const cacheKey = [maiaRating,...previous,boardFen].join(":");
     const cached = maiaPredictionCacheRef.current.get(cacheKey);
     if (cached) {
       setMaiaPredictionMoves(cached);
@@ -5723,6 +5726,7 @@ goDeeperAria: "Increase target analysis depth by 4",
           setMaiaPredictionStatus("loading");
           const prediction = await getMaia2BrowserEngine().predict({
             fen: boardFen,
+            previous,
             eloSelf: maiaRating,
             eloOppo: maiaRating,
           });
@@ -5751,6 +5755,8 @@ goDeeperAria: "Increase target analysis depth by 4",
     };
   }, [
     boardFen,
+    fullGameCursor,
+    fullGameFens,
     maiaRating,
     maiaRefreshNonce,
     phase,

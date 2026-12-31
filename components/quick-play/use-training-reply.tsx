@@ -46,7 +46,7 @@ function ReplyDialog({ prompt }: { prompt: Prompt }) {
       <p className="my-3 text-sm text-white/80">
         {prompt.problem === "missing" ? "Maia isn’t installed in this browser."
           : prompt.problem === "engine-error" ? "Stockfish couldn’t reply." : "Maia couldn’t reply."}
-        {" "}Maia predicts human moves. Its model is about 85 MB plus runtime files.
+        {" "}Maia predicts human moves. Its model is about 11 MB plus runtime files. <a className="underline" href="https://github.com/yigithanjs/yourline/blob/main/docs/maia3.md" rel="noreferrer" target="_blank">Source and license</a>{" "}
         Stockfish plays its strongest available move.
       </p>
       <div className="grid gap-2">

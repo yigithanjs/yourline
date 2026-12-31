@@ -36,6 +36,33 @@ function reportError(error) {
   });
 }
 
+async function loadNetwork(url, variant) {
+  const location = new URL(url, self.location.origin);
+  const local = location.origin === self.location.origin;
+  const expectedSize = { atomic: 47721371, crazyhouse: 58534811 }[variant];
+  if (local && typeof DecompressionStream !== "undefined" && expectedSize) {
+    // Reuse a previous installation without downloading a second copy.
+    const cached = await fetch(url, { cache: "only-if-cached", mode: "same-origin" }).catch(() => null);
+    if (cached?.ok) {
+      const bytes = await cached.arrayBuffer();
+      if (bytes.byteLength === expectedSize) return bytes;
+    }
+    try {
+      const packed = await fetch(url + ".gz", { cache: "force-cache" });
+      if (packed.ok && packed.body) {
+        const stream = packed.body.pipeThrough(new DecompressionStream("gzip"));
+        const bytes = await new Response(stream).arrayBuffer();
+        if (bytes.byteLength === expectedSize) return bytes;
+      }
+    } catch {
+      // A stale deployment or a browser without streaming gzip can use the original.
+    }
+  }
+  const response = await fetch(url, { cache: "force-cache" });
+  if (!response.ok) throw Error("Could not load " + variant + " network (" + response.status + ")");
+  return response.arrayBuffer();
+}
+
 async function initialize(variant, assets) {
   if (engine || initializing) return;
   initializing = true;
@@ -52,25 +79,23 @@ async function initialize(variant, assets) {
     if (typeof Stockfish !== "function") {
       throw new Error("Fairy-Stockfish worker host could not find the engine factory.");
     }
-    engine = await Stockfish({
-      locateFile: locateFairyAsset,
-      mainScriptUrlOrBlob: fairyAssets.scriptUrl,
-    });
     const networkUrl = configuredUrl(assets?.networkUrl, DEFAULT_FAIRY_NETWORKS[variant]);
     const classical = ["chess960","3check","antichess","racingkings","kingofthehill","horde"].includes(variant);
     if (!networkUrl && !classical) {
       throw new Error(`Fairy-Stockfish has no configured NNUE network for ${variant}.`);
     }
-    if (!classical) {
-    const networkResponse = await fetch(networkUrl, { cache: "force-cache" });
-    if (!networkResponse.ok) {
-      throw new Error(
-        `Fairy-Stockfish could not load the ${variant} NNUE network (${networkResponse.status}).`,
-      );
-    }
-    const networkPath = new URL(networkUrl, self.location.origin).pathname;
-    networkFilename = `/${networkPath.split("/").at(-1)}`;
-    engine.FS.writeFile(networkFilename, new Uint8Array(await networkResponse.arrayBuffer()));
+    const [instance, weights] = await Promise.all([
+      Stockfish({
+        locateFile: locateFairyAsset,
+        mainScriptUrlOrBlob: fairyAssets.scriptUrl,
+      }),
+      classical ? null : loadNetwork(networkUrl, variant),
+    ]);
+    engine = instance;
+    if (weights) {
+      const path = new URL(networkUrl, self.location.origin).pathname;
+      networkFilename = "/" + path.split("/").at(-1);
+      engine.FS.writeFile(networkFilename, new Uint8Array(weights));
     }
     engine.addMessageListener((line) => {
       self.postMessage({ type: "line", line, ownerId: currentOwnerId });

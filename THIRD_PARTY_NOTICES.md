@@ -168,3 +168,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Maia-3 5M
+
+CSSLab, Chessformer (Monroe et al., 2026). Modified ONNX export from bqrio. [AGPLv3](public/licenses/AGPL-3.0.txt). [Source, changes and reproducible conversion](docs/maia3.md). Maia-2 remains available for benchmarks.

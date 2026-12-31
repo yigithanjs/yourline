@@ -48,7 +48,7 @@ export default function PrivacyPage() {
               <h2 className="text-base font-semibold text-white">Browser-Stored Data</h2>
               <p className="mt-2">
                 Some data is stored locally in your browser, including settings, recent training
-                sets, engine cache data, and optional Maia-2 model assets if you choose to install
+                sets, engine cache data, and optional Maia-3 model assets if you choose to install
                 Maia. Browser-stored Maia files are used locally for predictions and are not a paid
                 purchase.
               </p>

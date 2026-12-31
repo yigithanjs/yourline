@@ -627,8 +627,8 @@ export default function SettingsPage() {
                   variant="inline"
                   respectDismissal={false}
                   allowDismiss={false}
-                  title="Install Maia-2 for human-like replies"
-                  description="Maia predicts human replies after you leave the game line. Install it in this browser or choose Stockfish during training. Setup is about 115 MB including the runtime."
+                  title="Install Maia-3 for human-like replies"
+                  description="Maia predicts human replies after you leave the game line. Install it in this browser or choose Stockfish during training. Setup is about 24 MB including the runtime."
                 />
               </Section>
 

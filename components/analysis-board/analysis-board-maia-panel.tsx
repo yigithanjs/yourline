@@ -111,6 +111,7 @@ export function AnalysisBoardMaiaPanel({
         <div className="maiaContent">
           <div className="maiaCaption">
             {labels.maiaPredictionSubtitle}
+            <a className="underline" href="https://github.com/yigithanjs/yourline/blob/main/docs/maia3.md" rel="noreferrer" target="_blank">Source</a>
             {!openingUnavailable && !needsInstall && !installing && (
               <button
                 type="button"

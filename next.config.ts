@@ -130,6 +130,10 @@ const nextConfig: NextConfig = {
         headers: cacheableEngineAssetHeaders,
       },
       {
+        source: "/variant-runtime/networks/:path*.nnue.gz",
+        headers: immutableVariantNetworkHeaders,
+      },
+      {
         source: "/variant-runtime/networks/:path*.nnue",
         headers: immutableVariantNetworkHeaders,
       },

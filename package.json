@@ -3,6 +3,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/compress-networks.mjs",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",

@@ -14,7 +14,7 @@ import type {
 } from "@/lib/variants/variant-runtime-types";
 
 export type FairyRules = SupportedVariant | "chess960" | "horde" | "racingkings" | "kingofthehill" | "3check" | "antichess";
-export const FAIRY_STOCKFISH_HOST_URL = "/variant-runtime/fairy-stockfish-host.js";
+export const FAIRY_STOCKFISH_HOST_URL = "/variant-runtime/fairy-stockfish-host.js?v=compressed1";
 export const FAIRY_STOCKFISH_SCRIPT_URL = "/fairy-stockfish/stockfish.js";
 export const FAIRY_STOCKFISH_WASM_URL = joinAssetUrl(
   FAIRY_STOCKFISH_ASSET_BASE_URL,

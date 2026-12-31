@@ -45,8 +45,8 @@ function formatMaiaInstallProgress(progress: Maia2InstallProgress | null): strin
   }
   if (progress.phase === "caching-model") return "Saving Maia for future sessions...";
   if (progress.phase === "warming-runtime") return "Preparing browser runtime...";
-  if (progress.phase === "verifying") return "Verifying Maia-2...";
-  return "Maia-2 is ready";
+  if (progress.phase === "verifying") return "Verifying Maia-3...";
+  return "Maia-3 is ready";
 }
 
 function resolveMaiaInstallProgressPercent(
@@ -87,8 +87,8 @@ export function Maia2InstallCard({
   visible = true,
   respectDismissal = variant === "floating",
   allowDismiss = variant === "floating",
-  title = "Maia-2 opponent",
-  description = "Maia predicts human replies after you leave the game line. Install it in this browser or choose Stockfish during training. Setup is about 115 MB including the runtime.",
+  title = "Maia-3 opponent",
+  description = "Maia predicts human replies after you leave the game line. Install it in this browser or choose Stockfish during training. Setup is about 24 MB including the runtime.",
   className = "",
   onInstalled,
 }: Maia2InstallCardProps) {
@@ -157,7 +157,7 @@ export function Maia2InstallCard({
       setError(
         installError instanceof Error
           ? installError.message
-          : "Maia-2 could not be installed in this browser.",
+          : "Maia-3 could not be installed in this browser.",
       );
     } finally {
       setPending(false);
@@ -190,7 +190,7 @@ export function Maia2InstallCard({
             <div>
               <p className="text-sm font-black">{title}</p>
               <p className="mt-1 text-xs font-semibold leading-5 text-amber-50/70">
-                {description}
+                {description}{" "}<a className="underline" href="https://github.com/yigithanjs/yourline/blob/main/docs/maia3.md" target="_blank" rel="noreferrer">Source and license</a>
               </p>
             </div>
             {allowDismiss ? (
@@ -198,7 +198,7 @@ export function Maia2InstallCard({
                 type="button"
                 onClick={dismiss}
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-amber-50/55 transition hover:bg-white/10 hover:text-amber-50"
-                aria-label="Hide Maia-2 setup"
+                aria-label="Hide Maia-3 setup"
               >
                 <X size={15} />
               </button>
@@ -232,7 +232,7 @@ export function Maia2InstallCard({
             className="mt-3 inline-flex h-9 items-center gap-2 rounded-xl bg-amber-300 px-3 text-xs font-black text-club-950 shadow-[0_4px_0_rgba(180,83,9,0.32)] transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
           >
             <Download size={15} />
-            {ready ? "Installed" : pending ? "Installing..." : "Install Maia-2"}
+            {ready ? "Installed" : pending ? "Installing..." : "Install Maia-3"}
           </button>
         </div>
       </div>

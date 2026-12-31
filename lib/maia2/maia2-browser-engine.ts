@@ -7,10 +7,12 @@ import {
   joinAssetUrl,
   MAIA2_ASSET_BASE_URL,
 } from "@/lib/asset-urls";
-import { MAIA2_MOVE_SPACE, mirrorMaia2Move } from "@/lib/maia2/maia2-move-space";
-import { toMaia2RatingCategory } from "@/lib/maia2/maia2-ratings";
-import { sampleMaia2Move, type Maia2Move, type Maia2SamplingOptions } from "@/lib/maia2/maia2-sampling";
-import { prepareMaia2Input } from "@/lib/maia2/maia2-tensor";
+import { maia3Moves, maia3Tokens } from "./maia3-policy";
+import {
+  sampleMaia2Move,
+  type Maia2Move,
+  type Maia2SamplingOptions,
+} from "@/lib/maia2/maia2-sampling";
 
 export type Maia2Prediction = {
   moves: Maia2Move[];
@@ -19,21 +21,28 @@ export type Maia2Prediction = {
 
 export type Maia2PredictOptions = {
   fen: string;
+  previous?: readonly string[];
   eloSelf: number;
   eloOppo: number;
 };
 
 export type Maia2PlayOptions = Maia2PredictOptions & Maia2SamplingOptions;
 
-const MODEL_URL = joinAssetUrl(MAIA2_ASSET_BASE_URL, "models/maia2_rapid_policy_value.onnx");
+const MODEL_URL = joinAssetUrl(
+  MAIA2_ASSET_BASE_URL,
+  "models/maia3-5m-4caa48ca.onnx",
+);
 const ORT_WASM_BASE_URL = assetDirectoryUrl(MAIA2_ASSET_BASE_URL, "ort");
-const PRIMARY_WASM_URL = joinAssetUrl(ORT_WASM_BASE_URL, "ort-wasm-simd-threaded.wasm");
+const PRIMARY_WASM_URL = joinAssetUrl(
+  ORT_WASM_BASE_URL,
+  "ort-wasm-simd-threaded.wasm",
+);
 const MODEL_CACHE_DB = "yourline-maia2-model-cache";
 const MODEL_CACHE_STORE = "models";
-const MODEL_CACHE_KEY = "maia2-rapid-policy-value-v1";
+const MODEL_CACHE_KEY = "maia3-5m-4caa48ca";
 const MAIA2_PUBLIC_ASSETS_AVAILABLE = true;
 const MAIA2_ASSETS_UNAVAILABLE_MESSAGE =
-  "Maia-2 browser assets are not included in this public build.";
+  "Maia-3 browser assets are not included in this public build.";
 
 let singleton: Maia2BrowserEngine | null = null;
 
@@ -42,7 +51,13 @@ export function areMaia2BrowserAssetsAvailable(): boolean {
 }
 
 export type Maia2InstallProgress = {
-  phase: "checking" | "downloading-model" | "caching-model" | "warming-runtime" | "verifying" | "ready";
+  phase:
+    | "checking"
+    | "downloading-model"
+    | "caching-model"
+    | "warming-runtime"
+    | "verifying"
+    | "ready";
   loadedBytes: number;
   totalBytes: number | null;
 };
@@ -85,7 +100,9 @@ async function writeCachedModel(buffer: ArrayBuffer): Promise<void> {
   if (!db) return;
   await new Promise<void>((resolve) => {
     const tx = db.transaction(MODEL_CACHE_STORE, "readwrite");
-    tx.objectStore(MODEL_CACHE_STORE).put(buffer, MODEL_CACHE_KEY);
+    const store = tx.objectStore(MODEL_CACHE_STORE);
+    store.delete("maia2-rapid-policy-value-v1");
+    store.put(buffer, MODEL_CACHE_KEY);
     tx.oncomplete = () => {
       db.close();
       resolve();
@@ -105,12 +122,13 @@ async function fetchModelBuffer(
   }
   const response = await fetch(MODEL_URL);
   if (!response.ok) {
-    throw new Error(`Failed to load Maia-2 model (${response.status})`);
+    throw new Error(`Failed to load Maia-3 model (${response.status})`);
   }
 
   const totalHeader = response.headers.get("Content-Length");
   const totalBytes = totalHeader ? Number.parseInt(totalHeader, 10) : null;
-  const safeTotalBytes = totalBytes && Number.isFinite(totalBytes) ? totalBytes : null;
+  const safeTotalBytes =
+    totalBytes && Number.isFinite(totalBytes) ? totalBytes : null;
 
   if (!response.body) {
     const buffer = await response.arrayBuffer();
@@ -162,6 +180,8 @@ async function loadModelBuffer(
     return cached;
   }
   const buffer = await fetchModelBuffer(onProgress);
+  if (buffer.byteLength !== 10755519)
+    throw Error("Maia download incomplete. Please retry.");
   onProgress?.({
     phase: "caching-model",
     loadedBytes: buffer.byteLength,
@@ -177,19 +197,24 @@ export async function installMaia2BrowserAssets(
   if (!MAIA2_PUBLIC_ASSETS_AVAILABLE) {
     throw new Error(MAIA2_ASSETS_UNAVAILABLE_MESSAGE);
   }
-  const model = await loadModelBuffer(onProgress);
+  const runtime = fetch(PRIMARY_WASM_URL, { cache: "force-cache" }).then(
+    async (response) => {
+      if (!response.ok) throw Error("Could not load the Maia runtime.");
+      await response.arrayBuffer();
+    },
+  );
+  const [model] = await Promise.all([loadModelBuffer(onProgress), runtime]);
   onProgress?.({ phase: "warming-runtime", loadedBytes: 0, totalBytes: null });
-  await fetch(PRIMARY_WASM_URL, { cache: "force-cache" }).then((response) => {
-    if (!response.ok) {
-      throw new Error(`Failed to load Maia-2 runtime (${response.status})`);
-    }
-  });
+
   onProgress?.({ phase: "verifying", loadedBytes: 0, totalBytes: null });
-  await getMaia2BrowserEngine().warmup({
-    fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-    eloSelf: 1500,
-    eloOppo: 1500,
-  }, model);
+  await getMaia2BrowserEngine().warmup(
+    {
+      fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      eloSelf: 1500,
+      eloOppo: 1500,
+    },
+    model,
+  );
   onProgress?.({ phase: "ready", loadedBytes: 0, totalBytes: null });
 }
 
@@ -211,31 +236,6 @@ export async function isMaia2BrowserModelCached(): Promise<boolean> {
   }
 }
 
-function softmaxLegal(logits: Float32Array | number[], legalIndices: number[]): Maia2Move[] {
-  const maxLogit = legalIndices.reduce(
-    (max, index) => Math.max(max, Number(logits[index] ?? Number.NEGATIVE_INFINITY)),
-    Number.NEGATIVE_INFINITY,
-  );
-  const weighted = legalIndices.map((index) => ({
-    index,
-    weight: Math.exp(Number(logits[index] ?? 0) - maxLogit),
-  }));
-  const total = weighted.reduce((sum, item) => sum + item.weight, 0);
-  if (total <= 0) return [];
-  return weighted
-    .map(({ index, weight }) => ({
-      uci: MAIA2_MOVE_SPACE[index] ?? "",
-      probability: weight / total,
-    }))
-    .filter((move) => move.uci)
-    .sort((a, b) => b.probability - a.probability);
-}
-
-function toWinProbability(rawValue: number, blackToMove: boolean): number {
-  const clamped = Math.max(0, Math.min(1, rawValue / 2 + 0.5));
-  return blackToMove ? 1 - clamped : clamped;
-}
-
 export class Maia2BrowserEngine {
   private ortPromise: Promise<typeof Ort> | null = null;
   private sessionPromise: Promise<Ort.InferenceSession> | null = null;
@@ -244,7 +244,10 @@ export class Maia2BrowserEngine {
     return this.sessionPromise !== null;
   }
 
-  async warmup(options: Maia2PredictOptions, installedModelBuffer: ArrayBuffer): Promise<void> {
+  async warmup(
+    options: Maia2PredictOptions,
+    installedModelBuffer: ArrayBuffer,
+  ): Promise<void> {
     await this.loadSession(installedModelBuffer);
     await this.predict(options);
   }
@@ -252,36 +255,25 @@ export class Maia2BrowserEngine {
   async predict(options: Maia2PredictOptions): Promise<Maia2Prediction> {
     const ort = await this.loadOrt();
     const session = await this.loadSession();
-    const prepared = prepareMaia2Input(options.fen);
+    const rating = (elo: number) =>
+      new ort.Tensor(
+        "float32",
+        Float32Array.of(Number.isFinite(elo) ? elo : 1800),
+        [1],
+      );
     const results = await session.run({
-      boards: new ort.Tensor("float32", prepared.boards, [1, 18, 8, 8]),
-      elos_self: new ort.Tensor(
-        "int64",
-        BigInt64Array.from([BigInt(toMaia2RatingCategory(options.eloSelf))]),
-        [1],
+      tokens: new ort.Tensor(
+        "float32",
+        maia3Tokens(options.fen, options.previous),
+        [1, 64, 96],
       ),
-      elos_oppo: new ort.Tensor(
-        "int64",
-        BigInt64Array.from([BigInt(toMaia2RatingCategory(options.eloOppo))]),
-        [1],
-      ),
+      elo_self: rating(options.eloSelf),
+      elo_oppo: rating(options.eloOppo),
     });
-
-    const logits = results.logits_maia?.data;
-    if (!(logits instanceof Float32Array)) {
-      throw new Error("Maia-2 did not return policy logits.");
-    }
-    const valueData = results.logits_value?.data;
-    const rawValue = typeof valueData?.[0] === "number" ? valueData[0] : null;
-    const moves = softmaxLegal(logits, prepared.legalIndices).map((move) => ({
-      uci: prepared.blackToMove ? mirrorMaia2Move(move.uci) : move.uci,
-      probability: move.probability,
-    }));
-
-    return {
-      moves,
-      winProbability: rawValue === null ? null : toWinProbability(rawValue, prepared.blackToMove),
-    };
+    const logits = results.logits_move?.data;
+    if (!(logits instanceof Float32Array))
+      throw Error("Maia-3 did not return move predictions.");
+    return { moves: maia3Moves(options.fen, logits), winProbability: null };
   }
 
   async play(options: Maia2PlayOptions): Promise<Maia2Move | null> {
@@ -291,33 +283,39 @@ export class Maia2BrowserEngine {
 
   private async loadOrt(): Promise<typeof Ort> {
     if (!this.ortPromise) {
-      this.ortPromise = import("onnxruntime-web").then((ort) => {
-        ort.env.wasm.wasmPaths = ORT_WASM_BASE_URL;
-        ort.env.wasm.numThreads = 1;
-        return ort;
-      }).catch((error) => {
-        this.ortPromise = null;
-        throw error;
-      });
+      this.ortPromise = import("onnxruntime-web")
+        .then((ort) => {
+          ort.env.wasm.wasmPaths = ORT_WASM_BASE_URL;
+          ort.env.wasm.numThreads = 1;
+          return ort;
+        })
+        .catch((error) => {
+          this.ortPromise = null;
+          throw error;
+        });
     }
     return this.ortPromise;
   }
 
-  private async loadSession(installedModelBuffer?: ArrayBuffer): Promise<Ort.InferenceSession> {
+  private async loadSession(
+    installedModelBuffer?: ArrayBuffer,
+  ): Promise<Ort.InferenceSession> {
     if (!MAIA2_PUBLIC_ASSETS_AVAILABLE) {
       throw new Error(MAIA2_ASSETS_UNAVAILABLE_MESSAGE);
     }
     if (!this.sessionPromise) {
-      this.sessionPromise = this.loadOrt().then(async (ort) => {
-        const buffer = installedModelBuffer ?? (await loadModelBuffer());
-        return ort.InferenceSession.create(buffer, {
-          executionProviders: ["wasm"],
-          graphOptimizationLevel: "all",
+      this.sessionPromise = this.loadOrt()
+        .then(async (ort) => {
+          const buffer = installedModelBuffer ?? (await loadModelBuffer());
+          return ort.InferenceSession.create(buffer, {
+            executionProviders: ["wasm"],
+            graphOptimizationLevel: "basic",
+          });
+        })
+        .catch((error) => {
+          this.sessionPromise = null;
+          throw error;
         });
-      }).catch((error) => {
-        this.sessionPromise = null;
-        throw error;
-      });
     }
     return this.sessionPromise;
   }

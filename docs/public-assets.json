@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "assets": [
     {
+      "path": "public/maia2/models/maia3-5m-4caa48ca.onnx",
+      "sha256": "4caa48ca7f9dceb06047249ca53807ea390665038eb975c30913bdd571e19e57",
+      "source": "https://github.com/yigithanjs/yourline/blob/main/scripts/benchmark-maia.py"
+    },
+    {
       "path": "public/stockfish/stockfish.js",
       "sha256": "1c8265e52fdaef797684b4979b42c5dcfe0350df3e11a87e48e4ec5f86e0ca5c",
       "source": "https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f"
