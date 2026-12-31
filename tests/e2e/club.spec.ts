@@ -264,3 +264,53 @@ test("engine line updates keep the notation anchored", async ({ page }) => {
       .getByRole("button", { name: "Save position" }),
   ).toBeVisible();
 });
+
+test("analysis board resize keeps tools aligned and restores larger sizes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/analysis-board");
+  const handle = page.getByRole("button", { name: /Resize board diagonally/ });
+  await expect(handle).toBeVisible();
+  const drag = async (delta: number) => {
+    const box = (await handle.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + delta, y + delta, { steps: 10 });
+    await page.mouse.up();
+  };
+  const board = page.locator("cg-board").first();
+  const width = async () => (await board.boundingBox())?.width ?? 0;
+  const aligned = async () => {
+    const tools = (await page.locator(".studyToolbar").boundingBox())!;
+    const stage = (await page
+      .locator(".deskGrid > section:first-child > div")
+      .first()
+      .boundingBox())!;
+    const notation = (await page
+      .locator(".deskGrid > aside")
+      .first()
+      .boundingBox())!;
+    expect(Math.abs(tools.x - stage.x)).toBeLessThan(1);
+    expect(Math.abs(tools.width - stage.width)).toBeLessThan(1);
+    expect(Math.abs(notation.height - stage.height)).toBeLessThan(1);
+    expect(stage.y + stage.height).toBeLessThanOrEqual(1080);
+  };
+  await drag(-400);
+  await expect.poll(width).toBeLessThan(560);
+  await aligned();
+  await drag(560);
+  await expect.poll(width).toBeGreaterThan(990);
+  await aligned();
+  const large = await width();
+  await page.reload();
+  await expect.poll(width).toBe(large);
+  await aligned();
+  await page.setViewportSize({ width: 375, height: 720 });
+  await expect(handle).toBeHidden();
+  await expect.poll(width).toBeLessThanOrEqual(375);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(width).toBe(large);
+});

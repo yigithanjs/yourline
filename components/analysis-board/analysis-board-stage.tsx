@@ -1,7 +1,6 @@
 "use client";
 
 import type {
-  CSSProperties,
   PointerEvent as ReactPointerEvent,
   RefObject,
 } from "react";
@@ -12,7 +11,6 @@ import { chessBoardLayout } from "@/lib/chess-board-layout";
 type AnalysisBoardStageProps = {
   boardShellRef: RefObject<HTMLDivElement | null>;
   boardRef: RefObject<HTMLDivElement | null>;
-  boardShellStyle: CSSProperties | undefined;
   engineEnabled: boolean;
   evalBarWhitePercent: number;
   checkmateEvalBarWhitePercent: number | null;
@@ -24,7 +22,6 @@ type AnalysisBoardStageProps = {
 export function AnalysisBoardStage({
   boardShellRef,
   boardRef,
-  boardShellStyle,
   engineEnabled,
   evalBarWhitePercent,
   checkmateEvalBarWhitePercent,
@@ -38,8 +35,7 @@ export function AnalysisBoardStage({
     >
       <div
         ref={boardShellRef}
-        className={`${chessBoardLayout.boardShell} flex w-full items-stretch justify-center gap-1`}
-        style={boardShellStyle}
+        className={`relative flex w-full items-stretch justify-center gap-1`}
       >
         <div
           className={`relative hidden w-6 rounded-sm border border-white/10 bg-club-panel p-[2px] transition-opacity md:flex ${

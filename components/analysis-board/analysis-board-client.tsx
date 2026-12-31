@@ -1648,7 +1648,8 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     onResizeHandlePointerDown: handleBoardResizePointerDown,
   } = useBoardResize({
     enabled: isResizeHandleViewportUp,
-    boardElementRef: boardRef,
+    boardElementRef: boardShellRef,
+    workspace: true,
   });
   useChessgroundLayoutSync({ boardRef, cgRef });
 
@@ -4009,14 +4010,13 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
 
   return (
     <div
-      className={`analysisDesk ${chessBoardLayout.workspaceMaxWidth} ${chessBoardLayout.fixedMobileFooterPadding}`}
+      className={`analysisDesk w-full ${chessBoardLayout.fixedMobileFooterPadding}`}
     >
-      <div className="deskGrid grid">
+      <div className="deskGrid grid" style={{ "--board-width": resizableBoardShellStyle?.maxWidth } as React.CSSProperties}>
         <section>
           <AnalysisBoardStage
             boardShellRef={boardShellRef}
             boardRef={boardRef}
-            boardShellStyle={resizableBoardShellStyle}
             engineEnabled={engineEnabled && showBar}
             evalBarWhitePercent={evalBarWhitePercent}
             checkmateEvalBarWhitePercent={checkmateEvalBarWhitePercent}
