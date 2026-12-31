@@ -57,9 +57,11 @@ async function initialize(variant, assets) {
       mainScriptUrlOrBlob: fairyAssets.scriptUrl,
     });
     const networkUrl = configuredUrl(assets?.networkUrl, DEFAULT_FAIRY_NETWORKS[variant]);
-    if (!networkUrl) {
+    const classical = ["chess960","3check","antichess","racingkings","kingofthehill","horde"].includes(variant);
+    if (!networkUrl && !classical) {
       throw new Error(`Fairy-Stockfish has no configured NNUE network for ${variant}.`);
     }
+    if (!classical) {
     const networkResponse = await fetch(networkUrl, { cache: "force-cache" });
     if (!networkResponse.ok) {
       throw new Error(
@@ -69,22 +71,23 @@ async function initialize(variant, assets) {
     const networkPath = new URL(networkUrl, self.location.origin).pathname;
     networkFilename = `/${networkPath.split("/").at(-1)}`;
     engine.FS.writeFile(networkFilename, new Uint8Array(await networkResponse.arrayBuffer()));
+    }
     engine.addMessageListener((line) => {
       self.postMessage({ type: "line", line, ownerId: currentOwnerId });
-      if (line.includes("NNUE evaluation using") && line.includes(networkFilename.slice(1))) {
+      if (!classical && line.includes("NNUE evaluation using") && line.includes(networkFilename.slice(1))) {
         nnueConfirmed = true;
         self.postMessage({ type: "nnue", filename: networkFilename });
       }
       if (
         line.includes("was not loaded successfully") ||
         line.includes("does not exist") ||
-        line.includes("classical evaluation enabled")
+        (!classical && line.includes("classical evaluation enabled")) || line.includes("Invalid value for combo option")
       ) {
         reportError(new Error(`Fairy-Stockfish NNUE initialization failed: ${line}`));
         return;
       }
       if (initializing && line === "readyok") {
-        if (initializationPhase === "options") {
+        if (!classical && initializationPhase === "options") {
           initializationPhase = "diagnostic";
           engine.postMessage("position startpos");
           engine.postMessage("eval");
@@ -101,9 +104,13 @@ async function initialize(variant, assets) {
       }
     });
     engine.postMessage("uci");
-    engine.postMessage(`setoption name UCI_Variant value ${variant}`);
+    engine.postMessage(`setoption name UCI_Variant value ${variant==="chess960"?"chess":variant}`);
+    if(variant==="chess960") engine.postMessage("setoption name UCI_Chess960 value true");
+    if (classical) engine.postMessage("setoption name Use NNUE value false");
+    else {
     engine.postMessage(`setoption name EvalFile value ${networkFilename}`);
     engine.postMessage("setoption name Use NNUE value true");
+    }
     engine.postMessage("setoption name Threads value 1");
     engine.postMessage("setoption name Hash value 16");
     initializationPhase = "options";

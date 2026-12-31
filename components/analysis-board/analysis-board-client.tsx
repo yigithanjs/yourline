@@ -382,7 +382,7 @@ type AnalysisBoardCopy = {
   computerAnalysisCancelled: string;
 };
 
-const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
+export const ANALYSIS_BOARD_COPY: Record<UiLocale, AnalysisBoardCopy> = {
   en: {
     stockfishLoading: "Stockfish loading...",
     eval: "Eval",
@@ -1496,7 +1496,7 @@ function useStockfish() {
   return { analyze, analyzeDeep, requestReady };
 }
 
-export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; retain?:(state:Study)=>void;lessonPly?:number}={}) {
+export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number}={}) {
   const { locale } = useUiLocale();
   const analysisText = useMemo(
     () => ANALYSIS_BOARD_COPY[locale] ?? ANALYSIS_BOARD_COPY.en,
@@ -2047,6 +2047,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
           setErrorMessage(analysisText.savedAnalysisNotFound);
           return;
         }
+        if(snapshot.variantStudy && book){book.restore(snapshot);return;}
         const rootFenCheck = validateFen(snapshot.rootFen);
         if (!rootFenCheck.ok) {
           setErrorMessage(analysisText.savedAnalysisInvalidRootFen);
@@ -2100,6 +2101,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     analysisText.failedToLoadSavedAnalysis,
     analysisText.loadedLabel,
     analysisText.savedAnalysisInvalidRootFen,
+    book,
     analysisText.savedAnalysisNotFound,
     snapshotId,
   ]);
@@ -3494,8 +3496,9 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
       return;
     }
 
+    try { if (book?.open(value)) return; } catch(error) {setErrorMessage(error instanceof Error ? error.message : "Could not read the file.");return;}
     const headers=extractPgnHeaders(value);
-    if(headers.Variant && !/^(?:standard|chess|from position|normal)$/i.test(headers.Variant)){
+    if(headers.Variant && !/^(?:standard|chess|from position|normal|classical)$/i.test(headers.Variant)){
       setErrorMessage("This board supports standard chess only.");
       return;
     }
@@ -3554,6 +3557,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     }
     setErrorMessage(null);
   }, [
+    book,
     analysisText.invalidPgnMainlineCommentsExpected,
     analysisText.pgnEmpty,
     analysisText.pgnImportedWithWarnings,
@@ -4048,6 +4052,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
         <section className="deskTools">
           <div className={chessBoardLayout.boardCard}>
             <AnalysisBoardFenPgnPanel
+              importControls={book?.controls}
               actions={
                 <div className="deskActions">
                   <button

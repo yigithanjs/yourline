@@ -40,6 +40,7 @@
     "@vercel/analytics": "^1.6.1",
     "chess.js": "^1.4.0",
     "chessground": "^9.2.1",
+    "chessops": "0.15.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fairy-stockfish-nnue.wasm": "^1.1.11",

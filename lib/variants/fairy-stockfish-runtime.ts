@@ -13,6 +13,7 @@ import type {
   VariantAnalysisResult,
 } from "@/lib/variants/variant-runtime-types";
 
+export type FairyRules = SupportedVariant | "chess960" | "horde" | "racingkings" | "kingofthehill" | "3check" | "antichess";
 export const FAIRY_STOCKFISH_HOST_URL = "/variant-runtime/fairy-stockfish-host.js";
 export const FAIRY_STOCKFISH_SCRIPT_URL = "/fairy-stockfish/stockfish.js";
 export const FAIRY_STOCKFISH_WASM_URL = joinAssetUrl(
@@ -20,7 +21,7 @@ export const FAIRY_STOCKFISH_WASM_URL = joinAssetUrl(
   "stockfish.wasm",
 );
 export const FAIRY_STOCKFISH_THREAD_WORKER_URL = "/fairy-stockfish/stockfish.worker.js";
-export const FAIRY_STOCKFISH_NETWORK_URLS: Record<SupportedVariant, string> = {
+export const FAIRY_STOCKFISH_NETWORK_URLS: Partial<Record<FairyRules, string>> = {
   atomic: joinAssetUrl(VARIANT_ASSET_BASE_URL, "networks/atomic-2cf13ff256cc.nnue"),
   crazyhouse: joinAssetUrl(
     VARIANT_ASSET_BASE_URL,
@@ -116,7 +117,7 @@ function normalizeOptions(options: VariantAnalysisOptions): NormalizedAnalysisOp
 }
 
 function makeCacheKey(
-  variant: SupportedVariant,
+  variant: FairyRules,
   fen: string,
   options: NormalizedAnalysisOptions,
 ): string {
@@ -142,7 +143,7 @@ class FairyStockfishManager {
   private retainCount = 0;
   private worker: Worker | null = null;
 
-  constructor(private readonly variant: SupportedVariant) {}
+  constructor(private readonly variant: FairyRules) {}
 
   prepare(): Promise<void> {
     return this.ensureReady();
@@ -482,9 +483,9 @@ class FairyStockfishManager {
   }
 }
 
-const managers = new Map<SupportedVariant, FairyStockfishManager>();
+const managers = new Map<FairyRules, FairyStockfishManager>();
 
-function getManager(variant: SupportedVariant): FairyStockfishManager {
+function getManager(variant: FairyRules): FairyStockfishManager {
   const existing = managers.get(variant);
   if (existing) return existing;
   const manager = new FairyStockfishManager(variant);
@@ -493,7 +494,7 @@ function getManager(variant: SupportedVariant): FairyStockfishManager {
 }
 
 export async function createFairyStockfishAnalysisEngine(
-  variant: SupportedVariant,
+  variant: FairyRules,
 ): Promise<VariantAnalysisEngine> {
   requireBrowserIsolation();
   const manager = getManager(variant);

@@ -629,3 +629,98 @@
     padding-inline: 4px;
   }
 }
+
+.bookNav,
+.bookTools,
+.variantTools,
+.bookError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  color: #d7c6b5;
+  font: 500 13px/1.5 system-ui;
+}
+.bookNav,
+.bookError {
+  justify-content: center;
+  margin: 0 auto 10px;
+  max-width: 100%;
+}
+.bookNav details {
+  position: relative;
+  min-width: 0;
+  max-width: min(48vw, 460px);
+}
+.bookNav summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bookNav details > div {
+  position: absolute;
+  z-index: 20;
+  background: #29231e;
+  border: 1px solid #fff2;
+  border-radius: 10px;
+  padding: 6px;
+  max-height: 44vh;
+  overflow: auto;
+  max-width: 64vw;
+  min-width: 100%;
+  width: max-content;
+}
+.bookNav details button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+:is(.bookNav, .bookTools, .variantTools, .bookError)
+  :is(button, summary, label) {
+  padding: 6px 10px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+:is(.bookNav, .bookTools, .variantTools, .bookError)
+  :is(button, summary, label):hover,
+.variantTools button[aria-pressed="true"] {
+  background: #ffffff10;
+  color: #ffd9ac;
+}
+:is(.bookNav, .variantTools) button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.bookTools label {
+  position: relative;
+  overflow: hidden;
+}
+.bookTools input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.bookTools label:focus-within {
+  outline: 2px solid #ffd9ac;
+}
+.variantTools form,
+.variantTools details[open] {
+  width: 100%;
+}
+.variantTools textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  min-height: 90px;
+  background: #171410;
+  border-radius: 8px;
+}
+.variantTools {
+  flex-shrink: 0;
+}
+.bookError {
+  color: #ffbfa2;
+}

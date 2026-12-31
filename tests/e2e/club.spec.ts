@@ -336,3 +336,40 @@ test("custom positions and annotated PGN stay playable", async ({ page }) => {
   await page.getByRole("button", { name: "Download PGN" }).click();
   expect((await download).suggestedFilename()).toBe("yourline.pgn");
 });
+
+test("variant board keeps a mixed collection and restores a saved branch", async ({
+  page,
+}) => {
+  await page.goto("/analysis-board");
+  await page.getByRole("button", { name: "Show FEN and PGN" }).click();
+  const pgn = page.getByRole("textbox", { name: "PGN", exact: true });
+  await pgn.fill('1.e4 e5 *\n\n[Variant "Antichess"]\n\n1.e4 d5 *');
+  await page.getByRole("button", { name: "Apply PGN" }).click();
+  await page.getByRole("button", { name: "Next game" }).click();
+  await page.getByText("Fairy-Stockfish").click();
+  await expect(page.locator(".variantTools").first()).toContainText(/Depth/, {
+    timeout: 20000,
+  });
+  await page.keyboard.press("ArrowLeft");
+  const board = page.locator("cg-board").first();
+  const unit = await board.evaluate(
+    (el) => el.getBoundingClientRect().width / 8,
+  );
+  for (const y of [1.5, 2.5])
+    await board.click({ position: { x: unit * 4.5, y: y * unit } });
+  await expect(page.locator(".analysis-notation-tview")).toContainText("e6");
+  await page.getByRole("button", { name: "Previous game" }).click();
+  await expect(page.locator(".analysis-notation-tview")).toContainText("e5");
+  await page.getByRole("button", { name: "Next game" }).click();
+  await expect(
+    page.locator(".analysis-notation-tview .active").last(),
+  ).toContainText("e6");
+  await page.getByRole("button", { name: "Save position" }).click();
+  await expect(page.getByText("Position saved")).toBeVisible();
+  await page.getByText("Antichess · e6", { exact: true }).first().click();
+  await expect(page).toHaveURL(/snapshot=/);
+  await page.reload();
+  await expect(
+    page.locator(".analysis-notation-tview .active").last(),
+  ).toContainText("e6");
+});

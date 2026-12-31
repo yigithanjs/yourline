@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { AnalysisBoardClient } from "@/components/analysis-board/analysis-board-client";
+import { AnalysisWorkspace } from "@/components/analysis-board/analysis-workspace";
 
 export const metadata: Metadata = {
   title: "Analysis Board",
@@ -17,7 +17,7 @@ export default function AnalysisBoardPage() {
         </div>
       }
     >
-      <AnalysisBoardClient />
+      <AnalysisWorkspace />
     </Suspense>
   );
 }

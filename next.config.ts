@@ -86,6 +86,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/analysis-board",
+        headers: [...securityHeaders, ...crossOriginIsolatedHeaders],
+      },
+      {
         source: "/dev/variant-runtime-probe",
         headers: [...securityHeaders, ...crossOriginIsolatedHeaders],
       },

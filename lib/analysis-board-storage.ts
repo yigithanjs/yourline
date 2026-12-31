@@ -51,6 +51,7 @@ export type AnalysisSnapshot = {
   ownerUserId?: string | null;
   title: string;
   headers?:Record<string,string>;
+  variantStudy?: { pgn: string; point: string };
   createdAt: number;
   updatedAt: number;
   rootFen: string;

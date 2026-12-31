@@ -279,6 +279,10 @@ export function Sidebar() {
                             onClick={(e) => {
                               if (isAnalysisItem) {
                                 e.preventDefault();
+                                if (!window.crossOriginIsolated && !isAnalysisRoute) {
+                                  window.location.assign(analysisHref);
+                                  return;
+                                }
                                 handleNavClick();
                                 if (isAnalysisRoute && !activeSnapshotId) {
                                   emitNavigationLoadingStart();
@@ -358,9 +362,9 @@ export function Sidebar() {
                                       onClick={() => {
                                         handleNavClick();
                                         emitNavigationLoadingStart();
-                                        router.push(
-                                          `/analysis-board?snapshot=${snapshot.id}`,
-                                        );
+                                        const url = `/analysis-board?snapshot=${snapshot.id}`;
+                                        if (!window.crossOriginIsolated) window.location.assign(url);
+                                        else router.push(url);
                                       }}
                                       className={`flex-1 text-left text-[12px] px-2 py-1.5 rounded-md truncate transition-colors
                                         ${
