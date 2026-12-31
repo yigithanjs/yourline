@@ -29,6 +29,7 @@ export type AnalysisBoardFenPgnLabels = {
 };
 
 type AnalysisBoardFenPgnPanelProps = {
+  actions?: React.ReactNode;
   labels: AnalysisBoardFenPgnLabels;
   collapsed: boolean;
   onToggleCollapsed: () => void;
@@ -49,45 +50,8 @@ type AnalysisBoardFenPgnPanelProps = {
   loadingSnapshot: boolean;
 };
 
-function EyeIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className="h-4 w-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
-      <circle cx="12" cy="12" r="3.3" />
-    </svg>
-  );
-}
-
-function EyeOffIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className="h-4 w-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12s3.5-6 10-6c2.4 0 4.4.8 6 1.9" />
-      <path d="M22 12s-3.5 6-10 6c-2.4 0-4.4-.8-6-1.9" />
-      <path d="M4 4l16 16" />
-      <path d="M9.7 9.7a3.3 3.3 0 0 0 4.6 4.6" />
-    </svg>
-  );
-}
-
 export function AnalysisBoardFenPgnPanel({
+  actions,
   labels,
   collapsed,
   onToggleCollapsed,
@@ -109,7 +73,7 @@ export function AnalysisBoardFenPgnPanel({
 }: AnalysisBoardFenPgnPanelProps) {
   return (
     <div>
-      <div className="my-2 flex items-center justify-between">
+      <div className="studyToolbar flex items-center justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -133,6 +97,7 @@ export function AnalysisBoardFenPgnPanel({
               ? labels.editAnnotation
               : labels.addAnnotation}
           </button>
+          {actions}
         </div>
         <button
           type="button"
@@ -141,12 +106,12 @@ export function AnalysisBoardFenPgnPanel({
           title={collapsed ? labels.showFenAndPgn : labels.hideFenAndPgn}
           aria-label={collapsed ? labels.showFenAndPgn : labels.hideFenAndPgn}
         >
-          {collapsed ? <EyeIcon /> : <EyeOffIcon />}
+          FEN / PGN
         </button>
       </div>
 
       {!collapsed && (
-        <div className="mt-8 space-y-4">
+        <div className="mt-4 space-y-4">
           <div>
             <label className="mb-2 block text-xs text-white/70">
               {labels.fen}

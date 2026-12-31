@@ -12,8 +12,7 @@
   margin: auto;
   height: 68px;
 }
-.lessonAnalysis > header button,
-.deskActions button {
+.lessonAnalysis > header button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -36,47 +35,6 @@
 }
 .lessonAnalysis > header button:last-child {
   margin-left: auto;
-}
-.analysisDesk {
-  container: workspace / inline-size;
-}
-.analysisDesk > div:first-child {
-  gap: 16px 24px;
-}
-.analysisDesk > div:first-child > section:first-child > div:first-child {
-  background: transparent;
-  border: 0;
-  padding: 0;
-}
-.analysisDesk > div:first-child > aside:first-of-type {
-  background: #211d19;
-  border-color: #fff1;
-  border-radius: 12px;
-  padding: 14px;
-  min-height: 380px;
-}
-.deskActions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 6px 0 0;
-}
-.deskActions button {
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 13px;
-}
-.deskActions .saveStudy {
-  color: #edc697;
-  background: #efb87a0c;
-}
-.deskActions button:hover,
-.lessonAnalysis > header button:hover {
-  color: white;
-}
-.deskActions button:disabled {
-  cursor: default;
 }
 .analysisDesk .analysis-notation-tview {
   scrollbar-width: thin;
@@ -157,42 +115,272 @@
 .analysisDesk .tview2 [data-part="comment"] {
   overflow-wrap: anywhere;
 }
+.analysisDesk {
+  container: workspace / inline-size;
+}
+.deskGrid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.deskGrid > * {
+  min-width: 0;
+}
+.deskGrid > section:first-child > div:first-child,
+.deskTools > div,
+.deskMaia > div {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.deskGrid > section:first-child > div:first-child > div:first-child {
+  max-width: min(100%, 82dvh);
+  gap: 5px;
+}
+.deskGrid
+  > section:first-child
+  > div:first-child
+  > div:first-child
+  > div:first-child {
+  width: 15px;
+}
+.deskGrid > aside:first-of-type {
+  background: #211d19;
+  border-color: #fff1;
+  border-radius: 10px;
+  padding: 0;
+  height: clamp(410px, 56dvh, 520px);
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
+}
+.deskGrid > aside:first-of-type > div {
+  min-height: 0;
+  max-height: 100%;
+}
+.deskTools {
+  grid-row: 2;
+}
+.studyToolbar {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.studyToolbar > div,
+.deskActions {
+  display: contents;
+}
+.studyToolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #d2c2ad;
+  font: 500 13px system-ui;
+  border: none;
+  border-radius: 6px;
+  padding: 8px;
+  min-height: 34px;
+  width: auto;
+}
+.studyToolbar button:last-child:not(.deskActions button) {
+  margin-left: auto;
+  color: #b5a58f;
+  font-size: 12px;
+}
+.studyToolbar button:hover {
+  color: white;
+  background: #ffffff0b;
+}
+.studyToolbar button:disabled {
+  cursor: default;
+}
+.studyToolbar .saveStudy {
+  color: #efc599;
+  background: #efb87a0d;
+  min-width: 123px;
+}
+.deskMaia > div > div {
+  background: #201c18;
+  border: 1px solid #fff1;
+}
+.maiaRange {
+  min-width: 55px;
+  flex: 1;
+  accent-color: #dbab76;
+  height: 18px;
+  cursor: pointer;
+}
+.ratingValue {
+  font-size: 12px;
+  color: #edcfac;
+  min-width: 76px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.analysisDesk .stockPanel {
+  padding: 10px 12px 0;
+}
+.analysisDesk .stockPanel > div:first-child {
+  grid-template-columns: auto 4.65rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-bottom: 8px;
+}
+.analysisDesk .stockPanel > div:first-child > button:first-child {
+  margin: 0;
+}
+.analysisDesk .stockPanel > div:first-child > div:nth-child(2) {
+  height: 28px;
+}
+.analysisDesk .stockPanel > div:first-child > div:nth-child(2) > span {
+  font-size: 24px;
+  color: #f9e9d2;
+}
+.analysisDesk .stockPanel > div:first-child > div:nth-child(3) {
+  padding: 0;
+  letter-spacing: 0.04em;
+}
+.analysisDesk .stockPanel > div:first-child > button:last-child {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: none;
+}
+.analysisDesk .stockPanel button[aria-pressed="true"] {
+  background: #815434;
+  border-color: #dfa67480;
+}
+.analysisDesk .stockPanel button[aria-pressed="true"] span {
+  background: #ffdfaa;
+  border-color: #ffdfaa;
+}
+.engineLines {
+  display: flex;
+  gap: 2px;
+  background: #15120f;
+  padding: 2px;
+  border-radius: 7px;
+}
+.engineLines button {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  font: 500 12px system-ui;
+  color: #b7aa9c;
+  cursor: pointer;
+}
+.engineLines button:hover {
+  color: white;
+}
+.engineLines button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.analysisDesk .engineLines button[aria-pressed="true"] {
+  background: #564333;
+  color: #ffe0b9;
+}
+.analysisDesk .engineVariations {
+  margin-inline: -12px;
+  scrollbar-width: thin;
+}
+.analysisDesk .engineVariations > * {
+  grid-template-columns: 44px minmax(0, 1fr) 16px;
+  align-items: center;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 12px;
+  gap: 6px;
+}
+.analysisDesk .engineVariations > button[aria-expanded="true"] {
+  height: auto;
+  padding-block: 5px;
+}
+.analysisDesk .engineVariations > * > span:first-child {
+  font: 600 13px/20px system-ui;
+  font-variant-numeric: tabular-nums;
+  color: #e3c39c;
+  padding: 0;
+}
+.analysisDesk .engineVariations > * > span:last-child {
+  padding: 0;
+}
 .analysisDesk .deskNav {
+  display: flex;
   border-top: 1px solid #fff1;
-  margin-top: 8px;
-  padding-top: 10px;
+  margin: 0;
+  padding: 5px 10px;
+  background: #ffffff03;
 }
 .analysisDesk .deskNav button {
-  border: 0;
+  min-width: 34px;
+  border: none;
   color: #ebd5b9;
+  cursor: pointer;
+}
+.analysisDesk .deskNav button:disabled {
+  cursor: default;
+}
+.analysisDesk .deskNav > div {
+  gap: 4px;
+}
+.analysisDesk .analysis-notation-tview {
+  padding: 0;
+  overflow-anchor: none;
 }
 @container workspace (min-width:860px) {
-  .analysisDesk > div:first-child {
-    grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+  .deskGrid {
+    grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr);
+    gap: 12px 16px;
   }
-  .analysisDesk > div:first-child > aside:first-of-type {
-    height: clamp(440px, 65cqw, 76dvh);
-    max-height: none;
-    min-height: 0;
+  .deskGrid > aside:first-of-type {
+    height: auto;
+    contain: size;
+    min-height: 390px;
   }
-  .analysisDesk .deskNav {
-    display: flex;
+  .deskGrid > section:first-child > div:first-child > div:first-child {
+    max-width: min(100%, 84dvh);
+    margin-right: 0;
   }
-  .analysisDesk .deskMobileNav {
-    display: none;
+  .deskGrid > section:first-child > div:first-child,
+  .deskTools > div {
+    max-width: min(100%, 84dvh);
+    margin-right: 0;
+  }
+  .deskMaia {
+    grid-area: 2/2;
   }
 }
 @container workspace (max-width:859px) {
-  .analysisDesk > div:first-child {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+  .deskGrid > aside:first-of-type {
+    grid-row: 2;
   }
-  .analysisDesk > div:first-child > aside:first-of-type {
-    height: 50dvh;
-    min-height: 365px;
+  .deskTools {
+    grid-row: 3;
   }
-  .analysisDesk .tview2-column > [data-part="move"] {
-    min-height: 36px;
+}
+@container workspace (max-width:420px) {
+  .studyToolbar {
+    gap: 2px;
+  }
+  .studyToolbar button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .studyToolbar .saveStudy {
+    min-width: 106px;
+  }
+  .analysisDesk .stockPanel > div:first-child {
+    grid-template-columns: 48px 56px minmax(0, 1fr) auto auto;
+    gap: 4px;
+  }
+  .analysisDesk .stockPanel > div:first-child > div:nth-child(2) > span {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .engineLines button {
+    width: 23px;
   }
 }
 @media (max-width: 500px) {
@@ -206,68 +394,19 @@
   .lessonAnalysis > header button:last-child {
     font-size: 12px;
   }
-  .analysisDesk > div:first-child > aside:first-of-type {
-    padding: 9px;
-  }
-  .deskActions {
-    justify-content: space-between;
-  }
 }
-
-.analysisDesk .stockPanel .engineLines {
-  background: #211d19;
-  color: #dfc5a5;
-  font: 12px system-ui;
-  cursor: pointer;
+.analysisDesk .engineVariations > div[aria-hidden] > span:nth-child(2) {
+  height: 6px;
+  background: linear-gradient(90deg, #ffffff0d, #ffffff05 80%, transparent);
+  border-radius: 3px;
 }
-.analysisDesk .stockPanel button[aria-expanded] {
-  min-height: 28px;
-  padding: 4px 6px;
-  grid-template-columns: 42px minmax(0, 1fr) 16px;
+.analysisDesk .stockPanel > div:first-child > button:first-child > span {
+  top: 3px;
 }
-.analysisDesk .stockPanel button[aria-expanded] > span:first-child {
-  font-size: 13px;
-  padding: 0;
-}
-.analysisDesk .stockPanel button[aria-pressed="true"] {
-  background: #815434;
-  border-color: #dfa67480;
-}
-.analysisDesk .stockPanel button[aria-pressed="true"] span {
-  background: #ffdfaa;
-  border-color: #ffdfaa;
-}
-.analysisDesk .deskMobileNav {
-  display: none;
-}
-.analysisDesk .deskNav {
-  display: flex;
-}
-.analysisDesk .deskNav button {
-  min-width: 36px;
-}
-.analysisDesk .analysis-notation-tview {
-  min-height: 110px;
-}
-.analysisDesk > div:first-child > aside:first-of-type > div {
-  min-height: 0;
-}
-.analysisDesk .deskNav > div {
-  gap: 4px;
-}
-@container workspace (max-width:859px) {
-  .analysisDesk > div:first-child > aside:first-of-type {
-    height: clamp(410px, 56dvh, 520px);
-    max-height: none;
-  }
-  .analysisDesk > div:first-child > aside:first-of-type > div {
-    max-height: 100%;
-  }
-  .analysisDesk .deskNav {
-    margin-top: 5px;
-    padding-top: 4px;
-  }
-  .analysisDesk .deskNav button {
-    min-width: 34px;
-  }
+.analysisDesk
+  .stockPanel
+  > div:first-child
+  > button:first-child[aria-pressed="true"]
+  > span {
+  left: 22px;
 }

@@ -1130,7 +1130,8 @@ function useStockfish() {
               parsedDepth !== null &&
               parsedDepth > latestDepth &&
               scoreBelongsToFen &&
-              isPrimaryPv
+              // Wait for the last PV so we never mix rankings from two depths.
+              lineMultiPv === Math.min(multiPv, legalMovesForFen.size || multiPv)
             ) {
               latestDepth = parsedDepth;
               const scoreWhite = scoreToWhitePerspective(latestScore, fen);
@@ -1140,7 +1141,7 @@ function useStockfish() {
                   depth: parsedDepth,
                   scoreCp: scoreWhite,
                   mateIn: mateWhite,
-                  bestMoveUci: parsedPvMove,
+                  bestMoveUci: multiPvInfo.get(1)?.bestMoveUci ?? null,
                   multiPv: sortStockfishMultiPvLines([...multiPvInfo.values()]),
                 });
               }
@@ -1592,14 +1593,11 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     x: number;
     y: number;
   } | null>(null);
-  const [fenPgnCollapsed, setFenPgnCollapsed] = useState(!!initial);
+  const [fenPgnCollapsed, setFenPgnCollapsed] = useState(true);
   const [maiaPanelPromoted, setMaiaPanelPromoted] = useState(false);
-  const [boardCardHeight, setBoardCardHeight] = useState<number | null>(null);
-  const [isXlUp, setIsXlUp] = useState(false);
   const [isResizeHandleViewportUp, setIsResizeHandleViewportUp] =
     useState(false);
 
-  const boardCardRef = useRef<HTMLDivElement | null>(null);
   const boardShellRef = useRef<HTMLDivElement | null>(null);
   const boardRef = useRef<HTMLDivElement | null>(null);
   const notationScrollRef = useRef<HTMLDivElement | null>(null);
@@ -2101,21 +2099,15 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const xlMedia = window.matchMedia("(min-width: 1280px)");
     const resizeHandleMedia = window.matchMedia("(min-width: 768px)");
     const mobileReviewMedia = window.matchMedia("(max-width: 900px)");
     const coarsePointerMedia = window.matchMedia("(pointer: coarse)");
     const sync = () => {
-      setIsXlUp(xlMedia.matches);
       setIsResizeHandleViewportUp(resizeHandleMedia.matches);
       setIsMobileAnalysisProfile(resolveIsMobileAnalysisProfile(window));
     };
     sync();
 
-    const legacyXl = xlMedia as MediaQueryList & {
-      addListener?: (listener: (event: MediaQueryListEvent) => void) => void;
-      removeListener?: (listener: (event: MediaQueryListEvent) => void) => void;
-    };
     const legacyResizeHandle = resizeHandleMedia as MediaQueryList & {
       addListener?: (listener: (event: MediaQueryListEvent) => void) => void;
       removeListener?: (listener: (event: MediaQueryListEvent) => void) => void;
@@ -2130,29 +2122,24 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     };
 
     if (
-      typeof xlMedia.addEventListener === "function" &&
       typeof resizeHandleMedia.addEventListener === "function" &&
       typeof mobileReviewMedia.addEventListener === "function" &&
       typeof coarsePointerMedia.addEventListener === "function"
     ) {
-      xlMedia.addEventListener("change", sync);
       resizeHandleMedia.addEventListener("change", sync);
       mobileReviewMedia.addEventListener("change", sync);
       coarsePointerMedia.addEventListener("change", sync);
       return () => {
-        xlMedia.removeEventListener("change", sync);
         resizeHandleMedia.removeEventListener("change", sync);
         mobileReviewMedia.removeEventListener("change", sync);
         coarsePointerMedia.removeEventListener("change", sync);
       };
     }
 
-    legacyXl.addListener?.(sync);
     legacyResizeHandle.addListener?.(sync);
     legacyMobileReview.addListener?.(sync);
     legacyCoarsePointer.addListener?.(sync);
     return () => {
-      legacyXl.removeListener?.(sync);
       legacyResizeHandle.removeListener?.(sync);
       legacyMobileReview.removeListener?.(sync);
       legacyCoarsePointer.removeListener?.(sync);
@@ -2181,24 +2168,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     };
   }, [requestReady]);
 
-  useEffect(() => {
-    const node = boardCardRef.current;
-    if (!node) return;
-    const update = () => {
-      const next = Math.round(node.getBoundingClientRect().height);
-      setBoardCardHeight(next > 0 ? next : null);
-    };
-    update();
 
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", update);
-      return () => window.removeEventListener("resize", update);
-    }
-
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!saveMessage) return;
@@ -3908,7 +3878,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
 
   const stockfishNotationPanel = (
     <div className="flex h-full min-h-[24rem] flex-col overflow-hidden">
-      <div className="mb-4 shrink-0">
+      <div className="mb-2 shrink-0">
         <StockfishInsightPanel
           enabled={engineEnabled}
           onToggle={() => setEngineEnabled((prev) => !prev)}
@@ -3957,13 +3927,14 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
         hideAnalysisCompleteBadge={hideAnalysisCompleteBadge}
         onCancelComputerReview={handleCancelComputerReview}
         onDismissAnalysisComplete={() => setHideAnalysisCompleteBadge(true)}
-        onReturnToMainline={handleReturnToMainline}
         onOpenVariationMove={openVariationMove}
         onOpenMainlineMove={openMainlineMove}
         onOpenAnnotationPrompt={handleOpenAnnotationPrompt}
       />
 
       <AnalysisBoardNavigationControls
+        returnLabel={analysisText.returnToMainline}
+        onReturn={cursor.kind === "variation" ? handleReturnToMainline : undefined}
         labels={analysisText}
         canJumpFirst={canJumpFirst}
         canPrev={canPrev}
@@ -3976,7 +3947,6 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
         onFlipBoard={() =>
           setOrientation((prev) => (prev === "white" ? "black" : "white"))
         }
-        variant="desktop"
       />
     </div>
   );
@@ -4022,10 +3992,9 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
     <div
       className={`analysisDesk ${chessBoardLayout.workspaceMaxWidth} ${chessBoardLayout.fixedMobileFooterPadding}`}
     >
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4">
+      <div className="deskGrid grid">
         <section>
           <AnalysisBoardStage
-            boardCardRef={boardCardRef}
             boardShellRef={boardShellRef}
             boardRef={boardRef}
             boardShellStyle={resizableBoardShellStyle}
@@ -4036,51 +4005,36 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
             isResizing={isBoardResizing}
             onResizePointerDown={handleBoardResizePointerDown}
           />
-          <div className="deskActions">
-            {lessonPly!==undefined && <button onClick={()=>openMainlineMove(lessonPly)}>Lesson position</button>}
-            <button type="button" className="saveStudy" disabled={saving||saved===study} onClick={()=>void handleSaveAnalysis()} title="Save this position and all variations on this device">
-            {saved===study?<Check size={16}/>:<Bookmark size={16}/>}{saving?"Saving…":saved===study?"Saved":"Save position"}</button>
-          </div>
         </section>
 
         <aside
           className={`${chessBoardLayout.sidePanelBase} ${chessBoardLayout.mobilePanelCap} w-full max-w-[940px] mx-auto xl:min-h-0 xl:max-w-none xl:mx-0`}
-          style={
-            isXlUp && boardCardHeight
-              ? { height: `${boardCardHeight}px` }
-              : undefined
-          }
         >
           {maiaPanelPromoted ? maiaPanel : stockfishNotationPanel}
         </aside>
 
-        <section className="hidden md:block xl:hidden">
-          <div
-            className={
-              maiaPanelPromoted
-                ? `${chessBoardLayout.boardCard} h-[min(38rem,70vh)] overflow-hidden`
-                : chessBoardLayout.boardCard
-            }
-          >
-            {maiaPanelPromoted ? stockfishNotationPanel : maiaPanel}
-          </div>
-        </section>
-
-        <section className="block md:hidden">
-          <div
-            className={
-              maiaPanelPromoted
-                ? `${chessBoardLayout.boardCard} h-[min(38rem,70vh)] overflow-hidden`
-                : chessBoardLayout.boardCard
-            }
-          >
-            {maiaPanelPromoted ? stockfishNotationPanel : maiaPanel}
-          </div>
-        </section>
-
-        <section className="xl:col-start-1">
+        <section className="deskTools">
           <div className={chessBoardLayout.boardCard}>
             <AnalysisBoardFenPgnPanel
+              actions={
+                <div className="deskActions">
+                  <button
+                    type="button"
+                    className="saveStudy"
+                    disabled={saving || saved === study}
+                    onClick={() => void handleSaveAnalysis()}
+                    title="Save this position and all variations on this device"
+                  >
+                    {saved === study ? <Check size={16} /> : <Bookmark size={16} />}
+                    {saving ? "Saving…" : saved === study ? "Saved" : "Save position"}
+                  </button>
+                  {lessonPly !== undefined && (
+                    <button onClick={() => openMainlineMove(lessonPly)}>
+                      Lesson position
+                    </button>
+                  )}
+                </div>
+              }
               labels={analysisText}
               collapsed={fenPgnCollapsed}
               onToggleCollapsed={() => setFenPgnCollapsed((prev) => !prev)}
@@ -4109,7 +4063,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
           </div>
         </section>
 
-        <aside className="hidden xl:block xl:col-start-2">
+        <aside className="deskMaia">
           <div
             className={
               maiaPanelPromoted
@@ -4195,18 +4149,6 @@ export function AnalysisBoardClient({initial,retain,lessonPly}:{initial?:Study; 
         onCancel={handlePromotionCancel}
       />
 
-      <AnalysisBoardNavigationControls
-        labels={analysisText}
-        canJumpFirst={canJumpFirst}
-        canPrev={canPrev}
-        canNext={canNext}
-        canJumpLast={canJumpLast}
-        onJumpFirst={handleJumpFirst}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onJumpLast={handleJumpLast}
-        variant="mobile"
-      />
     </div>
   );
 }

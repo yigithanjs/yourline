@@ -4,8 +4,6 @@ import { ArrowUpRight, RefreshCw } from "lucide-react";
 
 const analysisIconButtonClass =
   "inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/75 transition-colors hover:bg-white/[0.04] hover:text-white disabled:cursor-default disabled:opacity-45";
-const analysisSelectClass =
-  "rounded-md border border-white/10 bg-club-inset px-2 py-1.5 text-xs font-semibold text-club-50 outline-none focus:border-club-400/70";
 
 export type AnalysisBoardMaiaMove = {
   uci: string;
@@ -52,6 +50,14 @@ type AnalysisBoardMaiaPanelProps = {
   onTogglePlacement?: () => void;
   promoted?: boolean;
 };
+
+function ratingLabel(value: number) {
+  return value === 2000
+    ? "2000+"
+    : value === 1000
+      ? "<1100"
+      : value + "–" + (value + 99);
+}
 
 function formatProbability(probability: number): string {
   return `${Math.round(probability * 100)}%`;
@@ -107,32 +113,41 @@ export function AnalysisBoardMaiaPanel({
           <button
             type="button"
             onClick={onRefresh}
-            disabled={loading || installing || needsInstall || openingUnavailable}
+            disabled={
+              loading || installing || needsInstall || openingUnavailable
+            }
             className={analysisIconButtonClass}
             aria-label={labels.maiaRefresh}
             title={labels.maiaRefresh}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <label className="text-[11px] text-white/60" htmlFor="analysis-board-maia-rating">
+        <label
+          className="text-[11px] text-white/60"
+          htmlFor="analysis-board-maia-rating"
+        >
           {labels.maiaRating}
         </label>
-        <select
+        <input
+          type="range"
+          className="maiaRange"
           id="analysis-board-maia-rating"
-          value={rating}
-          onChange={(event) => onRatingChange(Number(event.target.value))}
-          className={analysisSelectClass}
-        >
-          {ratingOptions.map((option) => (
-            <option key={option} value={option}>
-              {option === 2000 ? "2000+" : option === 1000 ? "<1100" : option + "–" + (option + 99)}
-            </option>
-          ))}
-        </select>
+          min={0}
+          max={ratingOptions.length - 1}
+          step={1}
+          value={ratingOptions.indexOf(rating)}
+          aria-valuetext={ratingLabel(rating)}
+          onChange={(event) =>
+            onRatingChange(ratingOptions[Number(event.target.value)])
+          }
+        />
+        <span className="ratingValue">{ratingLabel(rating)}</span>
       </div>
 
       {needsInstall ? (
@@ -148,7 +163,9 @@ export function AnalysisBoardMaiaPanel({
               installAvailable ? "text-amber-50/85" : "text-white/60"
             }`}
           >
-            {installAvailable ? labels.maiaInstallRequired : labels.maiaUnavailable}
+            {installAvailable
+              ? labels.maiaInstallRequired
+              : labels.maiaUnavailable}
           </div>
           {installAvailable ? (
             <button
@@ -196,7 +213,9 @@ export function AnalysisBoardMaiaPanel({
                   {index + 1}
                 </div>
                 <div>
-                  <div className="text-sm font-semibold text-white/90">{move.san}</div>
+                  <div className="text-sm font-semibold text-white/90">
+                    {move.san}
+                  </div>
                   <div className="text-[11px] text-white/40">{move.uci}</div>
                 </div>
                 <div className="text-sm font-bold text-club-100">

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CornerLeftUp,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -25,18 +26,15 @@ type AnalysisBoardNavigationControlsProps = {
   onPrev: () => void;
   onNext: () => void;
   onJumpLast: () => void;
+  returnLabel?: string;
+  onReturn?: () => void;
   onFlipBoard?: () => void;
-  variant: "desktop" | "mobile";
 };
 
 const desktopButtonClass =
   "flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/85 transition-colors hover:bg-white/[0.04] disabled:cursor-default disabled:opacity-45";
-const mobileButtonClass =
-  "flex h-10 w-10 items-center justify-center rounded-md border border-white/15 bg-transparent text-white/85 transition-colors hover:bg-white/[0.04] disabled:cursor-default disabled:opacity-45";
-
 function NavigationButtons(props: AnalysisBoardNavigationControlsProps) {
-  const buttonClass =
-    props.variant === "desktop" ? desktopButtonClass : mobileButtonClass;
+  const buttonClass = desktopButtonClass;
 
   return (
     <div className="flex items-center gap-2">
@@ -87,19 +85,20 @@ function NavigationButtons(props: AnalysisBoardNavigationControlsProps) {
 export function AnalysisBoardNavigationControls(
   props: AnalysisBoardNavigationControlsProps,
 ) {
-  if (props.variant === "mobile") {
-    return (
-      <div className="deskMobileNav fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:hidden">
-        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-club-panel/95 px-2 py-2 shadow-lg backdrop-blur">
-          <NavigationButtons {...props} />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="deskNav mt-4 hidden items-center justify-between pt-2 xl:flex">
       <NavigationButtons {...props} />
+      {props.onReturn && (
+        <button
+          type="button"
+          className={desktopButtonClass}
+          onClick={props.onReturn}
+          title={props.returnLabel}
+          aria-label={props.returnLabel}
+        >
+          <CornerLeftUp size={16} />
+        </button>
+      )}
       {props.onFlipBoard && (
         <button
           type="button"

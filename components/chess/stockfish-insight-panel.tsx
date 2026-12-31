@@ -30,7 +30,7 @@ type StockfishInsightPanelProps = {
   goDeeperAria: string;
   lines: StockfishInsightDisplayLine[];
   lineCount?: number;
-  onLineCount?:(value:number)=>void;
+  onLineCount?: (value: number) => void;
   showLineText: boolean;
   engineLabel?: string;
   networkLabel?: string;
@@ -38,7 +38,8 @@ type StockfishInsightPanelProps = {
 };
 
 function evalToneClass(evalText: string, enabled: boolean) {
-  if (!enabled || !evalText.trim() || evalText === "--" || evalText === "-") return "text-white/72";
+  if (!enabled || !evalText.trim() || evalText === "--" || evalText === "-")
+    return "text-white/72";
   if (evalText.startsWith("-")) return "text-orange-100";
   return "text-emerald-100";
 }
@@ -63,9 +64,14 @@ export function StockfishInsightPanel({
   networkLabel = STOCKFISH_NETWORK_LABEL,
   preserveEvalWhileLoading = true,
 }: StockfishInsightPanelProps) {
-  const displayLineCount = Math.max(1, Math.min(STOCKFISH_PANEL_LINE_COUNT, Math.trunc(lineCount)));
+  const displayLineCount = Math.max(
+    1,
+    Math.min(STOCKFISH_PANEL_LINE_COUNT, Math.trunc(lineCount)),
+  );
   const displayLines = lines.slice(0, displayLineCount);
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(() => new Set(onLineCount?[]:[0]));
+  const [expandedRows, setExpandedRows] = useState<Set<number>>(
+    () => new Set(onLineCount ? [] : [0]),
+  );
   const lastStableEvalRef = useRef("");
 
   useEffect(() => {
@@ -88,7 +94,7 @@ export function StockfishInsightPanel({
         : "--"
     : "";
   const depthText = enabled
-    ? depthLabel?.replace(/^d/i, "Depth ") ?? "Depth --"
+    ? (depthLabel?.replace(/^d/i, "Depth ") ?? "Depth --")
     : "Depth --";
 
   return (
@@ -116,7 +122,9 @@ export function StockfishInsightPanel({
         </button>
 
         <div className="relative flex h-12 min-w-0 items-start">
-          <span className="invisible text-[2rem] font-semibold leading-none tabular-nums">+0.0</span>
+          <span className="invisible text-[2rem] font-semibold leading-none tabular-nums">
+            +0.0
+          </span>
           <span
             className={`absolute left-0 top-0 text-[2rem] font-semibold leading-none tabular-nums ${evalToneClass(displayEvalText, enabled)}`}
           >
@@ -135,14 +143,33 @@ export function StockfishInsightPanel({
 
         <div className="min-w-0 overflow-hidden pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/62 max-[359px]:text-[8px] max-[359px]:tracking-[0.08em]">
           <div className="truncate whitespace-nowrap">{engineLabel}</div>
-          {onLineCount && enabled ? <select aria-label="Engine lines" className="engineLines" value={displayLineCount} onChange={e=>onLineCount(Number(e.currentTarget.value))}>{[1,2,3].map(n=><option key={n} value={n}>{n} {n===1?"line":"lines"}</option>)}</select>:networkLabel ? (
+          {!onLineCount && networkLabel ? (
             <div className="mt-0.5 truncate whitespace-nowrap text-[8px] tracking-[0.1em] text-white/48">
               {networkLabel}
             </div>
           ) : null}
-          <div className="mt-0.5 whitespace-nowrap text-white/52">{depthText.toUpperCase()}</div>
+          <div className="mt-0.5 whitespace-nowrap text-white/52">
+            {depthText.toUpperCase()}
+          </div>
         </div>
 
+        {onLineCount && (
+          <div className="engineLines" role="group" aria-label="Engine lines">
+            {[1, 2, 3].map((n) => (
+              <button
+                type="button"
+                key={n}
+                disabled={!enabled}
+                aria-label={n + (n === 1 ? " engine line" : " engine lines")}
+                title={n + (n === 1 ? " engine line" : " engine lines")}
+                aria-pressed={displayLineCount === n}
+                onClick={() => onLineCount(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           onClick={onGoDeeper}
@@ -156,7 +183,22 @@ export function StockfishInsightPanel({
       </div>
 
       {enabled ? (
-        <div className="max-h-[10.5rem] overflow-y-auto">
+        <div
+          className="engineVariations max-h-[10.5rem] overflow-y-auto"
+          aria-busy={loading}
+          style={
+            onLineCount
+              ? {
+                  height:
+                    displayLineCount * 30 +
+                    [...expandedRows].filter(
+                      (index) => index < displayLineCount,
+                    ).length *
+                      60,
+                }
+              : undefined
+          }
+        >
           {displayLines.length > 0
             ? displayLines.map((line, index) => {
                 const isExpanded = expandedRows.has(index);
@@ -179,17 +221,29 @@ export function StockfishInsightPanel({
                     aria-expanded={isExpanded}
                   >
                     <span className="pt-0.5 text-[1.15rem] font-medium tabular-nums text-white/92">
-                      {showLineText ? line.evalText : <span className="invisible inline-block">+0.0</span>}
+                      {showLineText ? (
+                        line.evalText
+                      ) : (
+                        <span className="invisible inline-block">+0.0</span>
+                      )}
                     </span>
                     <span
                       className={`min-w-0 text-[13px] leading-5 text-white/78 ${
-                        isExpanded ? "whitespace-normal break-words" : "truncate"
+                        isExpanded
+                          ? "whitespace-normal break-words"
+                          : "truncate"
                       }`}
                     >
-                      {showLineText ? line.pvText : <span className="block h-5" aria-hidden="true" />}
+                      {showLineText ? (
+                        line.pvText
+                      ) : (
+                        <span className="block h-5" aria-hidden="true" />
+                      )}
                     </span>
                     <span className="flex justify-end pt-1 text-white/36">
-                      <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                      />
                     </span>
                   </button>
                 );
@@ -200,7 +254,9 @@ export function StockfishInsightPanel({
                   className="grid min-h-[2.5rem] w-full grid-cols-[4.9rem_minmax(0,1fr)_1rem] items-start gap-2 border-b border-white/8 bg-white/[0.025] px-3 py-2"
                   aria-hidden="true"
                 >
-                  <span className="invisible pt-0.5 text-[1.15rem] font-medium tabular-nums">+0.0</span>
+                  <span className="invisible pt-0.5 text-[1.15rem] font-medium tabular-nums">
+                    +0.0
+                  </span>
                   <span className="block h-5" />
                   <span />
                 </div>

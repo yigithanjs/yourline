@@ -202,3 +202,55 @@ test("nested notation merges shared moves, supports five alternatives and restor
     ),
   ).toEqual([]);
 });
+
+test("engine line updates keep the notation anchored", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto("/analysis-board");
+  const board = page.locator("cg-board").first();
+  await expect(board.locator("piece.white.pawn").first()).toBeVisible();
+  const toggle = page.locator(".stockPanel button[aria-pressed]").first();
+  if ((await toggle.getAttribute("aria-pressed")) === "false")
+    await toggle.click();
+  await page.getByRole("button", { name: "3 engine lines" }).click();
+  const size = await board.evaluate(
+    (el) => el.getBoundingClientRect().width / 8,
+  );
+  const move = async (file: number, from: number, to: number) => {
+    for (const row of [from, to])
+      await board.click({
+        position: { x: (file + 0.5) * size, y: (row + 0.5) * size },
+      });
+  };
+  await move(4, 6, 4);
+  const moves = page.locator(".analysis-notation-tview");
+  await expect(moves).toContainText("e4");
+  await expect(page.locator(".engineVariations button")).toHaveCount(3, {
+    timeout: 15000,
+  });
+  const positions = moves.evaluate(
+    (el) =>
+      new Promise<number[]>((resolve) => {
+        const tops: number[] = [];
+        const frame = () => {
+          tops.push(el.getBoundingClientRect().top);
+          if (
+            el.textContent?.includes("e5") &&
+            document.querySelectorAll(".engineVariations button").length === 3
+          )
+            resolve(tops);
+          else requestAnimationFrame(frame);
+        };
+        frame();
+      }),
+  );
+  await move(4, 1, 3);
+  await expect(moves).toContainText("e5");
+  const tops = await positions;
+  expect(tops.length).toBeGreaterThan(1);
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+  await expect(
+    page
+      .locator(".studyToolbar")
+      .getByRole("button", { name: "Save position" }),
+  ).toBeVisible();
+});

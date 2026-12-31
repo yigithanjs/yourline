@@ -271,6 +271,8 @@ export function Sidebar() {
                         <div className="flex items-center gap-1">
                           <Link
                             href={item.href}
+                            onPointerEnter={() => { if (!isActive) router.prefetch(item.href); }}
+                            onFocus={() => { if (!isActive) router.prefetch(item.href); }}
                             scroll={
                               item.href === "/dashboard" ? false : undefined
                             }

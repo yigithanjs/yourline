@@ -62,7 +62,6 @@ type AnalysisBoardNotationPanelProps = {
   hideAnalysisCompleteBadge: boolean;
   onCancelComputerReview: () => void;
   onDismissAnalysisComplete: () => void;
-  onReturnToMainline: () => void;
   onOpenVariationMove: (
     anchorPly: number,
     lineId: string,
@@ -128,7 +127,6 @@ export function AnalysisBoardNotationPanel({
   hideAnalysisCompleteBadge,
   onCancelComputerReview,
   onDismissAnalysisComplete,
-  onReturnToMainline,
   onOpenVariationMove,
   onOpenMainlineMove,
   onOpenAnnotationPrompt,
@@ -505,17 +503,6 @@ export function AnalysisBoardNotationPanel({
         </div>
       )}
 
-      {cursor.kind === "variation" && (
-        <div className="mb-3">
-          <button
-            type="button"
-            onClick={onReturnToMainline}
-            className="rounded-md border border-white/10 px-2 py-1 text-[11px] hover:bg-white/5"
-          >
-            {labels.returnToMainline}
-          </button>
-        </div>
-      )}
 
       {rootEntries.length === 0 ? (
         <div className="clubNotationEmpty">

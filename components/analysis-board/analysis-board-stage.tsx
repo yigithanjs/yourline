@@ -10,7 +10,6 @@ import { BoardResizeHandle } from "@/components/chess/board-resize-handle";
 import { chessBoardLayout } from "@/lib/chess-board-layout";
 
 type AnalysisBoardStageProps = {
-  boardCardRef: RefObject<HTMLDivElement | null>;
   boardShellRef: RefObject<HTMLDivElement | null>;
   boardRef: RefObject<HTMLDivElement | null>;
   boardShellStyle: CSSProperties | undefined;
@@ -23,7 +22,6 @@ type AnalysisBoardStageProps = {
 };
 
 export function AnalysisBoardStage({
-  boardCardRef,
   boardShellRef,
   boardRef,
   boardShellStyle,
@@ -36,7 +34,6 @@ export function AnalysisBoardStage({
 }: AnalysisBoardStageProps) {
   return (
     <div
-      ref={boardCardRef}
       className={`${chessBoardLayout.boardCard} ${chessBoardLayout.mobileEdgeToEdgeBoardCard} relative`}
     >
       <div
