@@ -33,20 +33,20 @@ test("only student moves get badges and the main game resumes automatically", as
   await play("d6", "d5");
   await expect(cue).toHaveCount(0);
   await expect(page.locator(".courseBadge")).toBeVisible();
-  await expect(page.locator(".coach")).toContainText("White’s won a pawn");
+  await expect(page.locator(".coach")).toContainText("there’s a catch");
   await expect(page.locator(".courseBoard")).toHaveClass(/alternate/);
   await expect(page.locator(".courseBadge")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Continue", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".holdScene")).toBeVisible({ timeout: 11000 });
-  await expect(page.locator(".coach")).toContainText("how Philidor played it", {
+  await expect(page.locator('.courseActions[data-flow="next"]')).toBeVisible({ timeout: 11000 });
+  await expect(page.locator(".coach")).toContainText("how Philidor approached it", {
     timeout: 13500,
   });
   await expect(page.locator(".courseBoard")).not.toHaveClass(/alternate/);
   await expect(page.locator(".courseBadge")).toHaveCount(0);
   await expect(page.locator(".coach")).toContainText(
-    "Remember those two bishops",
+    "Philidor’s first decision",
     { timeout: 13500 },
   );
   await page.getByRole("button", { name: "Previous scene" }).click();
@@ -68,11 +68,11 @@ test("only student moves get badges and the main game resumes automatically", as
       );
   }
   await expect(page.locator(".coach")).toContainText(
-    "You’ve just played it yourself",
+    "exactly as Philidor did",
   );
-  await expect(page.locator(".holdScene")).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('.courseActions[data-flow="next"]')).toBeVisible({ timeout: 10000 });
   await expect(page.locator(".coach")).toContainText(
-    "Remember those two bishops",
+    "Philidor’s first decision",
     { timeout: 7500 },
   );
 });
@@ -92,7 +92,7 @@ test("anonymous users cannot view staff data or write drafts", async ({
   ).toBe(403);
 });
 
-test("pause holds narration, auto-advance hold is local and manual mode persists", async ({
+test("pause holds narration, header pauses auto-advance and manual mode persists", async ({
   page,
 }) => {
   await page.goto("/learn/philidor");
@@ -114,12 +114,11 @@ test("pause holds narration, auto-advance hold is local and manual mode persists
       a.currentTime = a.duration - 0.15;
     });
   await finish();
-  const timer = button("Stay on this scene");
+  const timer = page.locator('.courseActions[data-flow="next"]');
   await expect(timer).toBeVisible();
-  await expect(timer).toHaveText("");
-  await expect(page.locator(".courseActions")).not.toHaveAttribute("data-flow", "next");
-  await timer.click();
-  await expect(timer).toHaveCount(0);
+  await expect(button("Stay on this scene")).toHaveCount(0);
+  await button("Pause lesson").click();
+  await expect(timer).toHaveAttribute("data-paused","true");
   await page.waitForTimeout(5700);
   await expect(page.locator(".courseIndex")).toContainText("1 /");
   await button("Continue").click();
@@ -215,4 +214,27 @@ test("a real question waits for a move with no auto-advance", async ({page}) => 
   await page.waitForTimeout(5800);
   await expect(page.locator(".courseBoard[data-your-turn]")).toBeVisible();
   await expect(page.locator(".movePrompt")).toContainText("Your line");
+});
+
+test("Philidor keeps the controls fixed and narration advances past a rhetorical question",async({page})=>{
+  await page.setViewportSize({width:375,height:667});
+  await page.goto("/learn/philidor");
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const pause=button("Pause lesson");
+  const location=async()=>page.locator(".course header button").nth(4).boundingBox();
+  await expect(page.locator(".courseIndex")).toContainText("0 /");
+  const initial=await location();
+  await button("Skip intro").click();
+  await expect(pause).toBeVisible();
+  expect(await location()).toEqual(initial);
+  await button("Next scene").click();
+  await expect(page.locator(".courseIndex")).toContainText("2 /");
+  await page.locator(".courseIndex").click();
+  await page.getByText("Philidor’s question",{exact:false}).click();
+  const audio=page.locator(".coach audio");
+  await expect.poll(()=>audio.evaluate((a:HTMLAudioElement)=>a.duration)).toBeGreaterThan(0);
+  await audio.evaluate((a:HTMLAudioElement)=>{a.currentTime=a.duration-.2});
+  await expect(page.locator(".coach p")).toContainText("useful?");
+  await expect(page.locator(".courseIndex")).toContainText("10 /");
+  expect(await location()).toEqual(initial);
 });

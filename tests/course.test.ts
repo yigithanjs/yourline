@@ -42,8 +42,11 @@ test("the full Philidor script and replies replay legally", () => {
   expect(resolveLine(s, ["a6"]).kind).toBe("other");
   expect(position(s.fen, s.line).get("d6")?.type).toBe("b");
   const cues = l.scenes[1].cues;
-  expect(marksAt(cues, 2)[0].orig).toBe("b3");
-  expect(marksAt(cues, 16)).toEqual([{ orig: "e4", brush: "blue" }]);
+  expect(marksAt(cues, 2)[0].orig).toBe("d4");
+  expect(marksAt(cues, 23)[0]).toEqual({ orig: "e2", dest:"e8", brush: "red" });
+  expect(s.reactions?.blunder.audio).toBeTruthy();
+  l.scenes[2].moveWords=[1,2,2,3];
+  expect(()=>validate(l)).toThrow(/successive word/);
 });
 test("a second master uses identical rules and rejects conflicting alternatives", () => {
   const l = newLesson("anderssen"),

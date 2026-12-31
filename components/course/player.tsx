@@ -8,8 +8,7 @@ import {
   RotateCcw,
   Pause,
   Play,
-  ListVideo,
-  ListEnd,
+  ChevronRight,
 } from "lucide-react";
 import {
   master,
@@ -27,24 +26,26 @@ import {
   closeUnlockedAudioContext,
   warmAudioContextOnFirstGesture,
 } from "@/lib/audio-unlock";
-import { playBadgeSound, playChessMoveSound, standardMoveSound } from "@/lib/chess-move-sound";
+import {
+  preloadBoardSounds,
+  playBadgeSound,
+  playChessMoveSound,
+  standardMoveSound,
+} from "@/lib/chess-move-sound";
 import { MoveBadge } from "./move-badge";
 import { Board } from "./board";
 import "./course.css";
-import {ChapterOpening} from "./chapter-opening";
+import { ChapterOpening } from "./chapter-opening";
 
 const autoKey = "yourline.course.autoAdvance";
-// One local hold leaves the user's auto-advance preference untouched.
 function AutoAdvance({
   paused,
   delay,
   advance,
-  stop,
 }: {
   paused: boolean;
   delay: number;
   advance: () => void;
-  stop: () => void;
 }) {
   const remaining = useRef(delay);
   const callback = useRef(advance);
@@ -54,24 +55,16 @@ function AutoAdvance({
   useEffect(() => {
     if (paused) return;
     const deadline = performance.now() + remaining.current;
-    const timer = window.setTimeout(() => callback.current(), remaining.current);
+    const timer = window.setTimeout(
+      () => callback.current(),
+      remaining.current,
+    );
     return () => {
       window.clearTimeout(timer);
       remaining.current = Math.max(0, deadline - performance.now());
     };
   }, [paused]);
-  return (
-    <button
-      type="button"
-      className="holdScene"
-      disabled={paused}
-      aria-label="Stay on this scene"
-      title="Stay on this scene"
-      onClick={stop}
-    >
-      <Pause aria-hidden size={15} />
-    </button>
-  );
+  return null;
 }
 
 export function Player({
@@ -123,6 +116,7 @@ export function Player({
     const visibility = () => hide(document.hidden);
     visibility();
     document.addEventListener("visibilitychange", visibility);
+    void preloadBoardSounds();
     const stop = warmAudioContextOnFirstGesture(effects);
     return () => {
       stop();
@@ -142,14 +136,7 @@ export function Player({
     if (end) close();
     else go(index + 1);
   }
-  if (introMode !== "skip" && lesson.intro) return (
-    <ChapterOpening
-      intro={lesson.intro} id={lesson.id} name={playerName}
-      joined={introMode === "joined"} muted={muted} mute={mute}
-      paused={menu || paused || hidden} pause={pause} auto={auto} close={close}
-      done={() => {pause(false); setIntroMode("skip");}}
-    />
-  );
+  const introducing = !!lesson.intro && introMode !== "skip";
   return (
     <div className="course">
       <header>
@@ -157,9 +144,17 @@ export function Player({
           <X />
         </button>
         <button
-          disabled={!index && !lesson.intro}
-          aria-label={!index && lesson.intro ? "Replay introduction" : "Previous scene"}
-          title={!index && lesson.intro ? "Replay introduction" : "Previous scene"}
+          disabled={introducing || (!index && !lesson.intro)}
+          aria-label={
+            !introducing && !index && lesson.intro
+              ? "Replay introduction"
+              : "Previous scene"
+          }
+          title={
+            !introducing && !index && lesson.intro
+              ? "Replay introduction"
+              : "Previous scene"
+          }
           onClick={() => {
             pause(false);
             if (index === 0) setIntroMode("full");
@@ -167,6 +162,18 @@ export function Player({
           }}
         >
           <ChevronLeft />
+        </button>
+        <button
+          aria-label={introducing ? "Skip intro" : "Next scene"}
+          title={introducing ? "Skip intro" : "Next scene"}
+          disabled={!introducing && end}
+          onClick={() => {
+            pause(false);
+            if (introducing) setIntroMode("skip");
+            else go(index + 1);
+          }}
+        >
+          <ChevronRight />
         </button>
         <button
           ref={menuButton}
@@ -179,7 +186,7 @@ export function Player({
           <span className="fullName">{playerName}</span>
           <span className="shortName">{playerName.split(" ").at(-1)}</span>
           <small>
-            {index + 1} / {lesson.scenes.length}
+            {introducing ? 0 : index + 1} / {lesson.scenes.length}
           </small>
         </button>
         <button
@@ -196,7 +203,7 @@ export function Player({
           title={auto ? "Auto-advance on" : "Auto-advance off"}
           onClick={toggleAuto}
         >
-          {auto ? <ListVideo /> : <ListEnd />}
+          Auto <span aria-hidden="true" />
         </button>
         <button
           title={muted ? "Enable lesson audio" : "Mute lesson audio"}
@@ -206,30 +213,58 @@ export function Player({
           {muted ? <VolumeX /> : <Volume2 />}
         </button>
       </header>
-      <progress value={index + 1} max={lesson.scenes.length} />
+      <progress
+        value={introducing ? 0 : index + 1}
+        max={lesson.scenes.length}
+      />
       {menu && (
         <dialog
           ref={sceneDialog}
           className="chapters"
           aria-label="Scenes and sources"
           onCancel={() => show(false)}
-          onClick={event => {
+          onClick={(event) => {
             if (event.target !== event.currentTarget) return;
             const rect = event.currentTarget.getBoundingClientRect();
-            if (event.clientX < rect.left || event.clientX > rect.right ||
-                event.clientY < rect.top || event.clientY > rect.bottom) show(false);
+            if (
+              event.clientX < rect.left ||
+              event.clientX > rect.right ||
+              event.clientY < rect.top ||
+              event.clientY > rect.bottom
+            )
+              show(false);
           }}
         >
-          <button type="button" className="closeScenes" aria-label="Close scenes" onClick={() => show(false)}>
+          <button
+            type="button"
+            className="closeScenes"
+            aria-label="Close scenes"
+            onClick={() => show(false)}
+          >
             <X size={18} />
           </button>
           <h2>{lesson.title}</h2>
+          {lesson.intro && (
+            <button
+              aria-current={introducing}
+              onClick={() => {
+                pause(false);
+                go(0);
+                setIntroMode("full");
+                restart(run + 1);
+                show(false);
+              }}
+            >
+              0. Introduction
+            </button>
+          )}
           {lesson.scenes.map((step, n) => (
             <button
               key={n}
-              aria-current={n === index}
+              aria-current={!introducing && n === index}
               onClick={() => {
                 pause(false);
+                setIntroMode("skip");
                 go(n);
                 show(false);
               }}
@@ -250,18 +285,39 @@ export function Player({
           <p>{lesson.sources}</p>
         </dialog>
       )}
-      <Step
-        key={index + "-" + run}
-        s={s}
-        name={master(lesson.id)?.name.split(" ").at(-1) ?? "the master"}
-        muted={muted}
-        auto={auto}
-        effects={effects}
-        resume={() => pause(false)}
-        hold={menu || paused || hidden}
-        next={next}
-        end={end}
-      />
+      {introducing && lesson.intro ? (
+        <ChapterOpening
+          embedded
+          key={run}
+          intro={lesson.intro}
+          id={lesson.id}
+          name={playerName}
+          joined={introMode === "joined"}
+          muted={muted}
+          mute={mute}
+          paused={menu || paused || hidden}
+          pause={pause}
+          auto={auto}
+          close={close}
+          done={() => {
+            pause(false);
+            setIntroMode("skip");
+          }}
+        />
+      ) : (
+        <Step
+          key={index + "-" + run}
+          s={s}
+          name={master(lesson.id)?.name.split(" ").at(-1) ?? "the master"}
+          muted={muted}
+          auto={auto}
+          effects={effects}
+          resume={() => pause(false)}
+          hold={menu || paused || hidden}
+          next={next}
+          end={end}
+        />
+      )}
     </div>
   );
 }
@@ -288,9 +344,9 @@ function Step({
   end: boolean;
 }) {
   const [line, play] = useState<string[]>([]),
-    [phase, set] = useState<"main" | "compare" | "other" | "match" | "branch">(
-      "main",
-    );
+    [phase, set] = useState<
+      "main" | "compare" | "other" | "match" | "branch" | "inspect" | "refute"
+    >("main");
   const [spoken, finish] = useState(false),
     [word, point] = useState(-1),
     [blocked, block] = useState(false);
@@ -298,8 +354,21 @@ function Step({
   const failedAudio = useRef<HTMLAudioElement | null>(null);
   const result = resolveLine(s, line),
     branch = result.kind === "branch" ? result.branch : null;
+  const [refutation, explain] = useState<{ start: number; line: string[] }>({
+    start: 0,
+    line: [],
+  });
+  const [compared, setCompared] = useState(false);
+  const showingMistake = phase === "refute" && line.length === refutation.start;
+  const reactionSpeech =
+    phase === "refute"
+      ? s.reactions?.blunder
+      : (phase === "compare" && !compared) || phase === "other"
+        ? s.reactions?.[phase]
+        : undefined;
   const speech: Speech =
-    phase === "match"
+    reactionSpeech ??
+    (phase === "match"
       ? {
           text: s.success || "You found the line.",
           audio: s.successAudio || "",
@@ -308,22 +377,29 @@ function Step({
         }
       : phase === "branch" && branch
         ? branch
-        : s;
+        : s);
   const speaking =
-    (phase === "main" || phase === "branch" || phase === "match") &&
+    (!!reactionSpeech ||
+      phase === "main" ||
+      phase === "branch" ||
+      phase === "match") &&
     !(s.mode === "play" && phase === "main" && line.length);
   const voice = speaking && speech.audio;
   const locked = hold;
-  const demo = phase === "compare" || (phase === "main" && s.mode === "show");
+  const demonstration = phase === "refute" ? refutation.line : s.line;
+  const demo =
+    phase === "refute" ||
+    phase === "compare" ||
+    (phase === "main" && s.mode === "show");
   const asking = s.mode === "play" && phase === "main";
-  const done = demo && line.length === s.line.length;
+  const done = demo && line.length === demonstration.length;
   const board = useMemo(() => position(s.fen, line), [s.fen, line]),
     last = board.history({ verbose: true }).at(-1);
   const words = speech.text.trim().split(/\s+/);
   // A blank line introduces a new caption. Keep absolute word indices for board cues.
   let firstWord = 0;
   let afterWord = words.length;
-  if (voice && !blocked && !muted && speech.text.includes("\n\n")) {
+  if (voice && speech.text.includes("\n\n")) {
     const current = spoken ? words.length - 1 : Math.max(0, word);
     for (const part of speech.text.trim().split(/\n\s*\n/)) {
       afterWord = firstWord + part.trim().split(/\s+/).length;
@@ -331,9 +407,12 @@ function Step({
       firstWord = afterWord;
     }
   }
-  const marks = speaking
-    ? marksAt(speech.cues, spoken ? words.length : Math.max(word, 0))
-    : [];
+  const marks =
+    phase === "refute" && !showingMistake && last
+      ? [{ orig: last.from, dest: last.to, brush: "red" as const }]
+      : speaking
+        ? marksAt(speech.cues, spoken ? words.length : Math.max(word, 0))
+        : [];
   const reply = result.kind === "reply" ? result.move : undefined;
   useEffect(() => {
     if (!speaking || locked || (voice && !blocked) || word >= words.length - 1)
@@ -367,37 +446,44 @@ function Step({
         ch.isGameOver() ||
         updated.length >= s.line.length ||
         (updated.length % 2 && (!reply || !ch.moves().includes(reply)))
-      )
-        set("other");
+      ) {
+        set(
+          s.reactions && updated.length % 2 && !ch.isGameOver()
+            ? "inspect"
+            : "other",
+        );
+        point(-1);
+        finish(false);
+        block(false);
+      }
     }
   }
-  const [held, setHeld] = useState(false);
-  // Switching auto-advance back on should also release a previous local hold.
-  if (!auto && held) setHeld(false);
   const reaction = phase === "branch" || phase === "other" || phase === "match";
-  const returnsToGame = phase === "branch" || phase === "other";
+  const returnsToGame =
+    phase === "branch" || phase === "other" || phase === "refute";
   const eligible = reaction || done || s.mode === "talk";
   const read =
-    phase === "other" ||
-    phase === "compare" ||
-    (voice && !blocked ? spoken : word >= words.length - 1);
-  // A question in narration invites reflection. Only a playable board waits for input.
-  const reflect = speaking && /[?？]$/.test(speech.text.trim());
+    !speaking || (voice && !blocked ? spoken : word >= words.length - 1);
   const advancing =
-    !asking && eligible && read && auto && !held && (!end || returnsToGame);
+    !asking && eligible && read && auto && (!end || returnsToGame);
   function proceed() {
-    setHeld(false);
     resume();
     if (!returnsToGame) {
       next();
       return;
     }
+    setCompared(phase === "other" && !!reactionSpeech);
     play([]);
     set("compare");
     point(-1);
     finish(false);
     block(false);
   }
+  useEffect(() => {
+    if (locked || phase !== "inspect") return;
+    const id = setTimeout(() => set("other"), 2000);
+    return () => clearTimeout(id);
+  }, [phase, locked]);
   const previousLine = useRef(line);
   useEffect(() => {
     const previous = previousLine.current;
@@ -411,17 +497,21 @@ function Step({
     )
       return;
     const ctx = getUnlockedAudioContext(effects);
-    if (ctx)
-      playChessMoveSound(ctx, standardMoveSound(last.san));
+    if (ctx) playChessMoveSound(ctx, standardMoveSound(last.san));
   }, [line, last, muted, locked, demo, effects]);
   const onMove = useRef(choose);
   useEffect(() => {
     onMove.current = choose;
   });
+  const cue = phase === "main" ? s.moveWords?.[line.length] : undefined;
+  const due = cue === undefined ? undefined : spoken || word >= cue;
   useEffect(() => {
-    if (locked) return;
+    if (locked || due === false) return;
     if (demo && !done) {
-      const id = setTimeout(() => play([...line, s.line[line.length]]), s.pace);
+      const id = setTimeout(
+        () => play([...line, demonstration[line.length]]),
+        due ? 0 : phase === "refute" ? 2300 : s.pace,
+      );
       return () => clearTimeout(id);
     }
     if (asking && line.length % 2) {
@@ -434,7 +524,7 @@ function Step({
         return () => clearTimeout(id);
       }
     }
-  }, [line, s, locked, demo, done, asking, reply]);
+  }, [line, s, locked, demo, done, asking, reply, due, demonstration, phase]);
   useEffect(() => {
     const a = audio.current;
     if (!a || !voice || spoken || a === failedAudio.current) return;
@@ -460,16 +550,19 @@ function Step({
       if (!active || !a) return;
       removeGesture();
       watch();
-      void a.play().then(() => {
-        if (active) block(false);
-      }).catch(error => {
-        if (!active) return;
-        if (error?.name !== "NotAllowedError") return giveUp();
-        playing();
-        block(true);
-        window.addEventListener("pointerup", attempt);
-        window.addEventListener("keydown", attempt);
-      });
+      void a
+        .play()
+        .then(() => {
+          if (active) block(false);
+        })
+        .catch((error) => {
+          if (!active) return;
+          if (error?.name !== "NotAllowedError") return giveUp();
+          playing();
+          block(true);
+          window.addEventListener("pointerup", attempt);
+          window.addEventListener("keydown", attempt);
+        });
     }
     function removeGesture() {
       window.removeEventListener("pointerup", attempt);
@@ -494,8 +587,9 @@ function Step({
     };
   }, [voice, locked, spoken, phase]);
   const canPlay = asking && line.length % 2 === 0 && !locked;
-  const caption =
-    phase === "other"
+  const caption = reactionSpeech
+    ? ""
+    : phase === "other"
       ? s.variation
         ? "Let’s look at another way."
         : "You chose a different line from " + name + "."
@@ -520,24 +614,50 @@ function Step({
         fen={board.fen()}
         last={last && last.from + last.to}
         marks={marks}
-        onMove={canPlay ? choose : undefined}
+        onMove={
+          canPlay
+            ? (san) => {
+                const ctx = !muted && getUnlockedAudioContext(effects);
+                if (ctx) playChessMoveSound(ctx, standardMoveSound(san));
+                choose(san);
+              }
+            : undefined
+        }
       >
-        {s.mode === "play" && phase !== "compare" && (asking || userMove) && (
-          <MoveBadge
-            onBadge={(kind) => {
-              if (muted || locked) return;
-              const ctx = getUnlockedAudioContext(effects);
-              if (!ctx) return;
-              if (kind) playBadgeSound(ctx, kind);
-              else if (userMove) playChessMoveSound(ctx, standardMoveSound(userMove.san));
-            }}
-            key={before}
-            before={before}
-            played={userMove}
-            side={s.side}
-            matched={!!userMove && !s.variation && follows(s.line, line)}
-          />
-        )}
+        {s.mode === "play" &&
+          phase !== "compare" &&
+          (phase !== "refute" || showingMistake) &&
+          (asking || userMove) && (
+            <MoveBadge
+              onBlunder={
+                s.reactions &&
+                result.kind === "other" &&
+                (asking || phase === "inspect")
+                  ? (moves) => {
+                      explain({
+                        start: line.length,
+                        line: [...line, ...moves],
+                      });
+                      set("refute");
+                      point(-1);
+                      finish(false);
+                      block(false);
+                    }
+                  : undefined
+              }
+              onBadge={(kind) => {
+                if (muted || locked) return;
+                const ctx = getUnlockedAudioContext(effects);
+                if (!ctx) return;
+                playBadgeSound(ctx, kind);
+              }}
+              key={before}
+              before={before}
+              played={userMove}
+              side={s.side}
+              matched={!!userMove && !s.variation && follows(s.line, line)}
+            />
+          )}
       </Board>
       <div className="coach">
         {voice && (
@@ -564,29 +684,35 @@ function Step({
         <p aria-live="polite">
           {caption ||
             (speaking &&
-              words.map((w, n) => n >= firstWord && n < afterWord && (
-                <span
-                  key={n}
-                  className={
-                    voice && !muted && !spoken && !blocked && n > word
-                      ? "unread"
-                      : ""
-                  }
-                >
-                  {w}{" "}
-                </span>
-              )))}
+              words.map(
+                (w, n) =>
+                  n >= firstWord &&
+                  n < afterWord && (
+                    <span
+                      key={n}
+                      className={
+                        voice && !muted && !spoken && !blocked && n > word
+                          ? "unread"
+                          : ""
+                      }
+                    >
+                      {w}{" "}
+                    </span>
+                  ),
+              ))}
         </p>
         {asking && !locked && (
           <div className={canPlay && !line.length ? "movePrompt" : "sr-only"}>
-            <span role="status">{canPlay ? "Your line" : "Opponent’s reply"}</span>
+            <span role="status">
+              {canPlay ? "Your line" : "Opponent’s reply"}
+            </span>
             {canPlay && !line.length && <span>Move a piece</span>}
           </div>
         )}
         {eligible && (
           <div
             className="courseActions"
-            data-flow={advancing && !reflect ? "next" : undefined}
+            data-flow={advancing ? "next" : undefined}
             data-paused={locked || undefined}
           >
             <button className="go" onClick={proceed}>
@@ -594,12 +720,7 @@ function Step({
               <span aria-hidden>→</span>
             </button>
             {advancing && (
-              <AutoAdvance
-                delay={reflect ? 5500 : 3000}
-                paused={locked}
-                advance={proceed}
-                stop={() => setHeld(true)}
-              />
+              <AutoAdvance delay={3000} paused={locked} advance={proceed} />
             )}
           </div>
         )}

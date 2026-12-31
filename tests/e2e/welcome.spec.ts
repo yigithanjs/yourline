@@ -28,18 +28,21 @@ test("George introduces Philidor once, with replay and a muted handoff", async (
   await button("Meet Philidor").click();
   await expect(page.locator(".chapterIntro .dateRoll")).toHaveText("1749");
   await expect(page.locator(".chapterIntro")).toContainText(
-    "When you look at a chess position",
+    "When you look at a position",
   );
   await expect(button("Enable voice")).toBeVisible();
+  await expect(page.locator(".courseIndex")).toContainText("0 / 15");
+  const controls=()=>page.locator(".course header button").evaluateAll(els=>els.map(el=>el.getBoundingClientRect().x));
+  const initial=await controls();
   const chapter = page.locator(".chapterIntro audio");
   await expect
     .poll(() => chapter.evaluate((a: HTMLAudioElement) => a.currentTime))
     .toBeGreaterThan(8);
   for (const [at, focus] of [
-    [22, "pawn"],
-    [32, "knight"],
-    [39, "bishop"],
-    [46, "rook"],
+    [25, "pawn"],
+    [33, "knight"],
+    [36, "bishop"],
+    [40, "rook"],
     [50, "all"],
   ] as const) {
     await chapter.evaluate((a: HTMLAudioElement, t) => {
@@ -54,9 +57,10 @@ test("George introduces Philidor once, with replay and a muted handoff", async (
     a.currentTime = a.duration - 0.2;
   });
   await expect(page.locator(".coach")).toContainText(
-    "How much is a bishop worth?",
+    "Philidor has Black",
   );
   await expect(button("Enable voice")).toBeVisible();
+  expect(await controls()).toEqual(initial);
   await button("Continue").click();
   await expect(page.locator(".courseIndex")).toContainText("2 /");
   await button("Previous scene").click();

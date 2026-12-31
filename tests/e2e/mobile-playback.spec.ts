@@ -31,18 +31,18 @@ test("pausing and backgrounding preserve the remaining reflection time", async (
   const voice = page.locator(".coach audio");
   await expect.poll(() => voice.evaluate((el: HTMLAudioElement) => el.duration)).toBeGreaterThan(0);
   await voice.evaluate((el: HTMLAudioElement) => { el.currentTime = el.duration - 0.1; });
-  const timer = button(page, "Stay on this scene");
+  const timer = page.locator('.courseActions[data-flow="next"]');
   await expect(timer).toBeVisible();
   await page.waitForTimeout(1800);
   await button(page, "Pause lesson").tap();
-  await expect(timer).toBeDisabled();
+  await expect(timer).toHaveAttribute("data-paused","true");
   await visibility(page, true);
   await button(page, "Resume lesson").tap();
   await page.waitForTimeout(5700);
-  await expect(timer).toBeDisabled();
+  await expect(timer).toHaveAttribute("data-paused","true");
   await expect(page.locator(".courseIndex")).toContainText("1 /");
   await visibility(page, false);
-  await expect(timer).toBeEnabled();
+  await expect(timer).not.toHaveAttribute("data-paused","true");
   await expect(page.locator(".courseIndex")).toContainText("2 /", { timeout: 4800 });
 });
 
@@ -62,7 +62,7 @@ test("a pending narration request falls back to reading and never replays late",
   await button(page, "Pause lesson").tap();
   await button(page, "Resume lesson").tap();
   await expect(page.locator(".coach audio")).toHaveAttribute("data-tries", attempts!);
-  await expect(button(page, "Stay on this scene")).toBeVisible({ timeout: 16000 });
+  await expect(page.locator('.courseActions[data-flow="next"]')).toBeVisible({ timeout: 16000 });
 });
 
 test("touch guessing holds the reply in the background and plays each impact once", async ({ page }) => {

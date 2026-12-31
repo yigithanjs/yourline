@@ -36,6 +36,10 @@ const scene = speech.extend({
   mode: z.enum(["talk", "show", "play"]),
   variation: z.boolean(),
   line: moves,
+  moveWords: z.array(z.number().int().nonnegative()).optional(),
+  reactions: z
+    .object({ blunder: speech, compare: speech, other: speech })
+    .optional(),
   branches: z.array(branch).max(35),
   success: z.string().max(500),
   successAudio: speech.shape.audio.optional(),
@@ -173,6 +177,17 @@ export function validate(input: unknown): Lesson {
         throw Error("Only playable scenes accept replies");
       if (s.branches.some((b) => !b.text.trim() && !b.audio))
         throw Error("Add a coach response for each alternative");
+      if (
+        s.moveWords &&
+        (s.mode !== "show" ||
+          s.moveWords.length !== s.line.length ||
+          s.moveWords.some(
+            (n, i, a) =>
+              n >= s.text.trim().split(/\s+/).length ||
+              (i > 0 && n <= a[i - 1]),
+          ))
+      )
+        throw Error("Match each demonstration move to a successive word");
       const lines = [s, ...s.branches];
       for (const [n, item] of lines.entries()) {
         position(s.fen, item.line);

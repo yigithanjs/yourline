@@ -52,6 +52,7 @@
   padding: 12px 3vw;
   gap: 4px;
 }
+.course header{height:68px}
 .course header svg,
 .courseActions svg {
   width: 18px;
@@ -197,7 +198,7 @@
     width: 100%;
   }
   .course header {
-    padding: 7px 3px;
+    padding: 7px 3px;height:60px;
   }
   .course header button {
     padding: 9px;
@@ -276,11 +277,13 @@
 .course .advanceToggle[aria-pressed="false"] {
   color: #ada69d;
 }
-.course .holdScene {
-  width: 44px;
-  height: 44px;
-  color: #c9bca9;
-}
+.course header .advanceToggle{font:600 12px system-ui;gap:6px;padding:7px 9px}
+.advanceToggle span{width:22px;height:13px;border-radius:8px;background:#a29990;display:block;padding:2px}
+.advanceToggle span:after{content:"";display:block;width:9px;height:9px;background:#261d18;border-radius:50%;transition:transform .15s}
+.advanceToggle[aria-pressed=true] span{background:var(--brass)}
+.advanceToggle[aria-pressed=true] span:after{transform:translateX(9px)}
+@media(max-width:540px){.course header .advanceToggle{flex-direction:column;gap:3px;padding:4px 6px}.course header .courseIndex{padding-inline:1px}}
+@media(max-width:355px){.course header button{min-width:34px;padding-inline:5px}}
 .courseActions .go {
   position: relative;
   overflow: hidden;
@@ -365,7 +368,7 @@
 
 /* Leave the whole board visible while reading on a rotated phone. */
 @media (orientation: landscape) and (min-width: 541px) and (max-height: 600px) {
-  .course header { padding: 2px 8px; gap: 0; }
+  .course header { height:48px; padding: 2px 8px; gap: 0; }
   .course header button { min-width: 44px; min-height: 44px; padding: 6px; }
   .course .courseIndex { font-size: 16px; }
   .courseStage {
@@ -390,16 +393,16 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 9px 2px #f2c48180, 0 0 24px 4px #e8ae6333;
-  opacity: .68;
+  box-shadow: 0 0 12px 3px #f2c481ac, 0 0 30px 7px #e8ae6355;
+  opacity: .82;
 }
 @media (prefers-reduced-motion: no-preference) {
   .courseBoard[data-your-turn]::after {
     animation: courseTurn 3.6s ease-in-out 2;
   }
   @keyframes courseTurn {
-    from, to { opacity: .68; }
+    from, to { opacity: .82; }
     40% { opacity: 1; }
-    78% { opacity: .4; }
+    78% { opacity: .6; }
   }
 }

@@ -27,14 +27,21 @@ const badges = {
 const buffers = new WeakMap<AudioContext, Promise<AudioBuffer>>();
 const counters = new WeakMap<AudioContext, Map<ChessMoveSoundType, number>>();
 
+let samples:Promise<ArrayBuffer>|undefined;
+export function preloadBoardSounds(){
+  if(!samples){
+    samples=fetch("/board-foley.wav",{cache:"force-cache"}).then(response=>{
+      if(!response.ok)throw Error("Board sounds unavailable");
+      return response.arrayBuffer();
+    });
+    void samples.catch(()=>{samples=undefined});
+  }
+  return samples;
+}
 function load(context: AudioContext) {
   const cached = buffers.get(context);
   if (cached) return cached;
-  const request = fetch("/board-foley.wav", { cache: "force-cache" })
-    .then(async response => {
-      if (!response.ok) throw new Error("Board sounds unavailable");
-      return context.decodeAudioData(await response.arrayBuffer());
-    });
+  const request = preloadBoardSounds().then(data=>context.decodeAudioData(data.slice(0)));
   buffers.set(context, request);
   void request.catch(() => buffers.delete(context));
   return request;

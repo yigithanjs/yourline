@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { ArrowRight, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import { Arrival } from "@/components/welcome/arrival";
 import { Board } from "./board";
 import { marksAt, type ChapterIntro } from "@/lib/course/model";
 import "./chapter-opening.css";
 
+const OpeningBoard = memo(Board);
+const noMarks: ReturnType<typeof marksAt> = [];
 export function ChapterOpening({
+  embedded = false,
   intro,
   id,
   name,
@@ -20,6 +23,7 @@ export function ChapterOpening({
   close,
   done,
 }: {
+  embedded?: boolean;
   intro: ChapterIntro;
   id: string;
   name: string;
@@ -124,35 +128,38 @@ export function ChapterOpening({
         ref={audio}
         src={intro.audio}
         preload="auto"
+        onPlaying={() => block(false)}
         muted={muted}
         onEnded={() => {
           display(lastWord);
           finish(true);
         }}
       />
-      <div className="welcomeTools">
-        <button aria-label="Leave lesson" onClick={close}>
-          <X />
-        </button>
-        {!ended && (
-          <button
-            aria-label={paused ? "Resume lesson" : "Pause lesson"}
-            onClick={toggle}
-          >
-            {paused ? <Play /> : <Pause />}
+      {!embedded && (
+        <div className="welcomeTools">
+          <button aria-label="Leave lesson" onClick={close}>
+            <X />
           </button>
-        )}
-        <button
-          aria-label={muted ? "Enable voice" : "Mute voice"}
-          onClick={() => mute(!muted)}
-        >
-          {muted ? <VolumeX /> : <Volume2 />}
-        </button>
-        {!ended && <button onClick={done}>Skip intro</button>}
-      </div>
+          {!ended && (
+            <button
+              aria-label={paused ? "Resume lesson" : "Pause lesson"}
+              onClick={toggle}
+            >
+              {paused ? <Play /> : <Pause />}
+            </button>
+          )}
+          <button
+            aria-label={muted ? "Enable voice" : "Mute voice"}
+            onClick={() => mute(!muted)}
+          >
+            {muted ? <VolumeX /> : <Volume2 />}
+          </button>
+          {!ended && <button onClick={done}>Skip intro</button>}
+        </div>
+      )}
       <section>
         <div className="exhibit" aria-hidden="true">
-          {portrait ? (
+          {portrait && (
             <Arrival
               id={id}
               name={name}
@@ -160,18 +167,21 @@ export function ChapterOpening({
               joined={joined}
               progress={joined ? 1 : Math.min(1, clock / 1.8)}
             />
-          ) : (
-            <div className="revealPosition" data-focus={frame.view}>
-              <Board
-                fen={intro.fen}
-                side={intro.side}
-                marks={marksAt(
-                  frame.cues ?? [],
-                  frame.times.findLastIndex((t) => t <= clock + 0.03),
-                )}
-              />
-            </div>
           )}
+          <div className="revealPosition" data-focus={frame.view}>
+            <OpeningBoard
+              fen={intro.fen}
+              side={intro.side}
+              marks={
+                !frame.cues?.length
+                  ? noMarks
+                  : marksAt(
+                      frame.cues,
+                      frame.times.findLastIndex((t) => t <= clock + 0.03),
+                    )
+              }
+            />
+          </div>
         </div>
         <div className="welcomeCopy">
           <p key={index} aria-live="polite">
