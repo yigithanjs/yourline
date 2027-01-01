@@ -1,79 +1,117 @@
 "use client";
 
+import {
+  createElement,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
+import type { ChessgroundApi } from "@/components/chessboard/chessground-runtime";
 import type { PromotionPiece } from "@/lib/promotion";
+import "./promotion.css";
 
-type PromotionPickerProps = {
-  open: boolean;
+const pieces = { q: "Queen", n: "Knight", r: "Rook", b: "Bishop" } as const;
+type Props = {
+  ground: RefObject<ChessgroundApi | null>;
+  to?: string;
   color: "white" | "black";
+  orientation: "white" | "black";
   onSelect: (piece: PromotionPiece) => void;
   onCancel: () => void;
 };
 
-const PIECE_LABEL: Record<PromotionPiece, string> = {
-  q: "Queen",
-  r: "Rook",
-  b: "Bishop",
-  n: "Knight",
-};
-
-const WHITE_PIECE_ICON: Record<PromotionPiece, string> = {
-  q: "♕",
-  r: "♖",
-  b: "♗",
-  n: "♘",
-};
-
-const BLACK_PIECE_ICON: Record<PromotionPiece, string> = {
-  q: "♛",
-  r: "♜",
-  b: "♝",
-  n: "♞",
-};
-
 export function PromotionPicker({
-  open,
+  ground,
+  to,
   color,
+  orientation,
   onSelect,
   onCancel,
-}: PromotionPickerProps) {
-  if (!open) return null;
-  const icons = color === "white" ? WHITE_PIECE_ICON : BLACK_PIECE_ICON;
-
-  return (
-    <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-xs rounded-xl border border-white/15 bg-[#121212] p-4 shadow-2xl">
-        <div className="mb-3">
-          <p className="text-[11px] uppercase tracking-[0.1em] text-white/55">Promotion</p>
-          <h3 className="mt-1 text-base font-semibold text-white">
-            Choose promotion for {color}
-          </h3>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {(["q", "r", "b", "n"] as PromotionPiece[]).map((piece) => (
-            <button
-              key={piece}
-              type="button"
-              onClick={() => onSelect(piece)}
-              aria-label={`Promote to ${PIECE_LABEL[piece]}`}
-              className="rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm text-white/90 hover:bg-white/10"
-            >
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden className="text-base leading-none text-white">
-                  {icons[piece]}
-                </span>
-                <span>{PIECE_LABEL[piece]}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+}: Props) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const cancel = useRef(onCancel);
+  useLayoutEffect(() => {
+    cancel.current = onCancel;
+  });
+  useLayoutEffect(() => {
+    if (!to) return;
+    const element = ground.current?.state.dom.elements.board.parentElement;
+    if (!element) return;
+    setHost(element);
+    const previous = document.activeElement;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        cancel.current();
+      } else if (e.key.startsWith("Arrow")) {
+        e.stopPropagation();
+        e.preventDefault();
+        const choices = Array.from(
+          menu.current?.querySelectorAll("button") ?? [],
+        );
+        const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
+        choices[
+          (choices.indexOf(document.activeElement as HTMLButtonElement) +
+            dir * (color === orientation ? 1 : -1) +
+            4) %
+            4
+        ]?.focus();
+      }
+    };
+    const outside = (e: PointerEvent) => {
+      if (!menu.current?.contains(e.target as Node)) cancel.current();
+    };
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("pointerdown", outside, true);
+    return () => {
+      document.removeEventListener("keydown", key, true);
+      document.removeEventListener("pointerdown", outside, true);
+      if (previous instanceof HTMLElement)
+        previous.focus({ preventScroll: true });
+    };
+  }, [ground, to, orientation, color]);
+  useLayoutEffect(() => {
+    if (to)
+      menu.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [host, to]);
+  if (!host || !to) return null;
+  const file = to.charCodeAt(0) - 97;
+  return createPortal(
+    <div
+      ref={menu}
+      className="promotionShade"
+      role="dialog"
+      aria-label="Promote pawn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel();
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+    >
+      {(Object.keys(pieces) as PromotionPiece[]).map((piece, i) => (
         <button
+          key={piece}
           type="button"
-          onClick={onCancel}
-          className="mt-3 w-full rounded-md border border-white/15 bg-transparent px-3 py-2 text-xs uppercase tracking-[0.08em] text-white/70 hover:bg-white/5"
+          aria-label={"Promote to " + pieces[piece]}
+          onClick={() => onSelect(piece)}
+          style={{
+            left: (orientation === "white" ? file : 7 - file) * 12.5 + "%",
+            top: (orientation === color ? i : 7 - i) * 12.5 + "%",
+          }}
         >
-          Cancel
+          {createElement("piece", {
+            className: pieces[piece].toLowerCase() + " " + color,
+            "aria-hidden": true,
+          })}
         </button>
-      </div>
-    </div>
+      ))}
+    </div>,
+    host,
   );
 }

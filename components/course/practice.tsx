@@ -1,17 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { useId } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  CheckCircle2,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { DEFAULT_POSITION } from "chess.js";
 import { MoveBadge } from "./move-badge";
-import { practiceStudies, PracticeReview } from "./practice-review";
+import { PracticeReview } from "./practice-review";
 import type { ChessgroundApi } from "@/components/chessboard/chessground-runtime";
 import { useBoardResize } from "@/lib/board-resize";
 import { BoardResizeHandle } from "@/components/chess/board-resize-handle";
 import { Board } from "./board";
-import { LessonReview } from "./lesson-review";
+import { Analysis } from "./lesson-review";
+import { lessonStudies, type Study } from "@/lib/course/analysis";
 import { useTrainingReply } from "@/components/quick-play/use-training-reply";
 import { useQuickPlayStockfish } from "@/lib/quick-play-stockfish";
 import {
@@ -36,20 +43,13 @@ import {
   practiceBoard,
   practiceLesson,
   sharedMoves,
-  takeaway,
 } from "@/lib/course/philidor-practice";
 import "./course.css";
 import "./practice.css";
 
 const defence = ["e4", "e5", "Nf3", "d6"];
 
-type Phase =
-  | "turn"
-  | "waiting"
-  | "reaction"
-  | "analysis"
-  | "summary"
-  | "review";
+type Phase = "turn" | "waiting" | "reaction" | "analysis" | "review";
 
 export function Practice() {
   const params = useSearchParams();
@@ -67,10 +67,14 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   const router = useRouter();
   const exit = () => router.push("/dashboard");
   const [index, select] = useState(0);
-  const [attempts, save] = useState<Record<number, string[]>>({});
+  const listId = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const [sessions, save] = useState<
+    Record<number, { line: string[]; phase: Phase; replyName: string }>
+  >({});
   const [line, setLine] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>(free ? "waiting" : "turn");
-  const [studies] = useState(practiceStudies);
+  const [studies] = useState(() => new Map<number, Study>());
   const [hidden, hide] = useState(false);
   const [muted, mute] = useState(quiet);
   const [error, fail] = useState(false);
@@ -88,7 +92,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   });
   const ground = useRef<ChessgroundApi | null>(null);
   const meter = useRef<HTMLDivElement>(null);
-  const reviewing = phase === "analysis";
+  const reviewing = phase === "analysis" || phase === "review";
   const effects = useRef<AudioContext | null>(null);
   const drill = drills[index];
   const main = practiceLesson.scenes[index].line;
@@ -260,8 +264,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
     );
   }
   function reset(next: number, moves: string[] = []) {
-    if (!free && next === index)
-      studies.set(index, practiceStudies().get(index)!);
+    if (!free && next === index) studies.delete(index);
     cancelReply();
     fail(false);
     source("");
@@ -270,41 +273,58 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
     setLine(moves);
     setPhase(free && moves.length % 2 === 0 ? "waiting" : "turn");
   }
-  function advance() {
-    save((old) => ({ ...old, [index]: line }));
-    if (index === drills.length - 1) setPhase("summary");
-    else reset(index + 1);
+  const done = (i: number) =>
+    (i === index ? phase : sessions[i]?.phase) === "analysis";
+  const complete = !free && drills.every((_, i) => done(i));
+  function visit(next: number) {
+    menu.current?.hidePopover();
+    if (next === index || next < 0 || next >= drills.length) return;
+    const saved = sessions[next];
+    save((old) => ({ ...old, [index]: { line, phase, replyName } }));
+    cancelReply();
+    fail(false);
+    say("");
+    select(next);
+    source(saved?.replyName ?? "");
+    setLine(saved?.line ?? []);
+    setPhase(saved?.phase ?? "turn");
   }
-  if (phase === "review") {
-    const moves = [...defence, ...line];
-    const game = {
-      ...newLesson("philidor"),
-      scenes: [
-        {
-          ...blank(),
-          label: "Philidor Defence",
-          mode: "play" as const,
-          fen: shown.fen(),
-          line: [],
-          game: {
-            moves,
-            startPly: moves.length,
-            headers: { White: "Maia", Black: "You" },
-          },
-          side: "black" as const,
-        },
-      ],
-    };
-    return (
-      <LessonReview
-        studies={free ? undefined : studies}
-        lesson={free ? game : practiceLesson}
-        attempts={free ? {} : attempts}
-        close={exit}
-      />
+  function advance() {
+    if (complete && index === drills.length - 1) {
+      exit();
+      return;
+    }
+    visit(
+      index < drills.length - 1
+        ? index + 1
+        : drills.findIndex((_, i) => !done(i)),
     );
   }
-  const summary = phase === "summary";
+  const freeStudy = useMemo(() => {
+    if (phase !== "review") return;
+    const moves = [...defence, ...line];
+    return lessonStudies(
+      {
+        ...newLesson("philidor"),
+        scenes: [
+          {
+            ...blank(),
+            label: "Philidor Defence",
+            mode: "play",
+            fen: shown.fen(),
+            line: [],
+            game: {
+              moves,
+              startPly: moves.length,
+              headers: { White: "Maia", Black: "You" },
+            },
+            side: "black",
+          },
+        ],
+      },
+      {},
+    )[0].study;
+  }, [phase, line, shown]);
   const gameResult = shown.isCheckmate()
     ? shown.turn() === "w"
       ? "You won by checkmate."
@@ -321,11 +341,11 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   const before = studentMove?.before ?? shown.fen();
   return (
     <main className="course practice">
-      <header>
-        <button aria-label="Back to path" onClick={exit}>
-          <X />
-        </button>
-        {!summary && (
+      <header className="courseNav">
+        <div className="navStart">
+          <button aria-label="Back to path" onClick={exit}>
+            <X />
+          </button>
           <button
             aria-label={free ? "Take back move" : "Try again"}
             disabled={free ? line.length < 2 : !line.length}
@@ -340,163 +360,219 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
           >
             <RotateCcw />
           </button>
-        )}
-        <div ref={controls} className="practiceTitle">
-          {!reviewing && (
-            <>{free ? "The Philidor Defence" : "Think like Philidor"}</>
-          )}
         </div>
-        <button
-          aria-label={muted ? "Enable sound" : "Mute sound"}
-          onClick={() => mute(!muted)}
-        >
-          {muted ? <VolumeX /> : <Volume2 />}
-        </button>
-      </header>
-      {summary ? (
-        <section className="practiceDone">
-          <Image
-            unoptimized
-            alt=""
-            src="/journey/philidor.webp"
-            width="86"
-            height="86"
-          />
-          <h1>Three games with Philidor</h1>
-          {drills.map((d, i) => (
-            <p key={i}>{takeaway(i, attempts[i] ?? [])}</p>
-          ))}
-          <button className="go" onClick={() => setPhase("review")}>
-            Analyze your lines →
-          </button>
-          <button onClick={exit}>Back to path</button>
-        </section>
-      ) : (
-        <section
-          className="courseStage"
-          style={
-            {
-              "--preferred": resize.boardShellStyle?.maxWidth,
-            } as React.CSSProperties
-          }
-        >
-          <Board
-            shell={shell}
-            ground={ground}
-            key={index}
-            fen={shown.fen()}
-            last={last?.lan}
-            side="black"
-            cueTurn={canPlay}
-            onMove={canPlay ? move : undefined}
-            marks={[]}
-            dim={!reviewing && !free && line.length > shared}
-          >
-            <BoardResizeHandle
-              visible={resize.showResizeHandle}
-              dragging={resize.isResizing}
-              onPointerDown={resize.onResizeHandlePointerDown}
-            />
-            <div className="practiceMeter" ref={meter} />
-            {!free && !reviewing && (
-              <MoveBadge
-                key={before}
-                side="black"
-                before={before}
-                played={studentMove}
-                matched={!!studentMove && shared === line.length}
-                onBadge={(kind) => {
-                  const ctx = !muted && getUnlockedAudioContext(effects);
-                  if (ctx) playBadgeSound(ctx, kind);
-                }}
-              />
-            )}
-          </Board>
-          {reviewing ? (
-            <PracticeReview
-              index={index}
-              line={line}
-              studies={studies}
-              advance={advance}
-              ground={ground}
-              controls={controls}
-              meter={meter}
-              muted={muted}
-            />
-          ) : (
-            <div className="coach">
-              {free && <small>Maia · 1800</small>}
-              <div aria-live="polite">
-                {error ? (
-                  <>
-                    <p>We couldn’t get a reply. Your position is still here.</p>
-                    <button
-                      className="go"
-                      onClick={() => {
-                        fail(false);
-                        refresh(retry + 1);
-                      }}
-                    >
-                      Retry
-                    </button>
-                  </>
-                ) : free ? (
-                  <>
-                    <p>
-                      {ended
-                        ? gameResult
-                        : phase === "waiting"
-                          ? status || "Maia is thinking…"
-                          : shown.inCheck()
-                            ? "You’re in check."
-                            : "Your move as Black."}
-                    </p>
-                    {drills.map((d) => (
-                      <div className="reminder" key={d.year + d.opponent}>
-                        {d.principle}
-                      </div>
-                    ))}
-                    <div className="courseActions">
-                      {ended && (
-                        <button className="go" onClick={() => reset(0)}>
-                          Play again
-                        </button>
-                      )}
-                      <button onClick={() => setPhase("review")}>
-                        Analyze game
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p>{drill.prompt}</p>
-                    <div className="practiceGuide">
-                      {!line.length
-                        ? `How would you continue as Black? Play ${index === 0 ? "two" : "three"} moves, then compare your plan with Philidor’s.`
-                        : phase === "reaction"
-                          ? "Your line is ready."
-                          : phase === "waiting"
-                            ? "Waiting for White…"
-                            : replyName === drill.opponent
-                              ? "Continue your plan as Black."
-                              : replyName +
-                                " replied. Continue your plan as Black."}
-                    </div>
-                    <div className="movePrompt" aria-label="Your moves">
-                      {Array.from(
-                        { length: Math.ceil(main.length / 2) },
-                        (_, i) => (
-                          <i key={i} data-filled={i * 2 < line.length} />
-                        ),
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+        {free ? (
+          <span className="practiceTitle">The Philidor Defence</span>
+        ) : (
+          <nav aria-label="Practice positions">
+            <button
+              aria-label="Previous position"
+              disabled={!index}
+              onClick={() => visit(index - 1)}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              className="courseIndex"
+              popoverTarget={listId}
+              aria-label={
+                drill.opponent + " " + (index + 1) + " / " + drills.length
+              }
+            >
+              <span>{drill.opponent}</span>
+              <small>
+                {index + 1} / {drills.length}
+              </small>
+              <ChevronDown />
+            </button>
+            <button
+              aria-label="Next position"
+              disabled={index === drills.length - 1}
+              onClick={() => visit(index + 1)}
+            >
+              <ChevronRight />
+            </button>
+            <div className="positionList" ref={menu} popover="auto" id={listId}>
+              {drills.map((d, i) => (
+                <button
+                  key={d.opponent}
+                  aria-current={i === index}
+                  onClick={() => visit(i)}
+                >
+                  <small>{i + 1}</small>
+                  {d.opponent}
+                  {done(i) && <CheckCircle2 size={15} />}
+                </button>
+              ))}
+              <button onClick={() => router.push("/learn/philidor")}>
+                Philidor lesson
+              </button>
             </div>
-          )}
-        </section>
+          </nav>
+        )}
+        <div className="navEnd">
+          <div ref={controls} />
+          <button
+            aria-label={muted ? "Enable sound" : "Mute sound"}
+            onClick={() => mute(!muted)}
+          >
+            {muted ? <VolumeX /> : <Volume2 />}
+          </button>
+        </div>
+      </header>
+      {!free && (
+        <progress
+          aria-label="Practice progress"
+          value={index + 1}
+          max={drills.length}
+        />
       )}
+      <section
+        className="courseStage"
+        style={
+          {
+            "--preferred": resize.boardShellStyle?.maxWidth,
+          } as React.CSSProperties
+        }
+      >
+        <Board
+          shell={shell}
+          ground={ground}
+          key={index}
+          fen={shown.fen()}
+          last={last?.lan}
+          side="black"
+          cueTurn={canPlay}
+          onMove={canPlay ? move : undefined}
+          marks={[]}
+          dim={!reviewing && !free && line.length > shared}
+        >
+          <BoardResizeHandle
+            visible={resize.showResizeHandle}
+            dragging={resize.isResizing}
+            onPointerDown={resize.onResizeHandlePointerDown}
+          />
+          <div className="practiceMeter" ref={meter} />
+          {!free && !reviewing && (
+            <MoveBadge
+              key={before}
+              side="black"
+              before={before}
+              played={studentMove}
+              matched={!!studentMove && shared === line.length}
+              onBadge={(kind) => {
+                const ctx = !muted && getUnlockedAudioContext(effects);
+                if (ctx) playBadgeSound(ctx, kind);
+              }}
+            />
+          )}
+        </Board>
+        {freeStudy ? (
+          <div className="practiceAnalysis">
+            <Analysis
+              initial={freeStudy}
+              embeddedGround={ground}
+              muted={muted}
+              meter={meter}
+              reviewHeader={() => (
+                <div className="practiceBar">
+                  <span>Maia</span>
+                  <button
+                    className="practiceNext"
+                    onClick={() => reset(index, line)}
+                  >
+                    Resume game
+                  </button>
+                </div>
+              )}
+            />
+          </div>
+        ) : reviewing ? (
+          <PracticeReview
+            key={"review-" + index}
+            index={index}
+            line={line}
+            studies={studies}
+            complete={complete}
+            advance={advance}
+            ground={ground}
+            controls={controls}
+            meter={meter}
+            muted={muted}
+          />
+        ) : (
+          <div className="coach">
+            {free && <small>Maia · 1800</small>}
+            <div aria-live="polite">
+              {error ? (
+                <>
+                  <p>We couldn’t get a reply. Your position is still here.</p>
+                  <button
+                    className="go"
+                    onClick={() => {
+                      fail(false);
+                      refresh(retry + 1);
+                    }}
+                  >
+                    Retry
+                  </button>
+                </>
+              ) : free ? (
+                <>
+                  <p>
+                    {ended
+                      ? gameResult
+                      : phase === "waiting"
+                        ? status || "Maia is thinking…"
+                        : shown.inCheck()
+                          ? "You’re in check."
+                          : "Your move as Black."}
+                  </p>
+                  {drills.map((d) => (
+                    <div className="reminder" key={d.year + d.opponent}>
+                      {d.principle}
+                    </div>
+                  ))}
+                  <div className="courseActions">
+                    {ended && (
+                      <button className="go" onClick={() => reset(0)}>
+                        Play again
+                      </button>
+                    )}
+                    <button onClick={() => setPhase("review")}>
+                      Analyze game
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>{drill.prompt}</p>
+                  <div className="practiceGuide">
+                    {!line.length
+                      ? `How would you continue as Black? Play ${index === 0 ? "two" : "three"} moves, then compare your plan with Philidor’s.`
+                      : phase === "reaction"
+                        ? "Your line is ready."
+                        : phase === "waiting"
+                          ? "Waiting for White…"
+                          : replyName === drill.opponent
+                            ? "Continue your plan as Black."
+                            : replyName +
+                              " replied. Continue your plan as Black."}
+                  </div>
+                  <div className="movePrompt" aria-label="Your moves">
+                    {Array.from(
+                      { length: Math.ceil(main.length / 2) },
+                      (_, i) => (
+                        <i key={i} data-filled={i * 2 < line.length} />
+                      ),
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
       {replyDialog}
     </main>
   );

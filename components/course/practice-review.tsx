@@ -1,4 +1,5 @@
 "use client";
+import { Award } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useState } from "react";
 import type { ChessgroundApi } from "@/components/chessboard/chessground-runtime";
@@ -22,16 +23,6 @@ const notes = [
   ],
 ] as const;
 
-export function practiceStudies() {
-  return new Map(
-    lessonStudies(practiceLesson, {}).map(({ start, study }, i) => {
-      const [offset, note] = notes[i];
-      study.annotations[analysisBoardMainAnnotationKey(start + offset)] = note;
-      return [i, study] as const;
-    }),
-  );
-}
-
 type Focus = { student: boolean; count: number };
 
 export function PracticeReview({
@@ -42,6 +33,7 @@ export function PracticeReview({
   controls,
   meter,
   muted,
+  complete,
   advance,
 }: {
   index: number;
@@ -51,6 +43,7 @@ export function PracticeReview({
   controls: React.RefObject<HTMLDivElement | null>;
   meter: React.RefObject<HTMLDivElement | null>;
   muted: boolean;
+  complete: boolean;
   advance: () => void;
 }) {
   const [game] = useState(
@@ -73,10 +66,15 @@ export function PracticeReview({
       : { kind: "mainline", ply: start + count };
   }
   const [initial] = useState(() => {
-    const saved = studies.get(index)!;
+    const saved = studies.get(index);
+    if (saved) return saved;
+    const [offset, note] = notes[index];
     return {
-      ...saved,
-      variationGroups: { ...study.variationGroups, ...saved.variationGroups },
+      ...study,
+      annotations: {
+        ...study.annotations,
+        [analysisBoardMainAnnotationKey(start + offset)]: note,
+      },
       cursor: target({ student: true, count: line.length }),
     };
   });
@@ -94,7 +92,13 @@ export function PracticeReview({
         lessonEnd={start + line.length}
         reviewHeader={(cursor, jump) => (
           <div className="practiceBar">
-            <span>{practiceLesson.scenes[index].label}</span>
+            {complete ? (
+              <span className="practiceAward">
+                <Award size={17} /> Philidor · 3/3
+              </span>
+            ) : (
+              <span>Analysis</span>
+            )}
             {controls.current &&
               createPortal(
                 <div className="studyBar">
@@ -130,7 +134,7 @@ export function PracticeReview({
                 controls.current,
               )}
             <button className="practiceNext" onClick={advance}>
-              {index === 2 ? "Finish" : "Next"} →
+              {index === 2 && complete ? "Finish" : "Next"} →
             </button>
           </div>
         )}

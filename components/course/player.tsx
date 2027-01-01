@@ -198,31 +198,24 @@ export function Player({
   }
   return (
     <div className="course">
-      <header>
+      <header className="courseNav"><div className="navStart">
         <button aria-label="Leave lesson" onClick={close}>
           <X />
         </button>
         <button
-          disabled={introducing || (!retry && !within && !chapter && !lesson.intro)}
-          aria-label={backLabel}
+          hidden={grouped&&!retry&&!within} disabled={introducing || (!retry && !within && !chapter && !lesson.intro)}
+          aria-label={grouped && !retry&&!within ? "Previous step" : backLabel}
           title={backLabel}
           onClick={back}
         >
           {retry ? <RotateCcw /> : <ChevronLeft />}
         </button>
-        <button
-          aria-label={introducing ? "Skip intro" : grouped ? "Next chapter" : "Next scene"}
-          title={introducing ? "Skip intro" : grouped ? "Next chapter" : "Next scene"}
-          disabled={!introducing && chapter === chapters.length - 1}
-          onClick={() => {
-            pause(false);
-            setAnswered(undefined);
-            if (introducing) setIntroMode("skip");
-            else go(chapters[chapter + 1]);
-          }}
-        >
-          <ChevronRight />
-        </button>
+        </div>
+        <nav aria-label="Lesson navigation">
+        {grouped && <button aria-label={!chapter && lesson.intro && !introducing ? "Replay introduction" : "Previous chapter"} disabled={introducing||(!chapter&&!lesson.intro)} onClick={()=>{
+          pause(false);setAnswered(undefined);trail.current={history:[]};
+          if(!chapter){go(0);setIntroMode("full")}else go(chapters[chapter-1]);
+        }}><ChevronLeft/></button>}
         <button
           ref={menuButton}
           aria-haspopup="dialog"
@@ -235,11 +228,27 @@ export function Player({
           <span className="shortName">{playerName.split(" ").at(-1)}</span>
           <small>
             {s.section
-              ? introducing ? "Introduction" : s.section
+              ? <><span>{introducing ? "Introduction" : s.section}</span> <b>{introducing?0:chapter+1} / {chapters.length}</b></>
               : (introducing ? 0 : index + 1) + " / " + lesson.scenes.length}
           </small>
           {grouped && <ChevronDown />}
         </button>
+        <button
+          aria-label={introducing ? "Skip intro" : practice && chapter === chapters.length-1 ? "Open practice" : grouped ? "Next chapter" : "Next scene"}
+          title={introducing ? "Skip intro" : practice && chapter === chapters.length-1 ? "Open practice" : grouped ? "Next chapter" : "Next scene"}
+          disabled={!introducing && chapter === chapters.length - 1 && !practice}
+          onClick={() => {
+            pause(false);
+            setAnswered(undefined);
+            if (introducing) setIntroMode("skip");
+            else if(chapter===chapters.length-1)practice?.(muted);
+            else go(chapters[chapter + 1]);
+          }}
+        >
+          <ChevronRight />
+        </button>
+        </nav>
+        <div className="navEnd">
         <button
           aria-label={paused ? "Resume lesson" : "Pause lesson"}
           title={paused ? "Resume lesson" : "Pause lesson"}
@@ -263,6 +272,7 @@ export function Player({
         >
           {muted ? <VolumeX /> : <Volume2 />}
         </button>
+        </div>
       </header>
       <progress
         aria-label="Lesson progress"
@@ -342,6 +352,7 @@ export function Player({
             <RotateCcw size={15} />
             {grouped ? "Restart chapter" : "Restart scene"}
           </button>
+          {practice && <button className="jumpPractice" onClick={()=>practice(muted)}>Practice · 3 positions <ChevronRight size={15}/></button>}
           <p>{lesson.sources}</p>
         </dialog>
       )}

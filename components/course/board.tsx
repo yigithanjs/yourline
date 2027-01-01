@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PromotionPicker } from "@/components/chess/promotion-picker";
 import { Chess } from "chess.js";
 import {
   Chessground,
@@ -22,7 +23,7 @@ export function Board({
   dim = false,
   cueTurn = false,
 }: {
-  shell?:React.RefObject<HTMLDivElement|null>;
+  shell?: React.RefObject<HTMLDivElement | null>;
   ground?: React.RefObject<ChessgroundApi | null>;
   fen: string;
   side: "white" | "black";
@@ -37,7 +38,11 @@ export function Board({
   const host = useRef<HTMLDivElement>(null),
     api = useRef<ChessgroundApi | null>(null);
   const initial = useRef({ fen, orientation: side });
-  const [choices, setChoices] = useState<string[]>([]);
+  const [choices, setChoices] = useState<{
+    to: string;
+    fen: string;
+    legal: string[];
+  }>();
   const move = useRef(onMove),
     draw = useRef(onDraw);
   useLayoutEffect(() => {
@@ -76,6 +81,7 @@ export function Board({
   }, [ground]);
   const active = !!onMove;
   useLayoutEffect(() => {
+    if (choices && choices.fen === fen && active) return;
     const ch = new Chess(fen),
       dests = new Map<Key, Key[]>();
     if (active)
@@ -100,17 +106,17 @@ export function Board({
               .moves({ verbose: true })
               .filter((m) => m.from === a && m.to === b)
               .map((m) => m.san);
-            if (legal.length > 1) setChoices(legal);
+            if (legal.length > 1) setChoices({ to: b, fen, legal });
             else if (legal[0]) move.current?.(legal[0]);
           },
         },
       },
     });
     api.current?.setShapes([]);
-  }, [fen, side, last, active]);
+  }, [fen, side, last, active, choices]);
   const serialized = JSON.stringify(marks);
   useEffect(() => {
-    const shapes = (JSON.parse(serialized) as DrawShape[]).map(shape =>
+    const shapes = (JSON.parse(serialized) as DrawShape[]).map((shape) =>
       shape.piece ? { orig: shape.orig, piece: shape.piece } : shape,
     );
     if (draw.current) api.current?.setShapes(shapes);
@@ -120,24 +126,27 @@ export function Board({
     <div
       ref={shell}
       className={"courseBoard" + (dim ? " alternate" : "")}
-      data-your-turn={cueTurn && active && !choices.length ? "" : undefined}
+      data-your-turn={cueTurn && active && !choices ? "" : undefined}
     >
       <div ref={host} />
       {children}
-      {choices.length > 0 && (
-        <div className="promote">
-          {choices.map((san) => (
-            <button
-              key={san}
-              onClick={() => {
-                setChoices([]);
-                onMove?.(san);
-              }}
-            >
-              {san}
-            </button>
-          ))}
-        </div>
+      {choices && choices.fen === fen && active && (
+        <PromotionPicker
+          ground={api}
+          orientation={side}
+          color={fen.split(" ")[1] === "w" ? "white" : "black"}
+          to={choices.to}
+          onCancel={() => {
+            setChoices(undefined);
+          }}
+          onSelect={(piece) => {
+            const san = choices.legal.find((m) =>
+              m.includes("=" + piece.toUpperCase()),
+            );
+            setChoices(undefined);
+            if (san) onMove?.(san);
+          }}
+        />
       )}
     </div>
   );

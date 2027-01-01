@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("historical replies, retry and the next game work without installing Maia", async ({
   page,
 }) => {
-  test.setTimeout(50000);
+  test.setTimeout(75000);
   await page.goto("/learn/philidor/practice?quiet=1");
   const board = page.locator("cg-board").first();
   await expect(page.getByText(/with his back to the boards/)).toBeVisible();
@@ -56,11 +56,31 @@ test("historical replies, retry and the next game work without installing Maia",
   ).toBeVisible();
   const range = notation.locator('[data-part="index"][data-practice]');
   await expect(range).toHaveText(["14", "15"]);
+  await board.hover();
+  await page.mouse.wheel(0, -120);
+  await expect(notation.locator(".active")).toContainText("b4");
+  await page.waitForTimeout(100);
+  await page.mouse.wheel(0, 120);
+  await expect(notation.locator(".active")).toContainText("b5");
   await page.locator(".practiceBar").getByText(/Next/).click();
   await expect(page.getByText(/without his f-pawn/)).toBeVisible();
+  await expect(page.locator("cg-board")).toHaveCount(1);
   for (const m of ["g8f6", "d7d5", "f6d5"]) await move(m);
   await expect(range).toHaveText(["5", "6", "7"]);
   await expect(
     notation.locator('[data-part="move"][data-practice]'),
   ).toHaveText(["Nf6", "h3", "d5", "exd5", "Nxd5"]);
+
+  await page.getByRole("button", { name: "Previous position" }).click();
+  await expect(range).toHaveText(["14", "15"]);
+  await page.getByRole("button", { name: "Next position" }).click();
+  await expect(range).toHaveText(["5", "6", "7"]);
+  await page.getByRole("button", { name: "Next position" }).click();
+  await expect(page.locator("cg-board")).toHaveCount(1);
+  for (const m of ["f7f5", "g8f6", "d8e7"]) await move(m);
+  await expect(page.locator(".practiceAward")).toBeVisible();
+  await expect(notation.locator(".active")).toContainText("Qe7");
+  await expect(page.getByText("Analyze your lines")).toHaveCount(0);
+  await page.locator(".practiceNext").click();
+  await expect(page).toHaveURL(/dashboard/);
 });

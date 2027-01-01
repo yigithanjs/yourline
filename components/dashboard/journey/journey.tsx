@@ -408,6 +408,7 @@ export function Journey({ showOpenings = false }: { showOpenings?: boolean }) {
                     />
                   )}
                 </div>
+                {p.id==="philidor" && live.includes(p.id) && <button className="startOver" onClick={()=>router.push("/learn/philidor/practice")}>Practice</button>}
                 {partial && (
                   <button className="startOver" onClick={() => router.push("/learn/" + p.id + "?start=beginning")}>
                     Start over

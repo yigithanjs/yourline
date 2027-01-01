@@ -2727,8 +2727,8 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
   }, [currentFen, orientation, handleBoardAfter, embeddedGround]);
 
   useEffect(() => {
-    updateBoardState();
-  }, [updateBoardState]);
+    if (!promotionRequest) updateBoardState();
+  }, [updateBoardState,promotionRequest]);
 
   useEffect(() => {
     if (!engineEnabled) {
@@ -3626,6 +3626,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (promotionRequest) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true']"))
         return;
@@ -3668,6 +3669,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
   }, [
     canNext,
     canPrev,
+    promotionRequest,
     handleJumpFirst,
     handleJumpLast,
     handleNext,
@@ -3675,11 +3677,11 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
   ]);
 
   useEffect(() => {
-    const boardShell = boardShellRef.current;
-    if (!boardShell) return;
+    const boardShell = embeddedGround?.current?.state.dom.elements.board.closest<HTMLElement>(".cg-wrap") ?? boardShellRef.current;
+    if (!boardShell || promotionRequest) return;
 
     const handler = (event: WheelEvent) => {
-      if (isEditableWheelTarget(event.target)) return;
+      if (event.ctrlKey || event.metaKey || isEditableWheelTarget(event.target)) return;
       const direction = resolveWheelDirection(event.deltaY);
       if (!direction) return;
       event.preventDefault();
@@ -3703,7 +3705,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
     return () => {
       boardShell.removeEventListener("wheel", handler);
     };
-  }, [canNext, canPrev, moveCursor]);
+  }, [canNext, canPrev, moveCursor,embeddedGround,promotionRequest]);
 
   const analysisDisplayFrame = useMemo(() => {
     if (!analysisFrame) return null;
@@ -4201,7 +4203,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
       )}
 
       <PromotionPicker
-        open={Boolean(promotionRequest)}
+        ground={cgRef} to={promotionRequest?.to} orientation={orientation}
         color={turnFromFen(currentFen) === "w" ? "white" : "black"}
         onSelect={handlePromotionSelect}
         onCancel={handlePromotionCancel}
