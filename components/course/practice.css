@@ -253,6 +253,12 @@ html:has(.course.practice) {
     grid-template-rows: var(--square) auto;
     row-gap: 12px;
   }
+  .practice .coach {
+    padding-inline-start: clamp(14px, 4vw - 20px, 56px);
+  }
+  .practice .coach p {
+    font-size:clamp(21px,1.65vw,30px);
+  }
   .practiceAnalysis .deskGrid > aside:first-of-type {
     height: 100%;
     contain: size;

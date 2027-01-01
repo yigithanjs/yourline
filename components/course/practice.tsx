@@ -425,11 +425,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
             />
           ) : (
             <div className="coach">
-              <small>
-                {free
-                  ? "Maia · 1800"
-                  : drill.opponent + " – Philidor, London " + drill.year}
-              </small>
+              {free && <small>Maia · 1800</small>}
               <div aria-live="polite">
                 {error ? (
                   <>
@@ -476,9 +472,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
                     <p>{drill.prompt}</p>
                     <div className="practiceGuide">
                       {!line.length
-                        ? index === 0
-                          ? "Play two moves, then compare your plan with Philidor’s."
-                          : "Play three moves as Black, then compare plans."
+                        ? `How would you continue as Black? Play ${index === 0 ? "two" : "three"} moves, then compare your plan with Philidor’s.`
                         : phase === "reaction"
                           ? "Your line is ready."
                           : phase === "waiting"

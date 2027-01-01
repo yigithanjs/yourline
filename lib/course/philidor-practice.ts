@@ -28,7 +28,7 @@ export const drills: Exercise[] = [
     year: "1783",
     start: 27,
     plies: 3,
-    prompt: "Bowdler has pushed his pawns deep into the centre. How would you play this position as Black?",
+    prompt: "In 1783, Philidor played three games at once with his back to the boards. Bowdler was one of his opponents.",
     principle: "Look at the pawns first.",
     explanation:
       "Have a look at White’s bishop. How’s it going to get out? Philidor closed the diagonal, and White had to bring the bishop all the way back.",
@@ -44,7 +44,7 @@ export const drills: Exercise[] = [
     start: 9,
     plies: 5,
     prompt:
-      "Philidor began this game without his f-pawn. How would you play against Leycester?",
+      "Five years later, Philidor played three games blindfold again. He even gave Leycester a head start by playing without his f-pawn.",
     principle: "Put two pawns in the centre.",
     explanation:
       "So why bother putting two pawns in the centre if White can take one? Well, look where Philidor’s knight ends up when White takes.",
@@ -58,7 +58,7 @@ export const drills: Exercise[] = [
     year: "1783",
     start: 7,
     plies: 5,
-    prompt: "Both sides have a pawn in the centre. What would you try against Brühl?",
+    prompt: "Remember the game against Bowdler? At the very same time, Philidor was playing this game against Count Brühl.",
     principle: "Keep your c- and f-pawns free.",
     explanation:
       "There’s the exchange Philidor wanted. White’s central pawn is gone. Philidor’s still got both of his, and his bishop’s out.",

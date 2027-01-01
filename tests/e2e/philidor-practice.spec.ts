@@ -6,6 +6,9 @@ test("historical replies, retry and the next game work without installing Maia",
   test.setTimeout(50000);
   await page.goto("/learn/philidor/practice?quiet=1");
   const board = page.locator("cg-board").first();
+  await expect(page.getByText(/with his back to the boards/)).toBeVisible();
+  await expect(page.locator(".coach small")).toHaveCount(0);
+  await expect(board.locator(".last-move")).toHaveCount(2);
   const move = async (uci: string) => {
     await expect(page.locator("[data-your-turn]")).toBeVisible();
     const box = (await board.boundingBox())!;
