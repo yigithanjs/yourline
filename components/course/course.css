@@ -664,3 +664,78 @@
 }
 .course header:has(.compactIndex) button { color: #c6b8a7; }
 .course header:has(.compactIndex) button:enabled:hover { color: #fff3da; }
+
+/* These notes live inside the board so they never displace the transcript. */
+.remember {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 24;
+  border-radius: inherit;
+  display: grid;
+  place-items: center;
+  font: clamp(13px, 3.35cqw, 23px)/1.2 Georgia, serif;
+  color: #ebdcc7;
+}
+.remember > div {
+  display: grid;
+  width: 86%;
+  gap: 1.15cqw;
+}
+.remember span {
+  justify-self: center;
+  font: italic 1.08em Georgia, serif;
+  color: #fff0d6;
+  text-shadow: 0 1px 5px #140b00;
+  margin-bottom: .14em;
+}
+.remember p {
+  margin: 0;
+  padding: .67em 1em;
+  border-radius: .45em;
+  background: #261f19f7;
+  box-shadow: inset 0 0 0 1px #ffedc91a, 0 4px 14px #150e0738;
+  text-wrap: balance;
+  text-align: center;
+}
+.remember p[aria-current=true] {
+  background: linear-gradient(110deg,#f8ebd3,#ead2ac);
+  color: #382819;
+}
+.remember[data-place=middle] { background: #160f0940; }
+.remember[data-place=lower] {
+  align-items: end;
+  padding-bottom: 3cqw;
+  background: linear-gradient(transparent 61%, #19110bcb);
+}
+.remember[data-place=upper] {
+  align-items: start;
+  padding-top: 1.5cqw;
+  background: linear-gradient(#19110bd9,transparent 41%);
+}
+.remember[data-place=upper] > div { width: 94%; gap: .75cqw; }
+.remember[data-place=upper] p { padding: .33em .6em; }
+.remember[data-place=recap] {
+  background: #19130ee8;
+  font-size: clamp(14px, 3.9cqw, 28px);
+}
+.remember[data-place=recap] > div { gap: 1.8cqw; }
+.remember[data-place=recap] span { margin-bottom: .55em; }
+@media (prefers-reduced-motion:no-preference) {
+  .remember:not([data-place=recap]), .remember[data-focus="-1"] {
+    animation: noteAppear .38s ease-out both;
+  }
+  .remember:not([data-place=recap]) p:last-child {
+    animation: noteArrive .52s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .remember[data-place=recap] p[aria-current=true] {
+    animation: noteLight .45s ease-out both;
+  }
+  .remember:is([data-place=middle],[data-place=lower])[data-done=true] {
+    animation: noteFade .45s ease both;
+  }
+  @keyframes noteFade { to {opacity:0} }
+  @keyframes noteAppear { from {opacity:0} }
+  @keyframes noteArrive { from {opacity:0; transform:translateY(2.4cqw)} }
+  @keyframes noteLight { from {filter:brightness(.65)} }
+}

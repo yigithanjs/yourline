@@ -33,6 +33,7 @@ import {
   playChessMoveSound,
   standardMoveSound,
 } from "@/lib/chess-move-sound";
+import { Remember } from "./remember";
 import { LessonReview } from "./lesson-review";
 import { MoveBadge } from "./move-badge";
 import { Board } from "./board";
@@ -368,6 +369,7 @@ export function Player({
           s={s}
           following={lesson.scenes[index + 1]}
           trail={trail}
+          courseId={lesson.id}
           sceneKey={index}
           startWithChoice={!!(
             previous === index - 1 &&
@@ -405,7 +407,7 @@ export function Player({
 }
 
 function Step({
-  following, trail, sceneKey, stopReading,
+  following, trail, sceneKey, stopReading, courseId,
   startWithChoice,
   remember,
   analyze,
@@ -422,6 +424,7 @@ function Step({
   stopReading: () => void;
   following?: Scene;
   trail: React.RefObject<CaptionTrail>;
+  courseId: string;
   sceneKey: number;
   startWithChoice: boolean;
   remember: (line: string[]) => void;
@@ -790,6 +793,10 @@ function Step({
               matched={!!userMove && !s.variation && follows(s.line, line)}
             />
           )}
+        {courseId === "philidor" && s.section && s.mode !== "play" && (
+          <Remember clip={s.audio} word={spoken ? Infinity : word}
+            paused={locked} muted={muted} effects={effects} />
+        )}
       </Board>
       <div className={s.section ? "coach chapterCoach" : "coach"}>
         {voice && (
