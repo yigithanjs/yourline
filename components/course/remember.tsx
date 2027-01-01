@@ -2,35 +2,30 @@ import { useEffect, useRef, type RefObject } from "react";
 import { getUnlockedAudioContext } from "@/lib/audio-unlock";
 
 const principles = [
-  "Pawns decide which pieces are strong.",
-  "Two central pawns give your pieces more room.",
-  "Keep the c- and f-pawns free to fight for the centre.",
+  "Look at the pawns first.",
+  "Put two pawns in the centre.",
+  "Keep your c- and f-pawns free.",
 ];
 
-// Anchor to the actual voice take so a reordered lesson keeps the same cues.
-type Cue = { count: number; at: number; place: "middle" | "lower" | "upper" | "recap"; focus: number };
-const cues: Record<string, Cue> = {
-  "/journey/philidor/line-1109.mp3": { count: 1, at: 9, place: "middle", focus: 0 },
-  "/journey/philidor/line-1201.mp3": { count: 2, at: 15, place: "lower", focus: 1 },
-  "/journey/philidor/line-1317.mp3": { count: 3, at: 13, place: "upper", focus: 2 },
-  "/journey/philidor/line-1701.mp3": { count: 3, at: 0, place: "recap", focus: -1 },
-  "/journey/philidor/line-1702.mp3": { count: 3, at: -1, place: "recap", focus: 0 },
-  "/journey/philidor/line-1703.mp3": { count: 3, at: -1, place: "recap", focus: 1 },
-  "/journey/philidor/line-1704.mp3": { count: 3, at: -1, place: "recap", focus: 2 },
+// Key by closing narration so editing a chapter cannot shift later cards.
+const endings: Record<string, number> = {
+  "/journey/philidor/line-1506.mp3": 1,
+  "/journey/philidor/line-1217.mp3": 2,
+  "/journey/philidor/line-1317.mp3": 3,
+  "/journey/philidor/line-1704.mp3": 0, // recap
 };
 
-export function Remember({clip, word, paused, muted, effects}: {
+export function Remember({clip, visible, paused, muted, effects}: {
   clip: string;
-  word: number;
+  visible: boolean;
   paused: boolean;
   muted: boolean;
   effects: RefObject<AudioContext | null>;
 }) {
-  const cue = cues[clip];
-  const visible = cue && word >= cue.at;
+  const count = endings[clip];
   const sound = useRef<AudioBuffer | null>(null);
   const played = useRef(false);
-  const arrival = cue && cue.place !== "recap";
+  const arrival = !!count;
   useEffect(() => {
     if (!arrival || muted) return;
     const controller = new AbortController();
@@ -56,13 +51,13 @@ export function Remember({clip, word, paused, muted, effects}: {
     return () => source.stop();
   }, [arrival, visible, effects, paused, muted]);
 
-  if (!cue || !visible) return null;
+  if (count === undefined || !visible) return null;
   return (
-    <aside className="remember" data-place={cue.place} data-focus={cue.focus} data-done={word === Infinity && !paused} aria-label="Remember">
+    <aside className="remember" data-recap={!arrival} aria-label="Remember">
       <div>
         <span>Remember</span>
-        {principles.slice(0, cue.count).map((text, i) => (
-          <p key={text} aria-current={cue.focus === i}>{text}</p>
+        {principles.slice(0, count || principles.length).map((text, i) => (
+          <p key={text} aria-current={count === i + 1}>{text}</p>
         ))}
       </div>
     </aside>

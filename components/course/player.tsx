@@ -581,6 +581,7 @@ function Step({
   const leavesScene = !returnsToGame ||
     (s.narratedReplay && (phase === "other" || s.historicalChoice || s.variation));
   const chapterEnd = !!s.section && leavesScene && following?.section !== s.section;
+  const showActions = Boolean(eligible && (!s.section || (chapterEnd && read)));
   const flowing = !!s.section && !chapterEnd;
   function proceed() {
     resume();
@@ -793,8 +794,8 @@ function Step({
               matched={!!userMove && !s.variation && follows(s.line, line)}
             />
           )}
-        {courseId === "philidor" && s.section && s.mode !== "play" && (
-          <Remember clip={s.audio} word={spoken ? Infinity : word}
+        {courseId === "philidor" && chapterEnd && s.mode !== "play" && (
+          <Remember clip={s.audio} visible={showActions}
             paused={locked} muted={muted} effects={effects} />
         )}
       </Board>
@@ -893,7 +894,7 @@ function Step({
         {flowing && advancing && (
           <AutoAdvance delay={reaction || feedback ? 1200 : 650} paused={locked} advance={proceed} />
         )}
-        {eligible && (!s.section || (chapterEnd && read)) && (
+        {showActions && (
           <div
             className="courseActions"
             data-flow={advancing && !s.section ? "next" : undefined}
