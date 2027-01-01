@@ -113,6 +113,9 @@ function LessonPage({ id }: { id: string }) {
       lesson={loaded.lesson}
       start={fromStart ? 0 : resume(progress.rows[id], total)}
       close={close}
+      practice={id === "philidor" && loaded.lesson.scenes.at(-1)?.section
+        ? (quiet) => router.push("/learn/philidor/practice" + (quiet ? "?quiet=1" : ""))
+        : undefined}
       report={(i) =>
         progress.report({
           lesson: id,

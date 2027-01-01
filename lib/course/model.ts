@@ -45,6 +45,7 @@ const scene = speech.extend({
   game: z
     .object({
       moves: z.array(z.string().min(1).max(12)).min(1).max(600),
+      root: z.string().max(140).optional(),
       startPly: z.number().int().nonnegative(),
       headers: z.record(z.string(), z.string().max(120)),
     })
@@ -191,12 +192,13 @@ export function validate(input: unknown): Lesson {
       const start = new Chess(s.fen);
       if (s.game) {
         const { moves, startPly } = s.game;
-        const game = position(DEFAULT_POSITION, moves);
+        const root = s.game.root ?? DEFAULT_POSITION;
+        const game = position(root, moves);
         if (
           s.mode !== "play" ||
           (startPly
             ? game.history({ verbose: true })[startPly - 1]?.after
-            : DEFAULT_POSITION) !== s.fen ||
+            : root) !== s.fen ||
           !s.line.every((m, j) => moves[startPly + j] === m)
         )
           throw Error("Game does not match the lesson position and moves");

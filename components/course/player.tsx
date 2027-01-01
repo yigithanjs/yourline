@@ -77,13 +77,14 @@ export function Player({
   startMuted = false,
   opening = "full",
   close,
-  report,
+  report, practice,
 }: {
   lesson: Lesson;
   start?: number;
   startMuted?: boolean;
   opening?: "full" | "joined" | "skip";
   close: () => void;
+  practice?: (muted: boolean) => void;
   report?: (index: number) => void;
 }) {
   const [introMode, setIntroMode] = useState(!start ? opening : "skip");
@@ -383,6 +384,7 @@ export function Player({
             setAnswered(index);
             save((old) => ({ ...old, [index]: line }));
           }}
+          practice={end && practice ? () => { report?.(index); practice(muted); } : undefined}
           analyze={
             end && lesson.scenes.some((x) => x.mode === "play")
               ? () => {
@@ -410,7 +412,7 @@ function Step({
   following, trail, sceneKey, stopReading, courseId,
   startWithChoice,
   remember,
-  analyze,
+  analyze, practice,
   s,
   name,
   muted,
@@ -428,6 +430,7 @@ function Step({
   sceneKey: number;
   startWithChoice: boolean;
   remember: (line: string[]) => void;
+  practice?: () => void;
   analyze?: () => void;
   s: Scene;
   name: string;
@@ -900,11 +903,15 @@ function Step({
             data-flow={advancing && !s.section ? "next" : undefined}
             data-paused={locked || undefined}
           >
-            <button className="go" onClick={proceed}>
+            {practice && read && !returnsToGame ? <>
+              <Invitation muted={muted} paused={locked}/>
+              <button className="go" onClick={practice}>Think like Philidor →</button>
+              <button onClick={proceed}>Back to path</button>
+            </> : <button className="go" onClick={proceed}>
               {end && !returnsToGame ? "Finish lesson"
                 : chapterEnd
                   ? "Continue to next chapter" : "Continue"} <span aria-hidden>→</span>
-            </button>
+            </button>}
             {analyze && !returnsToGame && read && (
               <button className="reviewLink" onClick={analyze}>
                 Analyze positions
@@ -1009,4 +1016,14 @@ function ChapterText({ scene, section, identity, trail, text, lit, preview, stop
       </div>
     </div>
   );
+}
+
+function Invitation({ muted, paused }: { muted: boolean; paused: boolean }) {
+  const voice = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const clip = voice.current!;
+    if (!paused && !muted && !clip.ended) void clip.play().catch(() => {});
+    return () => clip.pause();
+  }, [muted, paused]);
+  return <audio ref={voice} src="/journey/philidor/practice-0.mp3" />;
 }
