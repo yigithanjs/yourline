@@ -1,12 +1,9 @@
 "use client";
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import type { ChessgroundApi } from "@/components/chessboard/chessground-runtime";
 import { lessonStudies, type Study } from "@/lib/course/analysis";
-import {
-  drills,
-  practiceLesson,
-  sharedMoves,
-} from "@/lib/course/philidor-practice";
+import { practiceLesson, sharedMoves } from "@/lib/course/philidor-practice";
 import { analysisBoardMainAnnotationKey } from "@/lib/analysis-board-notation";
 import { Analysis } from "./lesson-review";
 
@@ -42,6 +39,7 @@ export function PracticeReview({
   studies,
   line,
   ground,
+  controls,
   meter,
   muted,
   advance,
@@ -50,6 +48,7 @@ export function PracticeReview({
   line: string[];
   studies: Map<number, Study>;
   ground: React.RefObject<ChessgroundApi | null>;
+  controls: React.RefObject<HTMLDivElement | null>;
   meter: React.RefObject<HTMLDivElement | null>;
   muted: boolean;
   advance: () => void;
@@ -94,36 +93,43 @@ export function PracticeReview({
         lessonPly={start}
         lessonEnd={start + line.length}
         reviewHeader={(cursor, jump) => (
-          <div className="studyBar">
-            <span>{drills[index].opponent}</span>
-            <div>
-              <button
-                aria-pressed={cursor.kind === "mainline"}
-                onClick={() =>
-                  jump(
-                    target({
-                      student: false,
-                      count: branch ? shared + 1 : line.length,
-                    }),
-                  )
-                }
-              >
-                {branch ? "Philidor" : "Same line"}
-              </button>
-              {branch && (
-                <button
-                  aria-pressed={
-                    cursor.kind === "variation" && cursor.lineId === branch.id
-                  }
-                  onClick={() =>
-                    jump(target({ student: true, count: shared + 1 }))
-                  }
-                >
-                  Your line
-                </button>
+          <div className="practiceBar">
+            <span>{practiceLesson.scenes[index].label}</span>
+            {controls.current &&
+              createPortal(
+                <div className="studyBar">
+                  <div>
+                    <button
+                      aria-pressed={cursor.kind === "mainline"}
+                      onClick={() =>
+                        jump(
+                          target({
+                            student: false,
+                            count: branch ? shared + 1 : line.length,
+                          }),
+                        )
+                      }
+                    >
+                      {branch ? "Philidor" : "Same line"}
+                    </button>
+                    {branch && (
+                      <button
+                        aria-pressed={
+                          cursor.kind === "variation" &&
+                          cursor.lineId === branch.id
+                        }
+                        onClick={() =>
+                          jump(target({ student: true, count: shared + 1 }))
+                        }
+                      >
+                        Your line
+                      </button>
+                    )}
+                  </div>
+                </div>,
+                controls.current,
               )}
-            </div>
-            <button onClick={advance}>
+            <button className="practiceNext" onClick={advance}>
               {index === 2 ? "Finish" : "Next"} →
             </button>
           </div>

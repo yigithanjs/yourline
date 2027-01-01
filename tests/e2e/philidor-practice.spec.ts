@@ -19,19 +19,23 @@ test("historical replies, retry and the next game work without installing Maia",
     }
   };
   await move("c5c4");
-  await expect(page.getByText(/Bowdler played b4/)).toBeVisible();
+  await expect(page.getByText(/Continue your plan/)).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("Move 1 of 2")).toBeVisible();
+  await expect(page.getByText(/Play two moves/)).toBeVisible();
   await move("c5c4");
-  await expect(page.getByText(/Bowdler played b4/)).toBeVisible();
+  await expect(page.getByText(/Continue your plan/)).toBeVisible();
   const original = await board.elementHandle();
   const bounds = await board.boundingBox();
   await move("a6a5");
   const notation = page.locator(".analysis-notation-tview:visible");
   await expect(notation.locator(".active")).toContainText("a5");
-  expect(await board.evaluate((node,initial) => node === initial, original)).toBe(true);
+  expect(
+    await board.evaluate((node, initial) => node === initial, original),
+  ).toBe(true);
   expect(await board.boundingBox()).toEqual(bounds);
-  await expect(page.getByRole("button",{name:"Back to path"})).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Back to path" }),
+  ).toBeVisible();
   await expect(notation).toContainText("The pawn on c4");
   await page.locator(".studyBar").getByText("Philidor").click();
   await expect(notation.locator(".active")).toContainText("b5");
@@ -39,14 +43,14 @@ test("historical replies, retry and the next game work without installing Maia",
   await expect(notation.locator(".active")).toContainText("a5");
   await page.getByRole("button", { name: "Try again" }).click();
   await move("c5c4");
-  await expect(page.getByText(/Bowdler played b4/)).toBeVisible();
+  await expect(page.getByText(/Continue your plan/)).toBeVisible();
   await move("b6b5");
   await expect(
     page.getByRole("img", { name: "Matched the master" }),
   ).toBeVisible();
   const range = notation.locator('[data-part="index"][data-practice]');
   await expect(range).toHaveText(["14", "15"]);
-  await page.locator(".studyBar").getByText(/Next/).click();
+  await page.locator(".practiceBar").getByText(/Next/).click();
   await expect(page.getByText(/without his f-pawn/)).toBeVisible();
   for (const m of ["g8f6", "d7d5", "f6d5"]) await move(m);
   await expect(range).toHaveText(["5", "6", "7"]);

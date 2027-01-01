@@ -8,6 +8,8 @@ import { DEFAULT_POSITION } from "chess.js";
 import { MoveBadge } from "./move-badge";
 import { practiceStudies, PracticeReview } from "./practice-review";
 import type { ChessgroundApi } from "@/components/chessboard/chessground-runtime";
+import { useBoardResize } from "@/lib/board-resize";
+import { BoardResizeHandle } from "@/components/chess/board-resize-handle";
 import { Board } from "./board";
 import { LessonReview } from "./lesson-review";
 import { useTrainingReply } from "@/components/quick-play/use-training-reply";
@@ -77,6 +79,13 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   const [retry, refresh] = useState(0);
   const { requestReply, cancelReply, replyDialog } = useTrainingReply();
   const { analyze } = useQuickPlayStockfish();
+  const shell = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const resize = useBoardResize({
+    enabled: true,
+    workspace: true,
+    boardElementRef: shell,
+  });
   const ground = useRef<ChessgroundApi | null>(null);
   const meter = useRef<HTMLDivElement>(null);
   const reviewing = phase === "analysis";
@@ -332,9 +341,11 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
             <RotateCcw />
           </button>
         )}
-        <span className="practiceTitle">
-          {free ? "The Philidor Defence" : "Think like Philidor"}
-        </span>
+        <div ref={controls} className="practiceTitle">
+          {!reviewing && (
+            <>{free ? "The Philidor Defence" : "Think like Philidor"}</>
+          )}
+        </div>
         <button
           aria-label={muted ? "Enable sound" : "Mute sound"}
           onClick={() => mute(!muted)}
@@ -361,8 +372,16 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
           <button onClick={exit}>Back to path</button>
         </section>
       ) : (
-        <section className="courseStage">
+        <section
+          className="courseStage"
+          style={
+            {
+              "--preferred": resize.boardShellStyle?.maxWidth,
+            } as React.CSSProperties
+          }
+        >
           <Board
+            shell={shell}
             ground={ground}
             key={index}
             fen={shown.fen()}
@@ -373,6 +392,11 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
             marks={[]}
             dim={!reviewing && !free && line.length > shared}
           >
+            <BoardResizeHandle
+              visible={resize.showResizeHandle}
+              dragging={resize.isResizing}
+              onPointerDown={resize.onResizeHandlePointerDown}
+            />
             <div className="practiceMeter" ref={meter} />
             {!free && !reviewing && (
               <MoveBadge
@@ -395,6 +419,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
               studies={studies}
               advance={advance}
               ground={ground}
+              controls={controls}
               meter={meter}
               muted={muted}
             />
@@ -403,12 +428,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
               <small>
                 {free
                   ? "Maia · 1800"
-                  : drill.opponent +
-                    " · London, " +
-                    drill.year +
-                    "  /  " +
-                    (index + 1) +
-                    " of 3"}
+                  : drill.opponent + " – Philidor, London " + drill.year}
               </small>
               <div aria-live="polite">
                 {error ? (
@@ -451,29 +471,31 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
                       </button>
                     </div>
                   </>
-                ) : phase === "reaction" ? (
-                  <p>Your line</p>
                 ) : (
                   <>
-                    <p>
+                    <p>{drill.prompt}</p>
+                    <div className="practiceGuide">
                       {!line.length
-                        ? drill.prompt
-                        : phase === "waiting"
-                          ? "Waiting for White…"
-                          : replyName +
-                            " played " +
-                            last?.san +
-                            ". How would you continue?"}
-                    </p>
-                    {canPlay && (
-                      <div className="movePrompt">
-                        <span>Your line</span>
-                        <span>
-                          Move {1 + Math.floor(line.length / 2)} of{" "}
-                          {Math.ceil(main.length / 2)}
-                        </span>
-                      </div>
-                    )}
+                        ? index === 0
+                          ? "Play two moves, then compare your plan with Philidor’s."
+                          : "Play three moves as Black, then compare plans."
+                        : phase === "reaction"
+                          ? "Your line is ready."
+                          : phase === "waiting"
+                            ? "Waiting for White…"
+                            : replyName === drill.opponent
+                              ? "Continue your plan as Black."
+                              : replyName +
+                                " replied. Continue your plan as Black."}
+                    </div>
+                    <div className="movePrompt" aria-label="Your moves">
+                      {Array.from(
+                        { length: Math.ceil(main.length / 2) },
+                        (_, i) => (
+                          <i key={i} data-filled={i * 2 < line.length} />
+                        ),
+                      )}
+                    </div>
                   </>
                 )}
               </div>

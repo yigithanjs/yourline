@@ -10,6 +10,7 @@ import type { DrawShape } from "chessground/draw";
 import type { Mark } from "@/lib/course/model";
 
 export function Board({
+  shell,
   ground,
   fen,
   side,
@@ -21,6 +22,7 @@ export function Board({
   dim = false,
   cueTurn = false,
 }: {
+  shell?:React.RefObject<HTMLDivElement|null>;
   ground?: React.RefObject<ChessgroundApi | null>;
   fen: string;
   side: "white" | "black";
@@ -116,6 +118,7 @@ export function Board({
   }, [serialized, fen, side, active]);
   return (
     <div
+      ref={shell}
       className={"courseBoard" + (dim ? " alternate" : "")}
       data-your-turn={cueTurn && active && !choices.length ? "" : undefined}
     >
