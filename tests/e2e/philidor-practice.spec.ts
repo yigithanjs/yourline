@@ -11,6 +11,8 @@ test("historical replies, retry and the next game work without installing Maia",
   await expect(board.locator(".last-move")).toHaveCount(2);
   const move = async (uci: string) => {
     await expect(page.locator("[data-your-turn]")).toBeVisible();
+    const played = page.locator(".movePrompt [data-filled=true]");
+    const count = await played.count();
     const box = (await board.boundingBox())!;
     for (const i of [0, 2]) {
       await board.click({
@@ -20,6 +22,7 @@ test("historical replies, retry and the next game work without installing Maia",
         },
       });
     }
+    await expect(played).toHaveCount(count + 1);
   };
   await move("c5c4");
   await expect(page.getByText(/Continue your plan/)).toBeVisible();
