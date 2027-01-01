@@ -45,6 +45,8 @@ export function Board({
       // A scene starts at its own position. Never animate from the initial array.
       ...initial.current,
       coordinates: true,
+      // A click should select the piece without centring it on the pointer.
+      draggable: { autoDistance: false, distance: 5 },
       movable: { free: false },
       premovable: { enabled: false },
       drawable: {
@@ -102,7 +104,9 @@ export function Board({
   }, [fen, side, last, active]);
   const serialized = JSON.stringify(marks);
   useEffect(() => {
-    const shapes = JSON.parse(serialized) as DrawShape[];
+    const shapes = (JSON.parse(serialized) as DrawShape[]).map(shape =>
+      shape.piece ? { orig: shape.orig, piece: shape.piece } : shape,
+    );
     if (draw.current) api.current?.setShapes(shapes);
     else api.current?.setAutoShapes(shapes);
   }, [serialized, fen, side, active]);

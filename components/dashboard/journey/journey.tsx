@@ -282,7 +282,7 @@ export function Journey({ showOpenings = false }: { showOpenings?: boolean }) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const router = useRouter();
   const [catalog, available] = useState<Record<string, number> | null>(null);
-  const live = Object.keys(catalog ?? {philidor: 1});
+  const live = Object.keys(catalog ?? {philidor: 2});
   const progress = useCourseProgress(catalog);
   function finished(id: string) {
     const row = progress?.rows[id];
@@ -297,7 +297,7 @@ export function Journey({ showOpenings = false }: { showOpenings?: boolean }) {
       void loadCatalog(ctrl.signal).then(result => {
         if (!ctrl.signal.aborted) available(result);
       }).catch(() => {
-        if (!ctrl.signal.aborted) available(previous => previous ?? {philidor: 1});
+        if (!ctrl.signal.aborted) available(previous => previous ?? {philidor: 2});
       });
     };
     refresh();

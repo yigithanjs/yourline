@@ -1,4 +1,10 @@
+import legacy from "../fixtures/philidor-v1.json";
+// Exercise the ungrouped player, branch badges and legacy controls using the original lesson.
 import { test, expect, type Page } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/course?id=philidor", route => route.fulfill({ json: legacy }));
+});
 
 test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
 

@@ -1,4 +1,10 @@
+import legacy from "../fixtures/philidor-v1.json";
+// Exercise the ungrouped player, branch badges and legacy controls using the original lesson.
 import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/course?id=philidor", route => route.fulfill({ json: legacy }));
+});
 
 test("only student moves get badges and the main game resumes automatically", async ({
   page,

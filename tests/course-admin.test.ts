@@ -115,7 +115,7 @@ it("keeps draft lessons private and reserves publishing and roles for the owner"
   expect(live.headers.get("X-Lesson-Revision")).toBe(String(revision));
   expect(await live.json()).toEqual(lesson);
   const catalog = await learner(new Request(url.replace("/admin", "?catalog")));
-  expect(await catalog.json()).toEqual({ philidor: 1, anderssen: revision });
+  expect(await catalog.json()).toEqual({ philidor: 2, anderssen: revision });
   expect((await post({ action: "publish", lesson, base: null })).status).toBe(
     409,
   );
