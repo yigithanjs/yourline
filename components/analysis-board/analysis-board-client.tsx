@@ -5,7 +5,7 @@ import { Bookmark, Check } from "lucide-react";
 import "./workspace.css";
 import { MAIA2_RATING_OPTIONS } from "@/lib/maia2/maia2-ratings";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Chess, Move } from "chess.js";
 import {
@@ -2116,7 +2116,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
     snapshotId,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
     const resizeHandleMedia = window.matchMedia("(min-width: 768px)");
     const mobileReviewMedia = window.matchMedia("(max-width: 900px)");

@@ -1,3 +1,4 @@
+import philidor from "../../lib/course/philidor.json";
 import { expect, test } from "@playwright/test";
 
 test("Narration keeps the same position still on every frame", async ({ page }) => {
@@ -69,4 +70,39 @@ test("Scrolling back pauses George and resume recentres the current paragraph", 
   await expect.poll(()=>window.evaluate(e=>e.scrollTop)).toBeLessThan(top);
   await resume.click();
   await expect.poll(()=>window.evaluate(e=>e.scrollTop)).toBe(top);
+});
+
+test("retry after feedback restores the question and replaces the first answer", async ({page}) => {
+  const scenes = philidor.scenes.slice(9,13);
+  await page.route("**/api/course?id=philidor", route => route.fulfill({
+    json: { ...philidor, scenes },
+  }));
+  await page.goto("/learn/philidor?start=1");
+  await page.getByRole("button", {name:"Skip intro"}).click();
+  const skipSpeech = async () => {
+    const audio = page.locator(".coach audio");
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.duration)).toBeGreaterThan(0);
+    await audio.evaluate((a: HTMLAudioElement) => { a.currentTime = a.duration - .1; });
+  };
+  await skipSpeech();
+  const board = page.locator(".courseBoard cg-board").first();
+  const move = async (target: string) => {
+    await expect(page.locator(".movePrompt")).toBeVisible();
+    const size = await board.evaluate(el => el.getBoundingClientRect().width / 8);
+    for (const square of ["d4", target]) {
+      await board.click({position: {
+        x: (square.charCodeAt(0) - 96.5) * size, y: (8.5 - Number(square[1])) * size,
+      }});
+    }
+  };
+  await move("e5");
+  const caption = page.locator(".chapterTrack [aria-live]");
+  await expect(caption).toContainText("That exchange");
+  await skipSpeech();
+  await expect(caption).toContainText("try D5");
+  await page.getByRole("button", {name:"Try another move"}).click();
+  await expect(caption).toContainText("Your turn");
+  await expect(page.locator(".chapterHistory")).not.toContainText("That exchange");
+  await move("d5");
+  await expect(caption).toContainText("Yes!");
 });

@@ -649,3 +649,18 @@
     white-space: nowrap;
   }
 }
+
+.course:has(.chapterCoach, .chapterIntro) header .compactIndex {
+  flex-direction: row;
+  gap: 6px;
+}
+.course header .compactIndex :is(.fullName, .shortName) { display: none; }
+.course header .compactIndex svg { width: 14px; opacity: .6; flex-shrink: 0; }
+.course:has(.chapterCoach, .chapterIntro) header .compactIndex small {
+  margin: 0;
+  color: #e4d7c6;
+  font: clamp(14px, 1.6vw, 18px)/1.15 Georgia, serif;
+  overflow-wrap: normal;
+}
+.course header:has(.compactIndex) button { color: #c6b8a7; }
+.course header:has(.compactIndex) button:enabled:hover { color: #fff3da; }

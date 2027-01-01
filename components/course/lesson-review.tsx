@@ -1,7 +1,7 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId, useRef } from "react";
 import dynamic from "next/dynamic";
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, X } from "lucide-react";
 import { lessonStudies, type Study } from "@/lib/course/analysis";
 import type { Lesson } from "@/lib/course/model";
 
@@ -31,18 +31,37 @@ export function LessonReview({
     [cache, index],
   );
   const current = games[index];
+  const menuId = useId();
+  const menu = useRef<HTMLDivElement>(null);
   return (
     <main className="lessonAnalysis">
       <header>
         <button aria-label="Leave lesson" onClick={close}>
           <X size={18} />
         </button>
-        {games.map(({ base }, i) => (
-          <button key={i} aria-pressed={i === index} onClick={() => pick(i)}>
-            {base}
+        <nav aria-label="Lesson positions">
+          <button aria-label="Previous position" disabled={!index} onClick={() => pick(index - 1)}>
+            <ChevronLeft size={17} />
           </button>
-        ))}
-        <button onClick={close}>Back to path</button>
+          <button className="reviewTitle" popoverTarget={menuId}>
+            <span>{current.base}</span>
+            <small>{index + 1} / {games.length}</small>
+            <ChevronDown size={14} />
+          </button>
+          <button aria-label="Next position" disabled={index === games.length - 1} onClick={() => pick(index + 1)}>
+            <ChevronRight size={17} />
+          </button>
+          <div className="positionList" ref={menu} popover="auto" id={menuId}>
+            {games.map(({ base }, i) => (
+              <button key={i} aria-current={i === index} onClick={() => {
+                menu.current?.hidePopover();
+                pick(i);
+              }}>
+                <small>{i + 1}</small>{base}
+              </button>
+            ))}
+          </div>
+        </nav>
       </header>
       <Analysis
         key={index}

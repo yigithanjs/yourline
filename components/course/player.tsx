@@ -1,6 +1,7 @@
 "use client";
 import { useLayoutEffect, useState, useEffect, useRef, useMemo } from "react";
 import {
+  ChevronDown,
   ChevronLeft,
   X,
   Volume2,
@@ -145,6 +146,7 @@ export function Player({
       localStorage.setItem(autoKey, auto ? "off" : "on");
     } catch {}
   }
+  const [answered, setAnswered] = useState<number>();
   function next() {
     pause(false);
     report?.(index);
@@ -156,7 +158,10 @@ export function Player({
         replay.section === s.section && index + 2 < lesson.scenes.length &&
         replay.line.length === 1 && s.line[0] === replay.line[0] &&
         attempts[index]?.[0] === replay.line[0];
-      go(index + (skipReplay ? 2 : 1));
+      const target = index + (skipReplay ? 2 : 1);
+      const upcoming = lesson.scenes[target];
+      if (upcoming.mode === "play" || upcoming.section !== s.section) setAnswered(undefined);
+      go(target);
     }
   }
   const trail = useRef<CaptionTrail>({ history: [] });
@@ -167,6 +172,28 @@ export function Player({
     !step.section || step.section !== all[i - 1]?.section ? [i] : []);
   const chapter = chapters.findLastIndex(i => i <= index);
   const introducing = !!lesson.intro && introMode !== "skip";
+  const retry = grouped && answered !== undefined && answered >= chapters[chapter] && answered <= index;
+  const within = grouped && index > chapters[chapter];
+  const backLabel = retry ? "Try another move" : within ? "Previous step"
+    : !introducing && !chapter && lesson.intro ? "Replay introduction"
+    : grouped ? "Previous chapter" : "Previous scene";
+  function back() {
+    pause(false);
+    setAnswered(undefined);
+    if (retry || within) {
+      // Only revisit scenes that were shown. A matching answer can skip a replay.
+      const history = trail.current.history;
+      const target = retry ? answered : history.findLast(item => item.scene < index)?.scene ?? index - 1;
+      trail.current.history = history.filter(item => item.scene < target);
+      trail.current.identity = undefined;
+      restart(r => r + 1);
+      go(target);
+    } else if (chapter === 0) {
+      trail.current = { history: [] };
+      go(0);
+      setIntroMode("full");
+    } else go(chapters[chapter - 1]);
+  }
   return (
     <div className="course">
       <header>
@@ -174,24 +201,12 @@ export function Player({
           <X />
         </button>
         <button
-          disabled={introducing || (!chapter && !lesson.intro)}
-          aria-label={
-            !introducing && !chapter && lesson.intro
-              ? "Replay introduction"
-              : grouped ? "Previous chapter" : "Previous scene"
-          }
-          title={
-            !introducing && !chapter && lesson.intro
-              ? "Replay introduction"
-              : grouped ? "Previous chapter" : "Previous scene"
-          }
-          onClick={() => {
-            pause(false);
-            if (chapter === 0) { trail.current = { history: [] }; go(0); setIntroMode("full"); }
-            else go(chapters[chapter - 1]);
-          }}
+          disabled={introducing || (!retry && !within && !chapter && !lesson.intro)}
+          aria-label={backLabel}
+          title={backLabel}
+          onClick={back}
         >
-          <ChevronLeft />
+          {retry ? <RotateCcw /> : <ChevronLeft />}
         </button>
         <button
           aria-label={introducing ? "Skip intro" : grouped ? "Next chapter" : "Next scene"}
@@ -199,6 +214,7 @@ export function Player({
           disabled={!introducing && chapter === chapters.length - 1}
           onClick={() => {
             pause(false);
+            setAnswered(undefined);
             if (introducing) setIntroMode("skip");
             else go(chapters[chapter + 1]);
           }}
@@ -208,7 +224,7 @@ export function Player({
         <button
           ref={menuButton}
           aria-haspopup="dialog"
-          className="courseIndex"
+          className={grouped ? "courseIndex compactIndex" : "courseIndex"}
           title={grouped ? "Chapters and sources" : "Scenes and sources"}
           aria-expanded={menu}
           onClick={() => show(!menu)}
@@ -220,6 +236,7 @@ export function Player({
               ? introducing ? "Introduction" : s.section
               : (introducing ? 0 : index + 1) + " / " + lesson.scenes.length}
           </small>
+          {grouped && <ChevronDown />}
         </button>
         <button
           aria-label={paused ? "Resume lesson" : "Pause lesson"}
@@ -282,6 +299,7 @@ export function Player({
               aria-current={introducing}
               onClick={() => {
                 pause(false);
+                setAnswered(undefined);
                 trail.current = { history: [] };
                 go(0);
                 setIntroMode("full");
@@ -299,6 +317,7 @@ export function Player({
               onClick={() => {
                 pause(false);
                 setIntroMode("skip");
+                setAnswered(undefined);
                 trail.current = { history: [] };
                 go(n);
                 restart(run + 1);
@@ -312,6 +331,7 @@ export function Player({
             onClick={() => {
               pause(false);
               trail.current = { history: [] };
+              setAnswered(undefined);
               if (grouped) go(chapters[chapter]);
               restart(run + 1);
               show(false);
@@ -348,7 +368,7 @@ export function Player({
           s={s}
           following={lesson.scenes[index + 1]}
           trail={trail}
-          sceneKey={run + "-" + index}
+          sceneKey={index}
           startWithChoice={!!(
             previous === index - 1 &&
             prior?.length === 1 &&
@@ -357,7 +377,10 @@ export function Player({
             s.fen === lesson.scenes[previous].fen &&
             prior[0] === s.line[0]
           )}
-          remember={(line) => save((old) => ({ ...old, [index]: line }))}
+          remember={(line) => {
+            setAnswered(index);
+            save((old) => ({ ...old, [index]: line }));
+          }}
           analyze={
             end && lesson.scenes.some((x) => x.mode === "play")
               ? () => {
@@ -399,7 +422,7 @@ function Step({
   stopReading: () => void;
   following?: Scene;
   trail: React.RefObject<CaptionTrail>;
-  sceneKey: string;
+  sceneKey: number;
   startWithChoice: boolean;
   remember: (line: string[]) => void;
   analyze?: () => void;
@@ -792,6 +815,7 @@ function Step({
         )}
         {s.section ? (
           <ChapterText
+            scene={sceneKey}
             key={s.section}
             stopReading={stopReading}
             paused={locked}
@@ -890,12 +914,13 @@ function Step({
 
 // Step remounts for a new board. Keep the last spoken paragraph across that
 // boundary so the outgoing and incoming words travel the same distance.
-type CaptionTrail = { section?: string; identity?: string; history: string[] };
+type CaptionTrail = { section?: string; identity?: string; history: { scene: number; text: string }[] };
 
-function ChapterText({ section, identity, trail, text, lit, preview, stopReading, paused }: {
+function ChapterText({ scene, section, identity, trail, text, lit, preview, stopReading, paused }: {
   stopReading: () => void;
   paused: boolean;
   section: string;
+  scene: number;
   identity: string;
   trail: React.RefObject<CaptionTrail>;
   text: string;
@@ -916,13 +941,13 @@ function ChapterText({ section, identity, trail, text, lit, preview, stopReading
       memory.identity = undefined;
     }
     if (!text) return;
-    if (memory.identity !== identity || memory.history.at(-1) !== text) {
-      memory.history.push(text);
+    if (memory.identity !== identity || memory.history.at(-1)?.text !== text) {
+      memory.history.push({ scene, text });
       memory.identity = identity;
     }
     prior.replaceChildren(...memory.history.slice(0,-1).map(copy => {
       const p = document.createElement("p");
-      p.textContent = copy;
+      p.textContent = copy.text;
       return p;
     }));
     const viewport = rail.parentElement!;
@@ -948,7 +973,7 @@ function ChapterText({ section, identity, trail, text, lit, preview, stopReading
       observer.disconnect();
       rail.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     };
-  }, [identity, section, text, trail]);
+  }, [scene, identity, section, text, trail]);
   useLayoutEffect(() => {
     const rail = track.current!;
     const viewport = rail.parentElement!;
