@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { lessonStudies, type Study } from "@/lib/course/analysis";
 import {
   drills,
@@ -35,20 +35,18 @@ export function practiceStudies() {
   );
 }
 
-export type Focus = { student: boolean; count: number };
+type Focus = { student: boolean; count: number };
 
 export function PracticeReview({
   index,
   studies,
   line,
-  focus,
   back,
   advance,
 }: {
   index: number;
   line: string[];
   studies: Map<number, Study>;
-  focus: Focus;
   back: () => void;
   advance: () => void;
 }) {
@@ -76,7 +74,7 @@ export function PracticeReview({
     return {
       ...saved,
       variationGroups: { ...study.variationGroups, ...saved.variationGroups },
-      cursor: target(focus),
+      cursor: target({ student: true, count: line.length }),
     };
   });
   return (
@@ -87,10 +85,11 @@ export function PracticeReview({
           studies.set(index, snapshot);
         }}
         lessonPly={start}
+        lessonEnd={start + line.length}
         reviewHeader={(cursor, jump) => (
           <div className="studyBar">
-            <button aria-label="Back to comparison" onClick={back}>
-              <ChevronLeft size={18} />
+            <button aria-label="Try again" onClick={back}>
+              <RotateCcw size={18} />
               <span>{drills[index].opponent}</span>
             </button>
             <div>
@@ -127,47 +126,5 @@ export function PracticeReview({
         )}
       />
     </main>
-  );
-}
-
-export function Comparison({
-  index,
-  line,
-  open,
-  ply,
-}: {
-  index: number;
-  line: string[];
-  open: (focus: Focus) => void;
-  ply?: number;
-}) {
-  const main = practiceLesson.scenes[index].line;
-  const shared = sharedMoves(index, line);
-  const same = shared === main.length;
-  const original = index === 0 && !same ? [...main, "Bb1"] : main;
-  return (
-    <div className="linePair">
-      {(same ? [false] : [true, false]).map((student) => (
-        <div key={String(student)} data-student={student}>
-          <span>{student ? "Your line" : same ? "Both" : "Philidor"}</span>
-          {(student ? line : original).map((san, i) => (
-            <button
-              key={i}
-              data-split={(!same && i === shared) || undefined}
-              aria-current={
-                (student
-                  ? ply === undefined && i === line.length - 1
-                  : ply === i + 1 ||
-                    (same && ply === undefined && i === line.length - 1)) ||
-                undefined
-              }
-              onClick={() => open({ student, count: i + 1 })}
-            >
-              {san}
-            </button>
-          ))}
-        </div>
-      ))}
-    </div>
   );
 }

@@ -68,7 +68,7 @@ export function LessonReview({
       <Analysis
         key={index}
         initial={cache.get(index) ?? current.study}
-        lessonPly={current.start}
+        lessonPly={current.start} lessonEnd={studies ? current.start+(attempts[index]?.length??0) : undefined}
         retain={retain}
       />
     </main>

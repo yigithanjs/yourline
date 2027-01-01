@@ -25,7 +25,6 @@ test("historical replies, retry and the next game work without installing Maia",
   await move("c5c4");
   await expect(page.getByText(/Bowdler played b4/)).toBeVisible();
   await move("a6a5");
-  await page.locator(".linePair").getByRole("button", { name: "a5" }).click();
   const notation = page.locator(".analysis-notation-tview:visible");
   await expect(notation.locator(".active")).toContainText("a5");
   await expect(notation).toContainText("The pawn on c4");
@@ -33,7 +32,6 @@ test("historical replies, retry and the next game work without installing Maia",
   await expect(notation.locator(".active")).toContainText("b5");
   await page.locator(".studyBar").getByText("Your line").click();
   await expect(notation.locator(".active")).toContainText("a5");
-  await page.getByRole("button", { name: "Back to comparison" }).click();
   await page.getByRole("button", { name: "Try again" }).click();
   await move("c5c4");
   await expect(page.getByText(/Bowdler played b4/)).toBeVisible();
@@ -41,13 +39,13 @@ test("historical replies, retry and the next game work without installing Maia",
   await expect(
     page.getByRole("img", { name: "Matched the master" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Analyze", exact: true }).click();
-  await expect(page.locator(".analysisDesk")).toBeVisible();
-  await page.getByRole("button", { name: "Back to comparison" }).click();
-  await expect(page.getByText(/whole line/)).toBeVisible();
-  await page.getByRole("button", { name: /See the idea/ }).click();
-  await page
-    .getByRole("button", { name: /Next position/ })
-    .click({ timeout: 12000 });
+  const range = notation.locator('[data-part="index"][data-practice]');
+  await expect(range).toHaveText(["14", "15"]);
+  await page.locator(".studyBar").getByText(/Next/).click();
   await expect(page.getByText(/without his f-pawn/)).toBeVisible();
+  for (const m of ["g8f6", "d7d5", "f6d5"]) await move(m);
+  await expect(range).toHaveText(["5", "6", "7"]);
+  await expect(
+    notation.locator('[data-part="move"][data-practice]'),
+  ).toHaveText(["Nf6", "h3", "d5", "exd5", "Nxd5"]);
 });

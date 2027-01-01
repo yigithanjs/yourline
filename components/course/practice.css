@@ -74,26 +74,6 @@
     margin-top: 10px;
   }
 }
-.linePair {
-  margin: 16px 0;
-  font: 15px system-ui;
-  font-variant-numeric: tabular-nums;
-}
-.linePair > div {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  --ink: #ffdb99;
-}
-.linePair > div[data-student="true"] {
-  --ink: #ffa78a;
-}
-.linePair span {
-  width: 5.2em;
-  color: var(--ink);
-  font-weight: 500;
-}
-.practice .linePair button,
 .studyBar button {
   color: #ebdac8;
   cursor: pointer;
@@ -103,14 +83,6 @@
   border-radius: 6px;
   font: inherit;
 }
-.practice .linePair button[data-split] {
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.practice .linePair button:hover,
-.practice .linePair button[aria-current="true"],
 .studyBar button:hover,
 .studyBar button[aria-pressed="true"] {
   background: #ffffff14;
@@ -149,12 +121,15 @@
   .studyBar > div button {
     padding-inline: 9px;
   }
-  .linePair {
-    font-size: clamp(12px, 3.55vw, 15px);
-    margin: 8px 0;
-  }
-  .practice .linePair button {
-    padding: 4px;
-    min-height: 32px;
-  }
+}
+.lessonAnalysis .tview2-column > [data-part="index"][data-practice] {
+  background: #624729;
+  color: #ffe1ab;
+  font-weight: 650;
+}
+.lessonAnalysis
+  .tview2-column
+  > [data-part="move"][data-practice]:not(.active) {
+  background: #f7bf6412;
+  color: #ffdda0;
 }

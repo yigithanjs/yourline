@@ -1496,7 +1496,7 @@ function useStockfish() {
   return { analyze, analyzeDeep, requestReady };
 }
 
-export function AnalysisBoardClient({initial,retain,lessonPly,book,reviewHeader}:{reviewHeader?:(cursor:CursorState, jump:(target:CursorState)=>void)=>React.ReactNode;book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number}={}) {
+export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,reviewHeader}:{reviewHeader?:(cursor:CursorState, jump:(target:CursorState)=>void)=>React.ReactNode;book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number;lessonEnd?:number}={}) {
   const { locale } = useUiLocale();
   const analysisText = useMemo(
     () => ANALYSIS_BOARD_COPY[locale] ?? ANALYSIS_BOARD_COPY.en,
@@ -3960,6 +3960,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book,reviewHeader}
       </div>
 
       <AnalysisBoardNotationPanel
+        practiceRange={lessonPly!==undefined && lessonEnd!==undefined ? [lessonPly+1,lessonEnd] : undefined}
         labels={analysisText}
         notationTree={notationTree}
         notationScrollRef={notationScrollRef}
