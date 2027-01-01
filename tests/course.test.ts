@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import seed from "@/lib/course/philidor.json";
+import seed from "./fixtures/philidor-v1.json";
 import {
   newLesson,
   parseOpening,

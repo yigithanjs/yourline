@@ -96,14 +96,15 @@ test("a first-time visitor can open, leave and resume Philidor by touch", async 
   await start.tap();
   await button(page, "Skip intro").tap();
   await button(page, "Mute voice").tap();
-  await expect(button(page, "Continue")).toBeInViewport();
-  await button(page, "Continue").tap();
-  await expect(page.locator(".courseIndex")).toContainText("2 /");
+  await expect(page.locator(".chapterWindow")).toBeInViewport();
+  await button(page, "Next chapter").tap();
+  await expect(page.locator(".courseIndex")).toContainText("Why the bishop");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("yourline.course.v2:guest:philidor:2")), {timeout:14000}).toBeTruthy();
   await fits();
   await button(page, "Leave lesson").tap();
   await portrait.tap();
   await button(page, "Continue lesson").tap();
-  await expect(page.locator(".courseIndex")).toContainText("2 /");
+  await expect(page.locator(".courseIndex")).toContainText("Why the bishop");
   await fits();
 });
 

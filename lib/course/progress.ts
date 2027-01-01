@@ -1,4 +1,5 @@
-import seed from "./philidor.json";
+// Checkpoints from the original 15-scene guest lesson.
+const legacyCheckpoints = { lesson: 9, end: 15 };
 
 export type Progress = { lesson: string; revision: number; reached: number; total: number };
 export type Catalog = Record<string, number>;
@@ -8,14 +9,14 @@ const key = (owner: Account, lesson: string, revision: number) =>
 
 function legacy(lesson: string, revision: number): Progress | undefined {
   // Old unscoped records have no verified owner. Never upload them to a login.
-  if (lesson !== seed.id || revision !== 1) return;
-  const total = seed.scenes.length;
+  if (lesson !== "philidor" || revision !== 1) return;
+  const total = legacyCheckpoints.end;
   let reached = Number(localStorage.getItem("yourline.course.philidor"));
   if (!Number.isInteger(reached) || reached > total || reached < 0) reached = 0;
   try {
     const stages = JSON.parse(localStorage.getItem("yourline.archive.philidor.v1") || "[]");
-    if (Array.isArray(stages)) seed.scenes.forEach((scene, i) => {
-      if (scene.checkpoint && stages.includes(scene.checkpoint)) reached = Math.max(reached, i + 1);
+    if (Array.isArray(stages)) Object.entries(legacyCheckpoints).forEach(([name, count]) => {
+      if (stages.includes(name)) reached = Math.max(reached, count);
     });
   } catch {}
   if (reached) return { lesson, revision, total, reached };

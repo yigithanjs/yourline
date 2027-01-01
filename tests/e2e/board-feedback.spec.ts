@@ -1,26 +1,24 @@
 import { expect, test } from "@playwright/test";
 
-test("Continue keeps the same position still on every frame", async ({ page }) => {
+test("Narration keeps the same position still on every frame", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yourline.course.autoAdvance", "off"));
   await page.goto("/learn/philidor");
   await page.getByRole("button", { name: "Skip intro" }).click();
-  await expect(page.locator(".courseIndex")).toContainText("1 /");
-  const button = page.getByRole("button", { name: "Continue", exact: true });
-  await expect(button).toBeVisible();
-  await page.waitForTimeout(350);
-  const frames = await button.evaluate(async el => {
+  const audio = page.locator(".coach audio");
+  await expect.poll(()=>audio.evaluate((a: HTMLAudioElement)=>a.duration)).toBeGreaterThan(0);
+  const frames = await audio.evaluate(async el => {
     const measure = () => Array.from(document.querySelectorAll(".courseBoard cg-board piece:not(.ghost)"))
       .map(piece => piece.className + ":" + (piece as HTMLElement).style.transform).sort().join("|");
     const results = [measure()];
-    (el as HTMLElement).click();
-    const until = performance.now() + 400;
+    (el as HTMLAudioElement).currentTime = (el as HTMLAudioElement).duration - .1;
+    const until = performance.now() + 1500;
     do {
       await new Promise(requestAnimationFrame);
       results.push(measure());
     } while (performance.now() < until);
     return [...new Set(results)];
   });
-  await expect(page.locator(".courseIndex")).toContainText("2 /");
+  await expect(page.locator(".chapterTrack [aria-live]")).toContainText("H6");
   expect(frames[0]).toContain("king");
   expect(frames).toHaveLength(1);
 });
@@ -52,4 +50,23 @@ test("analysis plays one decoded sample per move and a distinct capture", async 
   }
   expect(await page.evaluate(() => performance.getEntriesByType("resource")
     .filter(entry => entry.name.endsWith("/board-foley.wav")).length)).toBe(1);
+});
+
+test("Scrolling back pauses George and resume recentres the current paragraph", async ({page})=>{
+  await page.goto("/learn/philidor");
+  await page.getByRole("button",{name:"Skip intro"}).click();
+  const audio=page.locator(".coach audio");
+  await expect.poll(()=>audio.evaluate((a: HTMLAudioElement)=>a.duration)).toBeGreaterThan(0);
+  await audio.evaluate((a: HTMLAudioElement)=>a.currentTime=a.duration-.1);
+  const window=page.locator(".chapterWindow");
+  await expect(window.locator("[aria-live]")).toContainText("H6");
+  await window.hover();
+  const top=await window.evaluate(e=>e.scrollTop);
+  await page.mouse.wheel(0,-200);
+  const resume=page.getByRole("button",{name:"Resume lesson"});
+  await expect(resume).toBeVisible();
+  await expect(audio).toHaveJSProperty("paused",true);
+  await expect.poll(()=>window.evaluate(e=>e.scrollTop)).toBeLessThan(top);
+  await resume.click();
+  await expect.poll(()=>window.evaluate(e=>e.scrollTop)).toBe(top);
 });

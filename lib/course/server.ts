@@ -37,7 +37,7 @@ export async function readCourse(
 export async function published() {
   const { data, error } = await store().list("live", { limit: 100 });
   if (error) throw Error("Course storage unavailable");
-  const catalog: Record<string, number> = { philidor: 1 };
+  const catalog: Record<string, number> = { philidor: 2 };
   for (const file of data ?? []) {
     const id = file.name.replace(/\.json$/, "");
     if (master(id)) catalog[id] = Date.parse(file.updated_at) || 2;

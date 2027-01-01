@@ -40,11 +40,11 @@ test("guest can reach the mastery path and authentication form", async ({
   await page.getByRole("button", { name: "Play as Philidor" }).click();
   await expect(page).toHaveURL(/\/learn\/philidor$/);
   await page.getByRole("button", { name: "Skip intro" }).click();
-  await expect(page.locator(".coach p")).toContainText(/Philidor has Black/);
+  await expect(page.locator(".chapterTrack [aria-live]")).toContainText("Capablanca");
   await page.getByRole("button", { name: "Mute voice" }).click();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.locator(".coach p")).toContainText("White’s last move");
-  await page.getByRole("button", { name: "Previous scene" }).click();
+  await page.getByRole("button", { name: "Next chapter" }).click();
+  await expect(page.locator(".courseIndex")).toContainText("Why the bishop");
+  await page.getByRole("button", { name: "Previous chapter" }).click();
   await page.getByRole("button", { name: "Leave lesson" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 

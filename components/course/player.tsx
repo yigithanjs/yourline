@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useLayoutEffect, useState, useEffect, useRef, useMemo } from "react";
 import {
   ChevronLeft,
   X,
@@ -149,10 +149,23 @@ export function Player({
     pause(false);
     report?.(index);
     if (end) close();
-    else go(index + 1);
+    else {
+      const replay = lesson.scenes[index + 1];
+      const skipReplay = replay?.skipOnMatch && s.mode === "play" &&
+        replay.mode === "show" && replay.fen === s.fen &&
+        replay.section === s.section && index + 2 < lesson.scenes.length &&
+        replay.line.length === 1 && s.line[0] === replay.line[0] &&
+        attempts[index]?.[0] === replay.line[0];
+      go(index + (skipReplay ? 2 : 1));
+    }
   }
+  const trail = useRef<CaptionTrail>({ history: [] });
   if (review)
     return <LessonReview lesson={lesson} attempts={attempts} close={close} />;
+  const grouped = !!s.section;
+  const chapters = lesson.scenes.flatMap((step, i, all) =>
+    !step.section || step.section !== all[i - 1]?.section ? [i] : []);
+  const chapter = chapters.findLastIndex(i => i <= index);
   const introducing = !!lesson.intro && introMode !== "skip";
   return (
     <div className="course">
@@ -161,33 +174,33 @@ export function Player({
           <X />
         </button>
         <button
-          disabled={introducing || (!index && !lesson.intro)}
+          disabled={introducing || (!chapter && !lesson.intro)}
           aria-label={
-            !introducing && !index && lesson.intro
+            !introducing && !chapter && lesson.intro
               ? "Replay introduction"
-              : "Previous scene"
+              : grouped ? "Previous chapter" : "Previous scene"
           }
           title={
-            !introducing && !index && lesson.intro
+            !introducing && !chapter && lesson.intro
               ? "Replay introduction"
-              : "Previous scene"
+              : grouped ? "Previous chapter" : "Previous scene"
           }
           onClick={() => {
             pause(false);
-            if (index === 0) setIntroMode("full");
-            else go(index - 1);
+            if (chapter === 0) { trail.current = { history: [] }; go(0); setIntroMode("full"); }
+            else go(chapters[chapter - 1]);
           }}
         >
           <ChevronLeft />
         </button>
         <button
-          aria-label={introducing ? "Skip intro" : "Next scene"}
-          title={introducing ? "Skip intro" : "Next scene"}
-          disabled={!introducing && end}
+          aria-label={introducing ? "Skip intro" : grouped ? "Next chapter" : "Next scene"}
+          title={introducing ? "Skip intro" : grouped ? "Next chapter" : "Next scene"}
+          disabled={!introducing && chapter === chapters.length - 1}
           onClick={() => {
             pause(false);
             if (introducing) setIntroMode("skip");
-            else go(index + 1);
+            else go(chapters[chapter + 1]);
           }}
         >
           <ChevronRight />
@@ -196,14 +209,16 @@ export function Player({
           ref={menuButton}
           aria-haspopup="dialog"
           className="courseIndex"
-          title="Scenes and sources"
+          title={grouped ? "Chapters and sources" : "Scenes and sources"}
           aria-expanded={menu}
           onClick={() => show(!menu)}
         >
           <span className="fullName">{playerName}</span>
           <span className="shortName">{playerName.split(" ").at(-1)}</span>
           <small>
-            {introducing ? 0 : index + 1} / {lesson.scenes.length}
+            {s.section
+              ? introducing ? "Introduction" : s.section
+              : (introducing ? 0 : index + 1) + " / " + lesson.scenes.length}
           </small>
         </button>
         <button
@@ -213,7 +228,7 @@ export function Player({
         >
           {paused ? <Play /> : <Pause />}
         </button>
-        <button
+        {!grouped && <button
           aria-label="Auto-advance"
           aria-pressed={auto}
           className="advanceToggle"
@@ -221,7 +236,7 @@ export function Player({
           onClick={toggleAuto}
         >
           Auto <span aria-hidden="true" />
-        </button>
+        </button>}
         <button
           title={muted ? "Enable lesson audio" : "Mute lesson audio"}
           aria-label={muted ? "Enable voice" : "Mute voice"}
@@ -231,14 +246,15 @@ export function Player({
         </button>
       </header>
       <progress
-        value={introducing ? 0 : index + 1}
-        max={lesson.scenes.length}
+        aria-label="Lesson progress"
+        value={introducing ? 0 : chapter + 1}
+        max={chapters.length}
       />
       {menu && (
         <dialog
           ref={sceneDialog}
           className="chapters"
-          aria-label="Scenes and sources"
+          aria-label={grouped ? "Chapters and sources" : "Scenes and sources"}
           onCancel={() => show(false)}
           onClick={(event) => {
             if (event.target !== event.currentTarget) return;
@@ -266,6 +282,7 @@ export function Player({
               aria-current={introducing}
               onClick={() => {
                 pause(false);
+                trail.current = { history: [] };
                 go(0);
                 setIntroMode("full");
                 restart(run + 1);
@@ -275,29 +292,33 @@ export function Player({
               0. Introduction
             </button>
           )}
-          {lesson.scenes.map((step, n) => (
+          {chapters.map((n, i) => (
             <button
               key={n}
-              aria-current={!introducing && n === index}
+              aria-current={!introducing && i === chapter}
               onClick={() => {
                 pause(false);
                 setIntroMode("skip");
+                trail.current = { history: [] };
                 go(n);
+                restart(run + 1);
                 show(false);
               }}
             >
-              {n + 1}. {step.label}
+              {i + 1}. {lesson.scenes[n].section ?? lesson.scenes[n].label}
             </button>
           ))}
           <button
             onClick={() => {
               pause(false);
+              trail.current = { history: [] };
+              if (grouped) go(chapters[chapter]);
               restart(run + 1);
               show(false);
             }}
           >
             <RotateCcw size={15} />
-            Restart scene
+            {grouped ? "Restart chapter" : "Restart scene"}
           </button>
           <p>{lesson.sources}</p>
         </dialog>
@@ -314,7 +335,7 @@ export function Player({
           mute={mute}
           paused={menu || paused || hidden}
           pause={pause}
-          auto={auto}
+          auto={grouped || auto}
           close={close}
           done={() => {
             pause(false);
@@ -325,6 +346,17 @@ export function Player({
         <Step
           key={index + "-" + run}
           s={s}
+          following={lesson.scenes[index + 1]}
+          trail={trail}
+          sceneKey={run + "-" + index}
+          startWithChoice={!!(
+            previous === index - 1 &&
+            prior?.length === 1 &&
+            lesson.scenes[previous]?.historicalChoice &&
+            s.mode === "show" &&
+            s.fen === lesson.scenes[previous].fen &&
+            prior[0] === s.line[0]
+          )}
           remember={(line) => save((old) => ({ ...old, [index]: line }))}
           analyze={
             end && lesson.scenes.some((x) => x.mode === "play")
@@ -336,8 +368,9 @@ export function Player({
           }
           name={master(lesson.id)?.name.split(" ").at(-1) ?? "the master"}
           muted={muted}
-          auto={auto}
+          auto={grouped || auto}
           effects={effects}
+          stopReading={() => pause(true)}
           resume={() => pause(false)}
           hold={menu || paused || hidden}
           next={next}
@@ -349,6 +382,8 @@ export function Player({
 }
 
 function Step({
+  following, trail, sceneKey, stopReading,
+  startWithChoice,
   remember,
   analyze,
   s,
@@ -361,6 +396,11 @@ function Step({
   next,
   end,
 }: {
+  stopReading: () => void;
+  following?: Scene;
+  trail: React.RefObject<CaptionTrail>;
+  sceneKey: string;
+  startWithChoice: boolean;
   remember: (line: string[]) => void;
   analyze?: () => void;
   s: Scene;
@@ -373,10 +413,12 @@ function Step({
   next: () => void;
   end: boolean;
 }) {
-  const [line, play] = useState<string[]>([]),
+  const [line, play] = useState<string[]>(() => startWithChoice ? s.line.slice(0, 1) : []),
     [phase, set] = useState<
       "main" | "compare" | "other" | "match" | "branch" | "inspect" | "refute"
     >("main");
+  const [answer, selectAnswer] = useState<number>();
+  const feedback = answer === undefined ? undefined : s.answers?.[answer];
   const [spoken, finish] = useState(false),
     [word, point] = useState(-1),
     [blocked, block] = useState(false);
@@ -398,6 +440,7 @@ function Step({
         ? (partial ?? s.reactions?.[phase])
         : undefined;
   const speech: Speech =
+    feedback ??
     reactionSpeech ??
     (phase === "match"
       ? {
@@ -435,12 +478,15 @@ function Step({
   // A blank line introduces a new caption. Keep absolute word indices for board cues.
   let firstWord = 0;
   let afterWord = words.length;
-  if (voice && speech.text.includes("\n\n")) {
+  const paragraphs = speech.text.trim().split(/\n\s*\n/);
+  let paragraph = 0;
+  if ((voice || s.section) && paragraphs.length > 1) {
     const current = spoken ? words.length - 1 : Math.max(0, word);
-    for (const part of speech.text.trim().split(/\n\s*\n/)) {
+    for (const part of paragraphs) {
       afterWord = firstWord + part.trim().split(/\s+/).length;
       if (current < afterWord) break;
       firstWord = afterWord;
+      paragraph++;
     }
   }
   const marks =
@@ -487,7 +533,7 @@ function Step({
         (updated.length % 2 && (!reply || !ch.moves().includes(reply)))
       ) {
         set(
-          s.reactions && updated.length % 2 && !ch.isGameOver()
+          !s.historicalChoice && s.reactions && updated.length % 2 && !ch.isGameOver()
             ? "inspect"
             : "other",
         );
@@ -500,14 +546,19 @@ function Step({
   const reaction = phase === "branch" || phase === "other" || phase === "match";
   const returnsToGame =
     phase === "branch" || phase === "other" || phase === "refute";
-  const eligible = reaction || done || s.mode === "talk";
+  const waitingForAnswer = !!s.answers && !feedback;
+  const eligible = !waitingForAnswer && (reaction || done || s.mode === "talk");
   const read =
     !speaking || (voice && !blocked ? spoken : word >= words.length - 1);
   const advancing =
-    !asking && eligible && read && auto && (!end || returnsToGame);
+    !asking && eligible && read && (auto || !!s.section) && (!end || returnsToGame);
+  const leavesScene = !returnsToGame ||
+    (s.narratedReplay && (phase === "other" || s.historicalChoice || s.variation));
+  const chapterEnd = !!s.section && leavesScene && following?.section !== s.section;
+  const flowing = !!s.section && !chapterEnd;
   function proceed() {
     resume();
-    if (!returnsToGame || (phase === "other" && s.narratedReplay)) {
+    if (leavesScene) {
       next();
       return;
     }
@@ -639,6 +690,10 @@ function Step({
       a.pause();
     };
   }, [voice, locked, spoken, phase]);
+  // Keep the board playable, but let the coach finish setting up the question
+  // before cueing the student. Never hide the prompt if audio cannot start.
+  const promptReady = !s.section || !voice || muted || blocked || spoken ||
+    afterWord === words.length;
   const canPlay = asking && line.length % 2 === 0 && !locked;
   const caption = reactionSpeech
     ? ""
@@ -661,7 +716,7 @@ function Step({
   return (
     <div className="courseStage">
       <Board
-        cueTurn
+        cueTurn={promptReady}
         side={s.side}
         dim={alternate}
         fen={board.fen()}
@@ -678,6 +733,7 @@ function Step({
         }
       >
         {s.mode === "play" &&
+          !s.historicalChoice &&
           phase !== "compare" &&
           (phase !== "refute" || showingMistake) &&
           (asking || userMove) && (
@@ -712,10 +768,10 @@ function Step({
             />
           )}
       </Board>
-      <div className="coach">
+      <div className={s.section ? "coach chapterCoach" : "coach"}>
         {voice && (
           <audio
-            key={phase}
+            key={phase + (answer ?? "")}
             muted={muted}
             ref={audio}
             src={voice}
@@ -734,54 +790,189 @@ function Step({
             onError={() => block(true)}
           />
         )}
-        <p aria-live="polite">
-          {caption ||
-            (speaking &&
-              words.map(
-                (w, n) =>
-                  n >= firstWord &&
-                  n < afterWord && (
-                    <span
-                      key={n}
-                      className={
-                        voice && !muted && !spoken && !blocked && n > word
-                          ? "unread"
-                          : ""
-                      }
-                    >
-                      {w}{" "}
-                    </span>
-                  ),
-              ))}
-        </p>
+        {s.section ? (
+          <ChapterText
+            key={s.section}
+            stopReading={stopReading}
+            paused={locked}
+            section={s.section}
+            trail={trail}
+            identity={sceneKey + "-" + phase + "-" + answer + "-" + paragraph}
+            text={caption || (speaking ? paragraphs[paragraph] : asking ? "Your line" : "")}
+            preview={!caption && speaking ? paragraphs[paragraph + 1] ??
+              (s.mode !== "play" && !waitingForAnswer && !chapterEnd &&
+                !paragraphs[paragraph]?.endsWith("?") ? following?.text.split(/\n\s*\n/)[0] : "") : ""}
+            lit={voice && !muted && !spoken && !blocked && !caption ? word - firstWord : Infinity}
+          />
+        ) : <div className="captionRail" key={phase + ":" + answer}>
+          <div className="captionTurn" key={firstWord}>
+            {paragraph > 0 && (
+              <div aria-hidden="true" className="departingCaption"
+                data-copy={paragraphs[paragraph - 1]} />
+            )}
+            <p aria-live="polite">
+              {caption ||
+                (speaking &&
+                  words.map(
+                    (w, n) =>
+                      n >= firstWord &&
+                      n < afterWord && (
+                        <span
+                          key={n}
+                          className={
+                            voice && !muted && !spoken && !blocked && n > word
+                              ? "unread"
+                              : ""
+                          }
+                        >
+                          {w}{" "}
+                        </span>
+                      ),
+                  ))}
+            </p>
+          </div>
+          {voice && speaking && !caption && paragraphs.length > 1 && (
+            <div className="captionQueue" aria-hidden="true" key={"preview-" + paragraph}>
+              {paragraphs[paragraph + 1]}
+            </div>
+          )}
+        </div>}
+        {waitingForAnswer && read && (done || s.mode === "talk") && (
+          <div className="lessonAnswers" role="group" aria-label="Choose an answer">
+            {s.answers?.map((choice, i) => (
+              <button key={i} disabled={locked} onClick={() => {
+                point(-1);
+                finish(false);
+                block(false);
+                selectAnswer(i);
+              }}>
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        )}
         {asking && !locked && (
-          <div className={canPlay && !line.length ? "movePrompt" : "sr-only"}>
+          <div className={canPlay && promptReady && (s.section || !line.length) ? "movePrompt" : "sr-only"}>
             <span role="status">
               {canPlay ? "Your line" : "Opponent’s reply"}
             </span>
-            {canPlay && !line.length && <span>Move a piece</span>}
+            {canPlay && s.section ? <span>Move as {s.side === "white" ? "White" : "Black"}</span> : canPlay && !line.length && <span>Move a piece</span>}
           </div>
         )}
-        {eligible && (
+        {flowing && advancing && (
+          <AutoAdvance delay={reaction || feedback ? 1200 : 650} paused={locked} advance={proceed} />
+        )}
+        {eligible && (!s.section || (chapterEnd && read)) && (
           <div
             className="courseActions"
-            data-flow={advancing ? "next" : undefined}
+            data-flow={advancing && !s.section ? "next" : undefined}
             data-paused={locked || undefined}
           >
             <button className="go" onClick={proceed}>
-              {end && !returnsToGame ? "Finish lesson" : "Continue"}{" "}
-              <span aria-hidden>→</span>
+              {end && !returnsToGame ? "Finish lesson"
+                : chapterEnd
+                  ? "Continue to next chapter" : "Continue"} <span aria-hidden>→</span>
             </button>
             {analyze && !returnsToGame && read && (
               <button className="reviewLink" onClick={analyze}>
                 Analyze positions
               </button>
             )}
-            {advancing && (
+            {advancing && !s.section && (
               <AutoAdvance delay={2000} paused={locked} advance={proceed} />
             )}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+// Step remounts for a new board. Keep the last spoken paragraph across that
+// boundary so the outgoing and incoming words travel the same distance.
+type CaptionTrail = { section?: string; identity?: string; history: string[] };
+
+function ChapterText({ section, identity, trail, text, lit, preview, stopReading, paused }: {
+  stopReading: () => void;
+  paused: boolean;
+  section: string;
+  identity: string;
+  trail: React.RefObject<CaptionTrail>;
+  text: string;
+  lit: number;
+  preview: string;
+}) {
+  const track = useRef<HTMLDivElement>(null);
+  const previous = useRef<HTMLDivElement>(null);
+  const active = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const rail = track.current!;
+    const prior = previous.current!;
+    const current = active.current!;
+    const memory = trail.current;
+    if (memory.section !== section) {
+      memory.section = section;
+      memory.history = [];
+      memory.identity = undefined;
+    }
+    if (!text) return;
+    if (memory.identity !== identity || memory.history.at(-1) !== text) {
+      memory.history.push(text);
+      memory.identity = identity;
+    }
+    prior.replaceChildren(...memory.history.slice(0,-1).map(copy => {
+      const p = document.createElement("p");
+      p.textContent = copy;
+      return p;
+    }));
+    const viewport = rail.parentElement!;
+    const last = prior.lastElementChild as HTMLElement | null;
+    const layout = () => {
+      const height = viewport.clientHeight;
+      const center = (node: HTMLElement) => (height - node.offsetHeight) / 2 - node.offsetTop;
+      viewport.scrollTop = -center(current);
+      return last ? center(last) - center(current) : 0;
+    };
+    const from = layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(rail.parentElement!);
+    observer.observe(current);
+    if (last && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const timing = { duration: 860, easing: "cubic-bezier(.33,0,.2,1)" };
+      rail.animate([{ transform: "translateY(" + from + "px)" },
+        { transform: "translateY(0)" }], timing);
+      last.animate([{ opacity: 1 }, { opacity: .35 }], timing);
+      current.animate([{ opacity: .42 }, { opacity: 1 }], timing);
+    }
+    return () => {
+      observer.disconnect();
+      rail.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    };
+  }, [identity, section, text, trail]);
+  useLayoutEffect(() => {
+    const rail = track.current!;
+    const viewport = rail.parentElement!;
+    const p = active.current!;
+    if (paused) {
+      rail.getAnimations({subtree:true}).forEach(a => a.cancel());
+    } else {
+      viewport.scrollTop = p.offsetTop - (viewport.clientHeight - p.offsetHeight) / 2;
+    }
+  }, [paused]);
+  return (
+    <div className="chapterWindow" tabIndex={0} role="region" aria-label="Chapter transcript"
+      onWheel={e => { if (e.deltaY) stopReading(); }}
+      onTouchMove={stopReading}
+      onPointerDown={e => {if (e.target === e.currentTarget) stopReading();}}
+      onKeyDown={e => {if (["ArrowUp","ArrowDown","PageDown","PageUp","Home","End"].includes(e.key)) stopReading();}}
+    >
+      <div ref={track} className="chapterTrack">
+        <div ref={previous} className="chapterHistory" />
+        <p ref={active} aria-live="polite">
+          {text.split(/\s+/).map((w, n) =>
+            <span key={n} className={n > lit ? "unread" : ""}>{w} </span>)}
+        </p>
+        <p aria-hidden="true">{preview}</p>
       </div>
     </div>
   );

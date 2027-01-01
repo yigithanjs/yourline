@@ -7,6 +7,10 @@ export const master = (id: string) => masters.find((p) => p.id === id);
 const square = z.string().regex(/^[a-h][1-8]$/);
 const shape = z.object({
   orig: square,
+  piece: z.object({
+    color: z.enum(["white", "black"]),
+    role: z.enum(["pawn", "knight", "bishop", "rook", "queen", "king"]),
+  }).optional(),
   dest: square.optional(),
   brush: z.enum(["green", "red", "blue", "yellow"]),
 });
@@ -30,6 +34,7 @@ const speech = z.object({
 const moves = z.array(z.string().min(1).max(12)).max(150);
 const branch = speech.extend({ line: moves.min(1), retry: z.boolean() });
 const scene = speech.extend({
+  section: z.string().trim().min(1).max(64).optional(),
   label: z.string().min(1).max(90),
   fen: z.string().max(140),
   side: z.enum(["white", "black"]),
@@ -44,6 +49,12 @@ const scene = speech.extend({
       headers: z.record(z.string(), z.string().max(120)),
     })
     .optional(),
+  answers: z.array(speech.extend({
+    label: z.string().trim().min(1).max(145),
+    correct: z.boolean(),
+  })).min(2).max(4).optional(),
+  skipOnMatch: z.boolean().optional(),
+  historicalChoice: z.boolean().optional(),
   narratedReplay: z.boolean().optional(),
   partial: z.array(speech).max(75).optional(),
   familiar: speech
@@ -227,6 +238,17 @@ export function validate(input: unknown): Lesson {
           )
         )
           throw Error("Check alternate narration timing");
+      }
+      if (s.answers) {
+        if (s.mode === "play" || s.answers.filter(a => a.correct).length !== 1)
+          throw Error("Use one correct answer on a demonstration or explanation");
+        for (const a of s.answers) {
+          const count = a.text.trim().split(/\s+/).length;
+          if (!a.text.trim() || a.cues.some(c => c.word >= count) ||
+              (a.times.length && a.times.length !== count) ||
+              a.times.some((v, j) => j > 0 && v < a.times[j - 1]))
+            throw Error("Check the answer feedback and its timing");
+        }
       }
       const lines = [s, ...s.branches];
       for (const [n, item] of lines.entries()) {

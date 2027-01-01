@@ -1,0 +1,2371 @@
+{
+  "version": 1,
+  "id": "philidor",
+  "title": "How pawns shape a plan",
+  "sources": "Brühl, London 1783 · Atwood, London 1794. Game scores via PGN Mentor. Commentary by Yourline, narrated by George. Illustrative lines include the knight defense, kingside castling and the improvement against Atwood. Checked with Stockfish 17.1.",
+  "intro": {
+    "year": 1749,
+    "audio": "/journey/philidor/line-40.mp3",
+    "fen": "rnbqkbnr/pp3ppp/4p3/3pP3/3P4/8/PP3PPP/RNBQKBNR b KQkq - 0 5",
+    "side": "white",
+    "joinAt": 2,
+    "frames": [
+      {
+        "text": "Let’s go back to seventeen forty-nine.",
+        "times": [
+          0.124,
+          0.445,
+          0.608,
+          0.859,
+          0.997,
+          1.575
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "A French composer named François-André Philidor has just published a book about chess.",
+        "times": [
+          3.332,
+          3.495,
+          3.847,
+          4.474,
+          4.775,
+          5.892,
+          6.771,
+          6.984,
+          7.223,
+          7.637,
+          7.713,
+          7.988,
+          8.277
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "When you look at a position, what’s the first thing you think about?",
+        "times": [
+          9.711,
+          9.937,
+          10.075,
+          10.263,
+          10.376,
+          10.451,
+          11.576,
+          11.838,
+          11.977,
+          12.252,
+          12.429,
+          12.579,
+          12.818
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Where to develop a piece?",
+        "times": [
+          14.541,
+          14.866,
+          14.98,
+          15.407,
+          15.481
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Whether you can attack the king?",
+        "times": [
+          17.177,
+          17.518,
+          17.644,
+          17.795,
+          18.196,
+          18.322
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Well, Philidor liked to start somewhere else.",
+        "times": [
+          20.029,
+          20.686,
+          21.238,
+          21.476,
+          21.589,
+          21.916,
+          22.292
+        ],
+        "view": "portrait"
+      },
+      {
+        "text": "Pawns.",
+        "times": [
+          24.006
+        ],
+        "view": "pawn"
+      },
+      {
+        "text": "He called them the soul of chess.",
+        "times": [
+          26.089,
+          26.265,
+          26.529,
+          26.717,
+          26.867,
+          27.244,
+          27.357
+        ],
+        "view": "pawn"
+      },
+      {
+        "text": "Think about the decisions you make in a game.",
+        "times": [
+          28.825,
+          29.114,
+          29.377,
+          29.503,
+          30.055,
+          30.194,
+          30.431,
+          30.545,
+          30.632
+        ],
+        "view": "pawn"
+      },
+      {
+        "text": "Where would you like your knights to be?",
+        "times": [
+          32.2,
+          32.45,
+          32.627,
+          32.764,
+          32.99,
+          33.166,
+          33.48,
+          33.618
+        ],
+        "view": "knight"
+      },
+      {
+        "text": "How much can your bishops actually do?",
+        "times": [
+          35.3,
+          35.552,
+          35.828,
+          35.991,
+          36.154,
+          36.593,
+          37.146
+        ],
+        "view": "bishop"
+      },
+      {
+        "text": "Which files should your rooks occupy?",
+        "times": [
+          38.966,
+          39.292,
+          39.731,
+          39.957,
+          40.145,
+          40.447
+        ],
+        "view": "rook"
+      },
+      {
+        "text": "Even the question of where to attack.",
+        "times": [
+          42.535,
+          42.799,
+          42.925,
+          43.339,
+          43.427,
+          43.64,
+          43.766
+        ],
+        "view": "all"
+      },
+      {
+        "text": "So much depends on where the pawns stand.",
+        "times": [
+          45.231,
+          45.457,
+          45.708,
+          46.222,
+          46.361,
+          46.611,
+          46.737,
+          47.164
+        ],
+        "view": "pawn"
+      },
+      {
+        "text": "And that gave Philidor a rather useful way of making a plan.",
+        "times": [
+          48.866,
+          49.067,
+          49.306,
+          49.619,
+          50.172,
+          50.284,
+          50.635,
+          51.051,
+          51.301,
+          51.427,
+          51.765,
+          51.841
+        ],
+        "view": "all"
+      },
+      {
+        "text": "Before deciding what to do with his pieces, he’d look at what he could change with his pawns.",
+        "times": [
+          53.259,
+          53.676,
+          54.215,
+          54.39,
+          54.517,
+          54.679,
+          54.855,
+          55.005,
+          56.128,
+          56.342,
+          56.568,
+          56.668,
+          56.856,
+          56.957,
+          57.157,
+          57.534,
+          57.709,
+          57.872
+        ],
+        "view": "all"
+      },
+      {
+        "text": "Let’s see what that meant in an actual game.",
+        "times": [
+          59.692,
+          59.955,
+          60.119,
+          60.294,
+          60.546,
+          60.871,
+          60.996,
+          61.11,
+          61.524
+        ],
+        "view": "all"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "text": "London, seventeen eighty-three. Philidor has Black against Count Brühl.\n\nLet’s take a look at the position. Material is equal.\n\nWhite has developed just one minor piece, this bishop. Philidor already has a bishop and a knight in play.",
+      "times": [
+        0.122,
+        0.672,
+        1.204,
+        2.668,
+        3.237,
+        3.41,
+        3.731,
+        4.101,
+        4.385,
+        5.783,
+        6.067,
+        6.264,
+        6.327,
+        6.499,
+        6.585,
+        6.697,
+        7.996,
+        8.589,
+        8.749,
+        10.111,
+        10.457,
+        10.605,
+        11.075,
+        11.371,
+        11.618,
+        11.939,
+        12.639,
+        12.885,
+        14.072,
+        14.591,
+        15.011,
+        15.208,
+        15.282,
+        15.703,
+        15.912,
+        15.998,
+        16.271,
+        16.407
+      ],
+      "audio": "/journey/philidor/line-41.mp3",
+      "cues": [
+        {
+          "word": 25,
+          "marks": [
+            {
+              "orig": "c4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 32,
+          "marks": [
+            {
+              "orig": "f5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 35,
+          "marks": [
+            {
+              "orig": "f5",
+              "brush": "blue"
+            },
+            {
+              "orig": "f6",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "Brühl · The position",
+      "fen": "rn1qkb1r/pp4pp/2pp1n2/4pb2/2BP4/2P5/PP2QPPP/RNB1K1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "talk",
+      "variation": false,
+      "pace": 1950,
+      "auto": true,
+      "line": [],
+      "branches": [],
+      "success": ""
+    },
+    {
+      "text": "But White’s last move creates a problem. The pawn on d4 attacks the pawn on e5.\n\nWhy can’t Philidor just take it?\n\nBecause moving off the file would expose his king to the white queen.",
+      "times": [
+        0.122,
+        0.297,
+        0.655,
+        0.989,
+        1.284,
+        1.656,
+        1.742,
+        2.935,
+        3.082,
+        3.403,
+        3.551,
+        4.107,
+        4.526,
+        4.651,
+        4.997,
+        5.157,
+        6.692,
+        6.972,
+        7.243,
+        7.713,
+        7.923,
+        8.232,
+        9.679,
+        10.023,
+        10.369,
+        10.591,
+        10.728,
+        11.049,
+        11.234,
+        11.728,
+        11.901,
+        12.185,
+        12.308,
+        12.432,
+        12.716
+      ],
+      "audio": "/journey/philidor/line-42.mp3",
+      "cues": [
+        {
+          "word": 2,
+          "marks": [
+            {
+              "orig": "d4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 11,
+          "marks": [
+            {
+              "orig": "d4",
+              "dest": "e5",
+              "brush": "red"
+            }
+          ]
+        },
+        {
+          "word": 16,
+          "marks": [
+            {
+              "orig": "e5",
+              "brush": "red"
+            }
+          ]
+        },
+        {
+          "word": 23,
+          "marks": [
+            {
+              "orig": "e2",
+              "dest": "e8",
+              "brush": "red"
+            },
+            {
+              "orig": "e5",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "The challenge on e5",
+      "fen": "rn1qkb1r/pp4pp/2pp1n2/4pb2/2BP4/2P5/PP2QPPP/RNB1K1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "talk",
+      "variation": false,
+      "pace": 1950,
+      "auto": true,
+      "line": [],
+      "branches": [],
+      "success": ""
+    },
+    {
+      "text": "One perfectly reasonable idea is to defend the pawn with the knight.\n\nBut after the exchange, look at White’s bishop. It still has that lovely open diagonal.\n\nAnd White can develop a knight with another attack on the same pawn.",
+      "times": [
+        0.172,
+        0.482,
+        1.025,
+        1.532,
+        2.111,
+        2.321,
+        2.444,
+        2.877,
+        3.001,
+        3.297,
+        3.457,
+        3.581,
+        4.865,
+        5.036,
+        5.333,
+        5.481,
+        6.472,
+        6.707,
+        6.818,
+        7.176,
+        8.349,
+        8.543,
+        8.839,
+        9.074,
+        9.308,
+        9.691,
+        10.062,
+        11.656,
+        11.865,
+        12.175,
+        12.347,
+        12.743,
+        12.842,
+        13.126,
+        13.298,
+        13.657,
+        14.052,
+        14.163,
+        14.287,
+        14.595
+      ],
+      "audio": "/journey/philidor/line-43.mp3",
+      "cues": [
+        {
+          "word": 10,
+          "marks": [
+            {
+              "orig": "d7",
+              "dest": "e5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 13,
+          "marks": []
+        },
+        {
+          "word": 19,
+          "marks": [
+            {
+              "orig": "c4",
+              "dest": "g8",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 30,
+          "marks": [
+            {
+              "orig": "f3",
+              "dest": "e5",
+              "brush": "red"
+            }
+          ]
+        }
+      ],
+      "label": "Defending with a knight",
+      "fen": "rn1qkb1r/pp4pp/2pp1n2/4pb2/2BP4/2P5/PP2QPPP/RNB1K1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "show",
+      "variation": true,
+      "pace": 1950,
+      "auto": true,
+      "line": [
+        "Nbd7",
+        "dxe5",
+        "dxe5",
+        "Nf3"
+      ],
+      "branches": [],
+      "success": "",
+      "moveWords": [
+        9,
+        13,
+        16,
+        30
+      ]
+    },
+    {
+      "text": "Philidor would start with the pawns. Which of his pieces could he improve by changing the pawn structure?\n\nTry thinking like Philidor. Play a few moves and show me your idea.",
+      "times": [
+        0.122,
+        0.623,
+        0.821,
+        1.105,
+        1.253,
+        1.377,
+        2.668,
+        2.959,
+        3.07,
+        3.231,
+        3.712,
+        3.898,
+        4.021,
+        4.577,
+        4.787,
+        5.219,
+        5.331,
+        5.663,
+        7.526,
+        7.868,
+        8.289,
+        8.498,
+        9.795,
+        10.091,
+        10.177,
+        10.412,
+        10.832,
+        11.017,
+        11.264,
+        11.412,
+        11.647
+      ],
+      "audio": "/journey/philidor/line-66.mp3",
+      "cues": [],
+      "label": "Brühl · Your line",
+      "fen": "rn1qkb1r/pp4pp/2pp1n2/4pb2/2BP4/2P5/PP2QPPP/RNB1K1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "play",
+      "variation": false,
+      "pace": 1950,
+      "auto": false,
+      "line": [
+        "e4",
+        "Bg5",
+        "d5",
+        "Bb3",
+        "Bd6"
+      ],
+      "branches": [
+        {
+          "text": "Ah, there’s a catch.\n\nWhite’s queen can take with check. That gives White time to save the bishop, and Philidor has lost a pawn.",
+          "times": [
+            0.122,
+            0.426,
+            0.698,
+            0.784,
+            2.307,
+            2.739,
+            3.122,
+            3.296,
+            3.518,
+            3.703,
+            4.83,
+            5.14,
+            5.424,
+            5.781,
+            6.152,
+            6.3,
+            6.633,
+            6.757,
+            7.497,
+            7.704,
+            8.199,
+            8.371,
+            8.668,
+            8.767
+          ],
+          "audio": "/journey/philidor/line-56.mp3",
+          "cues": [
+            {
+              "word": 6,
+              "marks": [
+                {
+                  "orig": "e5",
+                  "dest": "e8",
+                  "brush": "red"
+                }
+              ]
+            }
+          ],
+          "line": [
+            "d5",
+            "Qxe5+"
+          ],
+          "retry": false
+        },
+        {
+          "text": "That holds the pawn. But the queen is now in the way of Philidor’s bishop.",
+          "times": [
+            0.179,
+            0.512,
+            0.882,
+            1.031,
+            2.237,
+            2.401,
+            2.538,
+            2.846,
+            3.019,
+            3.328,
+            3.451,
+            3.575,
+            3.797,
+            3.896,
+            4.464
+          ],
+          "audio": "/journey/philidor/line-57.mp3",
+          "cues": [
+            {
+              "word": 6,
+              "marks": [
+                {
+                  "orig": "e7",
+                  "brush": "blue"
+                },
+                {
+                  "orig": "f8",
+                  "brush": "blue"
+                }
+              ]
+            }
+          ],
+          "line": [
+            "Qe7"
+          ],
+          "retry": false
+        },
+        {
+          "text": "That works. Remember, though, White can exchange pawns and keep the bishop active.",
+          "times": [
+            0.134,
+            0.43,
+            1.648,
+            2.08,
+            2.711,
+            3.057,
+            3.23,
+            3.811,
+            4.28,
+            4.428,
+            4.687,
+            4.811,
+            5.206
+          ],
+          "audio": "/journey/philidor/line-58.mp3",
+          "cues": [],
+          "line": [
+            "Nbd7",
+            "dxe5",
+            "dxe5"
+          ],
+          "retry": false
+        }
+      ],
+      "success": "Well played. You’ve just played it exactly as Philidor did.",
+      "replyBook": "bruhl",
+      "successAudio": "/journey/philidor/line-59.mp3",
+      "reactions": {
+        "blunder": {
+          "text": "Ah, just a moment. Look at this reply.",
+          "times": [
+            0.122,
+            0.46,
+            0.695,
+            0.782,
+            1.854,
+            2.076,
+            2.162,
+            2.372
+          ],
+          "audio": "/journey/philidor/line-62.mp3",
+          "cues": []
+        },
+        "compare": {
+          "text": "Let’s go back and see how Philidor approached it.",
+          "times": [
+            0.143,
+            0.428,
+            0.6,
+            0.859,
+            0.996,
+            1.205,
+            1.39,
+            1.848,
+            2.341
+          ],
+          "audio": "/journey/philidor/line-63.mp3",
+          "cues": []
+        },
+        "other": {
+          "text": "Here’s how Philidor played it.",
+          "times": [
+            0.136,
+            0.507,
+            0.692,
+            1.174,
+            1.531
+          ],
+          "audio": "/journey/philidor/line-73.mp3",
+          "cues": []
+        }
+      },
+      "partial": [
+        {
+          "text": "You and Philidor chose the same first move. Let’s see where your plans differed.",
+          "times": [
+            0.151,
+            0.398,
+            0.534,
+            1.029,
+            1.375,
+            1.51,
+            1.831,
+            2.214,
+            3.372,
+            3.669,
+            3.878,
+            4.088,
+            4.261,
+            4.656
+          ],
+          "audio": "/journey/philidor/line-67.mp3",
+          "cues": []
+        },
+        {
+          "text": "You played both pawn moves exactly as Philidor did. You chose a different move for the third. Watch where he puts his bishop.",
+          "times": [
+            0.13,
+            0.34,
+            0.674,
+            0.958,
+            1.267,
+            1.65,
+            2.255,
+            2.378,
+            2.86,
+            3.883,
+            4.09,
+            4.385,
+            4.46,
+            4.83,
+            5.189,
+            5.362,
+            5.497,
+            6.639,
+            6.936,
+            7.108,
+            7.232,
+            7.478,
+            7.639
+          ],
+          "audio": "/journey/philidor/line-68.mp3",
+          "cues": []
+        }
+      ],
+      "narratedReplay": true,
+      "game": {
+        "moves": [
+          "e4",
+          "e5",
+          "Bc4",
+          "c6",
+          "Qe2",
+          "d6",
+          "c3",
+          "f5",
+          "d3",
+          "Nf6",
+          "exf5",
+          "Bxf5",
+          "d4",
+          "e4",
+          "Bg5",
+          "d5",
+          "Bb3",
+          "Bd6",
+          "Nd2",
+          "Nbd7",
+          "h3",
+          "h6",
+          "Be3",
+          "Qe7",
+          "f4",
+          "h5",
+          "c4",
+          "a6",
+          "cxd5",
+          "cxd5",
+          "Qf2",
+          "O-O",
+          "Ne2",
+          "b5",
+          "O-O",
+          "Nb6",
+          "Ng3",
+          "g6",
+          "Rac1",
+          "Nc4",
+          "Nxf5",
+          "gxf5",
+          "Qg3+",
+          "Qg7",
+          "Qxg7+",
+          "Kxg7",
+          "Bxc4",
+          "bxc4",
+          "g3",
+          "Rab8",
+          "b3",
+          "Ba3",
+          "Rc2",
+          "cxb3",
+          "axb3",
+          "Rbc8",
+          "Rxc8",
+          "Rxc8",
+          "Ra1",
+          "Bb4",
+          "Rxa6",
+          "Rc3",
+          "Kf2",
+          "Rd3",
+          "Ra2",
+          "Bxd2",
+          "Rxd2",
+          "Rxb3",
+          "Rc2",
+          "h4",
+          "Rc7+",
+          "Kg6",
+          "gxh4",
+          "Nh5",
+          "Rd7",
+          "Nxf4",
+          "Bxf4",
+          "Rf3+",
+          "Kg2",
+          "Rxf4",
+          "Rxd5",
+          "Rf3",
+          "Rd8",
+          "Rd3",
+          "d5",
+          "f4",
+          "d6",
+          "Rd2+",
+          "Kf1",
+          "Kf7",
+          "h5",
+          "e3",
+          "h6",
+          "f3"
+        ],
+        "startPly": 13,
+        "headers": {
+          "White": "Count Brühl",
+          "Black": "François-André Philidor",
+          "Date": "1783.??.??",
+          "Site": "London",
+          "Result": "0-1"
+        }
+      }
+    },
+    {
+      "text": "Philidor’s first decision was to advance the pawn under attack.\n\nOn e4, it’s safe from White’s pawn. White pins the knight instead, hoping to make it harder for Philidor to defend his new pawn.",
+      "times": [
+        0.149,
+        0.767,
+        1.087,
+        1.742,
+        1.952,
+        2.075,
+        2.533,
+        2.669,
+        3.015,
+        3.299,
+        4.648,
+        4.891,
+        5.711,
+        5.934,
+        6.218,
+        6.428,
+        6.786,
+        7.954,
+        8.337,
+        8.707,
+        8.831,
+        9.103,
+        10.206,
+        10.577,
+        10.676,
+        10.886,
+        11.034,
+        11.38,
+        11.54,
+        12.047,
+        12.158,
+        12.578,
+        12.764,
+        12.986
+      ],
+      "audio": "/journey/philidor/line-69.mp3",
+      "cues": [
+        {
+          "word": 5,
+          "marks": [
+            {
+              "orig": "e4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 17,
+          "marks": []
+        },
+        {
+          "word": 19,
+          "marks": [
+            {
+              "orig": "g5",
+              "dest": "d8",
+              "brush": "blue"
+            },
+            {
+              "orig": "f6",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "Resolving the tension",
+      "fen": "rn1qkb1r/pp4pp/2pp1n2/4pb2/2BP4/2P5/PP2QPPP/RNB1K1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "show",
+      "variation": false,
+      "pace": 1950,
+      "auto": true,
+      "line": [
+        "e4",
+        "Bg5"
+      ],
+      "branches": [],
+      "success": "",
+      "moveWords": [
+        5,
+        17
+      ]
+    },
+    {
+      "text": "Now watch how Philidor solves both problems. He pushes the other pawn. It protects the first one and attacks White’s bishop.\n\nThe bishop retreats. And look at the square the pawn just left.\n\nPhilidor puts his own bishop there, ready to castle. Two pawn moves have changed which bishop is more useful.",
+      "times": [
+        0.148,
+        0.395,
+        0.679,
+        0.828,
+        1.334,
+        1.766,
+        2.063,
+        3.6,
+        3.785,
+        4.168,
+        4.304,
+        4.538,
+        5.815,
+        5.966,
+        6.411,
+        6.547,
+        6.904,
+        7.127,
+        7.3,
+        7.72,
+        8.079,
+        9.432,
+        9.58,
+        9.939,
+        11.391,
+        11.589,
+        11.774,
+        11.862,
+        11.972,
+        12.355,
+        12.479,
+        12.824,
+        13.121,
+        14.402,
+        14.945,
+        15.192,
+        15.364,
+        15.636,
+        15.982,
+        16.66,
+        16.944,
+        17.079,
+        18.302,
+        18.6,
+        18.933,
+        19.267,
+        19.415,
+        19.872,
+        20.095,
+        20.44,
+        20.588,
+        20.835
+      ],
+      "audio": "/journey/philidor/line-70.mp3",
+      "cues": [
+        {
+          "word": 12,
+          "marks": [
+            {
+              "orig": "d5",
+              "dest": "e4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 18,
+          "marks": [
+            {
+              "orig": "d5",
+              "dest": "c4",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 21,
+          "marks": []
+        },
+        {
+          "word": 27,
+          "marks": [
+            {
+              "orig": "d6",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 34,
+          "marks": []
+        },
+        {
+          "word": 39,
+          "marks": [
+            {
+              "orig": "e8",
+              "dest": "g8",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 43,
+          "marks": [
+            {
+              "orig": "b3",
+              "brush": "blue"
+            },
+            {
+              "orig": "d6",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "Two bishops",
+      "fen": "rn1qkb1r/pp4pp/2pp1n2/5bB1/2BPp3/2P5/PP2QPPP/RN2K1NR b KQkq - 1 8",
+      "side": "black",
+      "mode": "show",
+      "variation": false,
+      "pace": 1950,
+      "auto": true,
+      "line": [
+        "d5",
+        "Bb3",
+        "Bd6"
+      ],
+      "branches": [],
+      "success": "",
+      "moveWords": [
+        8,
+        22,
+        34
+      ]
+    },
+    {
+      "text": "Now suppose White tries to break up those pawns.\n\nPhilidor can castle. Take a moment to look at where the rook ends up.",
+      "times": [
+        0.145,
+        0.367,
+        0.836,
+        1.195,
+        1.516,
+        1.64,
+        1.924,
+        2.097,
+        2.381,
+        4.087,
+        4.643,
+        4.841,
+        6.102,
+        6.359,
+        6.446,
+        6.755,
+        6.878,
+        7.1,
+        7.187,
+        7.385,
+        7.508,
+        7.792,
+        8.138
+      ],
+      "audio": "/journey/philidor/line-47.mp3",
+      "cues": [
+        {
+          "word": 5,
+          "marks": [
+            {
+              "orig": "f3",
+              "dest": "e4",
+              "brush": "red"
+            }
+          ]
+        },
+        {
+          "word": 9,
+          "marks": []
+        },
+        {
+          "word": 15,
+          "marks": [
+            {
+              "orig": "f8",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "Castling",
+      "fen": "rn1qk2r/pp4pp/2pb1n2/3p1bB1/3Pp3/1BP5/PP2QPPP/RN2K1NR w KQkq - 2 10",
+      "side": "black",
+      "mode": "show",
+      "variation": true,
+      "pace": 1950,
+      "auto": true,
+      "line": [
+        "f3",
+        "O-O"
+      ],
+      "branches": [],
+      "success": "",
+      "moveWords": [
+        4,
+        10
+      ]
+    },
+    {
+      "text": "There’s no black pawn in front of that rook. It’s already putting pressure on the very pawn White needs to challenge the center.\n\nThat's quite a lot to get out of castling.",
+      "times": [
+        0.122,
+        0.387,
+        0.56,
+        0.893,
+        1.251,
+        1.376,
+        1.634,
+        1.733,
+        1.956,
+        3.193,
+        3.428,
+        3.786,
+        4.144,
+        4.564,
+        4.7,
+        4.811,
+        5.12,
+        5.527,
+        5.849,
+        6.207,
+        6.368,
+        6.837,
+        6.973,
+        8.405,
+        8.763,
+        9.01,
+        9.097,
+        9.319,
+        9.43,
+        9.615,
+        9.788,
+        9.899
+      ],
+      "audio": "/journey/philidor/line-48.mp3",
+      "cues": [
+        {
+          "word": 5,
+          "marks": [
+            {
+              "orig": "f8",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 12,
+          "marks": [
+            {
+              "orig": "f8",
+              "dest": "f3",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 21,
+          "marks": []
+        }
+      ],
+      "label": "The f-file",
+      "fen": "rn1q1rk1/pp4pp/2pb1n2/3p1bB1/3Pp3/1BP2P2/PP2Q1PP/RN2K1NR w KQ - 1 11",
+      "side": "black",
+      "mode": "talk",
+      "variation": true,
+      "pace": 1950,
+      "auto": true,
+      "line": [],
+      "branches": [],
+      "success": ""
+    },
+    {
+      "text": "It's tempting to ask, where should that bishop go?\n\nPhilidor’s play suggests a better question. What would have to change for that bishop to be useful?",
+      "times": [
+        0.122,
+        0.364,
+        0.772,
+        0.908,
+        1.683,
+        1.942,
+        2.152,
+        2.35,
+        2.72,
+        4.37,
+        4.951,
+        5.31,
+        5.766,
+        5.852,
+        6.149,
+        7.419,
+        7.628,
+        7.813,
+        7.974,
+        8.11,
+        8.467,
+        8.592,
+        8.788,
+        9.16,
+        9.27,
+        9.431
+      ],
+      "audio": "/journey/philidor/line-49.mp3",
+      "cues": [
+        {
+          "word": 6,
+          "marks": [
+            {
+              "orig": "d6",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 12,
+          "marks": []
+        },
+        {
+          "word": 20,
+          "marks": [
+            {
+              "orig": "d5",
+              "brush": "blue"
+            },
+            {
+              "orig": "e4",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "Philidor’s question",
+      "fen": "rn1qk2r/pp4pp/2pb1n2/3p1bB1/3Pp3/1BP5/PP2QPPP/RN2K1NR w KQkq - 2 10",
+      "side": "black",
+      "mode": "talk",
+      "variation": false,
+      "pace": 1950,
+      "auto": true,
+      "line": [],
+      "branches": [],
+      "success": "",
+      "checkpoint": "lesson"
+    },
+    {
+      "text": "Now let’s look at another of his games. Eleven years later, Philidor has Black against George Atwood.\n\nMaterial is equal again. White’s pawn on d5 has gained a lot of space.\n\nBut how easy will it be to keep it there? Notice which bishop is helping to hold it.",
+      "times": [
+        0.122,
+        0.426,
+        0.672,
+        0.87,
+        0.969,
+        1.328,
+        1.438,
+        1.612,
+        2.864,
+        3.309,
+        3.606,
+        4.397,
+        5.003,
+        5.212,
+        5.546,
+        5.929,
+        6.312,
+        7.753,
+        8.333,
+        8.482,
+        8.79,
+        9.962,
+        10.394,
+        10.765,
+        10.95,
+        11.604,
+        11.765,
+        12.062,
+        12.123,
+        12.309,
+        12.419,
+        14.104,
+        14.289,
+        14.499,
+        14.82,
+        15.005,
+        15.117,
+        15.351,
+        15.487,
+        15.734,
+        15.846,
+        17.501,
+        17.983,
+        18.243,
+        18.626,
+        18.761,
+        19.095,
+        19.23,
+        19.527
+      ],
+      "audio": "/journey/philidor/line-50.mp3",
+      "cues": [
+        {
+          "word": 23,
+          "marks": [
+            {
+              "orig": "d5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 42,
+          "marks": [
+            {
+              "orig": "b3",
+              "dest": "d5",
+              "brush": "green"
+            }
+          ]
+        }
+      ],
+      "label": "Atwood · The position",
+      "fen": "rnbqkbnr/p4ppp/8/1ppPp3/P7/1B2P3/1P3PPP/RNBQK1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "talk",
+      "variation": false,
+      "pace": 1950,
+      "auto": true,
+      "line": [],
+      "branches": [],
+      "success": ""
+    },
+    {
+      "text": "On the queenside, Philidor’s pawns are already making life difficult for White.\n\nIf the knight comes out here, Black can push it back with a pawn. And the neighboring pawn supports that advance.\n\nThat helps explain White’s last move. White is challenging those pawns before developing the knight.",
+      "times": [
+        0.122,
+        0.339,
+        0.463,
+        1.476,
+        2.095,
+        2.515,
+        2.65,
+        2.996,
+        3.341,
+        3.564,
+        4.008,
+        4.182,
+        5.49,
+        5.713,
+        5.836,
+        6.144,
+        6.454,
+        6.701,
+        7.526,
+        7.847,
+        8.008,
+        8.254,
+        8.378,
+        8.65,
+        8.823,
+        8.91,
+        10.095,
+        10.279,
+        10.39,
+        10.872,
+        11.255,
+        11.7,
+        11.922,
+        13.73,
+        14.075,
+        14.372,
+        14.916,
+        15.274,
+        15.62,
+        16.733,
+        17.067,
+        17.216,
+        17.734,
+        17.994,
+        18.414,
+        18.735,
+        19.229,
+        19.352
+      ],
+      "audio": "/journey/philidor/line-51.mp3",
+      "cues": [
+        {
+          "word": 4,
+          "marks": [
+            {
+              "orig": "b5",
+              "brush": "blue"
+            },
+            {
+              "orig": "c5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 15,
+          "marks": [
+            {
+              "orig": "b1",
+              "dest": "c3",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 20,
+          "marks": [
+            {
+              "orig": "b5",
+              "dest": "b4",
+              "brush": "blue"
+            },
+            {
+              "orig": "b4",
+              "dest": "c3",
+              "brush": "red"
+            }
+          ]
+        },
+        {
+          "word": 28,
+          "marks": [
+            {
+              "orig": "c5",
+              "dest": "b4",
+              "brush": "green"
+            }
+          ]
+        },
+        {
+          "word": 36,
+          "marks": [
+            {
+              "orig": "a4",
+              "dest": "b5",
+              "brush": "red"
+            }
+          ]
+        }
+      ],
+      "label": "Space on the queenside",
+      "fen": "rnbqkbnr/p4ppp/8/1ppPp3/P7/1B2P3/1P3PPP/RNBQK1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "talk",
+      "variation": false,
+      "pace": 1950,
+      "auto": true,
+      "line": [],
+      "branches": [],
+      "success": ""
+    },
+    {
+      "text": "Imagine you’re sitting in Philidor’s chair. How would you handle this position?\n\nLet’s see your line.",
+      "times": [
+        0.361,
+        0.817,
+        1.015,
+        1.349,
+        1.473,
+        2.028,
+        3.154,
+        3.364,
+        3.537,
+        3.661,
+        3.982,
+        4.154,
+        5.987,
+        6.247,
+        6.419,
+        6.617
+      ],
+      "audio": "/journey/philidor/line-52.mp3",
+      "cues": [],
+      "label": "Atwood · Your line",
+      "fen": "rnbqkbnr/p4ppp/8/1ppPp3/P7/1B2P3/1P3PPP/RNBQK1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "play",
+      "variation": false,
+      "pace": 1950,
+      "auto": false,
+      "line": [
+        "c4",
+        "Bc2",
+        "Bb7"
+      ],
+      "branches": [
+        {
+          "text": "Oh, nicely spotted. That’s actually stronger than the move Philidor played.",
+          "times": [
+            0.147,
+            0.48,
+            0.95,
+            2.197,
+            2.518,
+            2.914,
+            3.346,
+            3.493,
+            3.63,
+            3.926,
+            4.407
+          ],
+          "audio": "/journey/philidor/line-61.mp3",
+          "cues": [],
+          "line": [
+            "c4",
+            "Bc2",
+            "b4",
+            "Nd2",
+            "b3",
+            "Bb1"
+          ],
+          "retry": false
+        },
+        {
+          "text": "The knight can take the pawn on c4. Supporting one pawn has left the other one undefended.",
+          "times": [
+            0.122,
+            0.303,
+            0.6,
+            0.772,
+            1.019,
+            1.143,
+            1.514,
+            1.674,
+            3.074,
+            3.679,
+            3.901,
+            4.382,
+            4.617,
+            4.852,
+            4.987,
+            5.223,
+            5.432
+          ],
+          "audio": "/journey/philidor/line-65.mp3",
+          "cues": [
+            {
+              "word": 5,
+              "marks": [
+                {
+                  "orig": "c4",
+                  "brush": "red"
+                }
+              ]
+            }
+          ],
+          "line": [
+            "c4",
+            "Bc2",
+            "b4",
+            "Nd2",
+            "a5",
+            "Nxc4"
+          ],
+          "retry": false
+        }
+      ],
+      "success": "That’s exactly how Philidor played it. But this time, I think we can improve on his idea.",
+      "replyBook": "atwood",
+      "successAudio": "/journey/philidor/line-60.mp3",
+      "reactions": {
+        "blunder": {
+          "text": "Ah, just a moment. Look at this reply.",
+          "times": [
+            0.122,
+            0.46,
+            0.695,
+            0.782,
+            1.854,
+            2.076,
+            2.162,
+            2.372
+          ],
+          "audio": "/journey/philidor/line-62.mp3",
+          "cues": []
+        },
+        "compare": {
+          "text": "Let’s go back and see how Philidor approached it.",
+          "times": [
+            0.143,
+            0.428,
+            0.6,
+            0.859,
+            0.996,
+            1.205,
+            1.39,
+            1.848,
+            2.341
+          ],
+          "audio": "/journey/philidor/line-63.mp3",
+          "cues": []
+        },
+        "other": {
+          "text": "Here’s how Philidor played it.",
+          "times": [
+            0.136,
+            0.507,
+            0.692,
+            1.174,
+            1.531
+          ],
+          "audio": "/journey/philidor/line-73.mp3",
+          "cues": []
+        }
+      },
+      "partial": [
+        {
+          "text": "You and Philidor chose the same first move. Let’s see where your plans differed.",
+          "times": [
+            0.151,
+            0.398,
+            0.534,
+            1.029,
+            1.375,
+            1.51,
+            1.831,
+            2.214,
+            3.372,
+            3.669,
+            3.878,
+            4.088,
+            4.261,
+            4.656
+          ],
+          "audio": "/journey/philidor/line-67.mp3",
+          "cues": []
+        }
+      ],
+      "narratedReplay": true,
+      "game": {
+        "moves": [
+          "d4",
+          "d5",
+          "c4",
+          "dxc4",
+          "e3",
+          "e5",
+          "d5",
+          "c6",
+          "Bxc4",
+          "b5",
+          "Bb3",
+          "c5",
+          "a4",
+          "c4",
+          "Bc2",
+          "Bb7",
+          "e4",
+          "a6",
+          "Bd2",
+          "Bc5",
+          "Qe2",
+          "Ne7",
+          "Nf3",
+          "f6",
+          "axb5",
+          "axb5",
+          "Rxa8",
+          "Bxa8",
+          "O-O",
+          "Qb6",
+          "Nc3",
+          "Bb4",
+          "b3",
+          "cxb3",
+          "Bxb3",
+          "O-O",
+          "d6+",
+          "Kh8",
+          "dxe7",
+          "Bxe7",
+          "Rb1",
+          "b4",
+          "Nd5",
+          "Bxd5",
+          "Bxd5",
+          "f5",
+          "Ne1",
+          "fxe4",
+          "Bxe4",
+          "Na6",
+          "Nd3",
+          "b3",
+          "Bd5",
+          "b2",
+          "Rxb2",
+          "Qd4",
+          "Bb7",
+          "Nc5",
+          "Be3",
+          "Qxd3",
+          "Bxc5",
+          "Qxe2",
+          "Rxe2",
+          "Bxc5",
+          "Rc2",
+          "Bd4",
+          "Kf1",
+          "g6",
+          "Rc8",
+          "Rxc8",
+          "Bxc8",
+          "Kg7",
+          "h4",
+          "h5",
+          "Ke2",
+          "Kf6",
+          "Kf3",
+          "Kg7",
+          "Ke4"
+        ],
+        "startPly": 13,
+        "headers": {
+          "White": "George Atwood",
+          "Black": "François-André Philidor",
+          "Date": "1794.??.??",
+          "Site": "London",
+          "Result": "1/2-1/2"
+        }
+      }
+    },
+    {
+      "text": "Philidor pushes the pawn to attack the bishop. When the bishop retreats, it no longer protects White’s advanced pawn.\n\nNow Philidor develops his bishop, attacking that pawn again. But he’s left his own pawn on b5 in danger.\n\nAtwood could have taken it. Even if Philidor wins a pawn back in the center, his pawn on c4 has lost its support.",
+      "times": [
+        0.131,
+        0.675,
+        1.021,
+        1.144,
+        1.49,
+        1.625,
+        1.959,
+        2.07,
+        3.161,
+        3.396,
+        3.508,
+        3.865,
+        4.746,
+        4.935,
+        5.083,
+        5.368,
+        5.861,
+        6.207,
+        6.701,
+        8.139,
+        8.497,
+        9.016,
+        9.448,
+        9.609,
+        10.336,
+        10.853,
+        11.062,
+        11.384,
+        12.55,
+        12.722,
+        12.92,
+        13.179,
+        13.351,
+        13.66,
+        14.031,
+        14.204,
+        14.883,
+        15.044,
+        16.488,
+        16.933,
+        17.118,
+        17.254,
+        17.612,
+        18.739,
+        19.036,
+        19.171,
+        19.677,
+        19.961,
+        20.06,
+        20.443,
+        20.678,
+        20.777,
+        20.888,
+        21.879,
+        22.151,
+        22.534,
+        22.706,
+        23.3,
+        23.497,
+        23.781,
+        23.941
+      ],
+      "audio": "/journey/philidor/line-71.mp3",
+      "cues": [
+        {
+          "word": 5,
+          "marks": [
+            {
+              "orig": "c4",
+              "dest": "b3",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 9,
+          "marks": []
+        },
+        {
+          "word": 16,
+          "marks": [
+            {
+              "orig": "d5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 22,
+          "marks": [
+            {
+              "orig": "b7",
+              "dest": "d5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 30,
+          "marks": [
+            {
+              "orig": "a4",
+              "dest": "b5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 40,
+          "marks": []
+        },
+        {
+          "word": 47,
+          "marks": [
+            {
+              "orig": "d8",
+              "dest": "d5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 54,
+          "marks": [
+            {
+              "orig": "c4",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "What Atwood missed",
+      "fen": "rnbqkbnr/p4ppp/8/1ppPp3/P7/1B2P3/1P3PPP/RNBQK1NR b KQkq - 0 7",
+      "side": "black",
+      "mode": "show",
+      "variation": true,
+      "pace": 1950,
+      "auto": true,
+      "line": [
+        "c4",
+        "Bc2",
+        "Bb7",
+        "axb5"
+      ],
+      "branches": [],
+      "success": "",
+      "moveWords": [
+        1,
+        10,
+        21,
+        41
+      ],
+      "variationAfter": 4
+    },
+    {
+      "text": "Let’s go back one move. What if Philidor had pushed the attacked pawn instead?\n\nNow the knight can’t develop on its usual square. And here’s the nice part.\n\nThat same pawn can advance again, with support. In this line, it chases the bishop all the way back.",
+      "times": [
+        0.148,
+        0.432,
+        0.593,
+        0.851,
+        1.086,
+        2.159,
+        2.368,
+        2.491,
+        2.948,
+        3.084,
+        3.368,
+        3.504,
+        3.924,
+        4.257,
+        6.182,
+        6.479,
+        6.614,
+        6.911,
+        7.208,
+        7.615,
+        7.738,
+        7.948,
+        8.307,
+        9.538,
+        9.718,
+        9.94,
+        10.063,
+        10.335,
+        11.872,
+        12.168,
+        12.477,
+        12.823,
+        12.984,
+        13.416,
+        14.178,
+        14.37,
+        15.629,
+        15.8,
+        16.022,
+        16.656,
+        16.805,
+        17.224,
+        17.336,
+        17.706,
+        17.953,
+        18.076,
+        18.263
+      ],
+      "audio": "/journey/philidor/line-54.mp3",
+      "cues": [
+        {
+          "word": 6,
+          "marks": [
+            {
+              "orig": "b5",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 9,
+          "marks": []
+        },
+        {
+          "word": 15,
+          "marks": [
+            {
+              "orig": "b4",
+              "dest": "c3",
+              "brush": "red"
+            }
+          ]
+        },
+        {
+          "word": 24,
+          "marks": []
+        },
+        {
+          "word": 32,
+          "marks": [
+            {
+              "orig": "c4",
+              "dest": "b3",
+              "brush": "green"
+            }
+          ]
+        },
+        {
+          "word": 39,
+          "marks": [
+            {
+              "orig": "b3",
+              "dest": "c2",
+              "brush": "red"
+            }
+          ]
+        },
+        {
+          "word": 43,
+          "marks": [
+            {
+              "orig": "b1",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "An improvement",
+      "fen": "rnbqkbnr/p4ppp/8/1p1Pp3/P1p5/4P3/1PB2PPP/RNBQK1NR b KQkq - 1 8",
+      "side": "black",
+      "mode": "show",
+      "variation": true,
+      "pace": 1950,
+      "auto": true,
+      "line": [
+        "b4",
+        "Nd2",
+        "b3",
+        "Bb1"
+      ],
+      "branches": [],
+      "success": "",
+      "moveWords": [
+        9,
+        17,
+        31,
+        41
+      ],
+      "familiar": {
+        "text": "You spotted the improvement. Let’s see why your pawn push works.\n\nThe pawn keeps the knight out. Here the knight gets in the way of its own queen.\n\nNow the other pawn supports a second push, and the bishop has to move again.",
+        "times": [
+          0.141,
+          0.388,
+          0.821,
+          0.969,
+          2.542,
+          2.826,
+          3.024,
+          3.259,
+          3.482,
+          3.852,
+          4.173,
+          5.565,
+          5.71,
+          6.043,
+          6.327,
+          6.451,
+          6.735,
+          7.951,
+          8.284,
+          8.408,
+          8.68,
+          8.938,
+          9.037,
+          9.149,
+          9.396,
+          9.495,
+          9.667,
+          9.902,
+          11.31,
+          11.569,
+          11.73,
+          11.99,
+          12.311,
+          12.755,
+          12.842,
+          13.212,
+          13.952,
+          14.123,
+          14.234,
+          14.592,
+          14.765,
+          14.901,
+          15.148
+        ],
+        "audio": "/journey/philidor/line-72.mp3",
+        "cues": [
+          {
+            "word": 13,
+            "marks": [
+              {
+                "orig": "b4",
+                "dest": "c3",
+                "brush": "blue"
+              }
+            ]
+          },
+          {
+            "word": 18,
+            "marks": []
+          },
+          {
+            "word": 23,
+            "marks": [
+              {
+                "orig": "d1",
+                "dest": "d2",
+                "brush": "blue"
+              }
+            ]
+          },
+          {
+            "word": 31,
+            "marks": [
+              {
+                "orig": "c4",
+                "dest": "b3",
+                "brush": "blue"
+              }
+            ]
+          },
+          {
+            "word": 38,
+            "marks": []
+          }
+        ],
+        "prefix": [
+          "c4",
+          "Bc2",
+          "b4"
+        ],
+        "moveWords": [
+          8,
+          18,
+          34,
+          40
+        ]
+      }
+    },
+    {
+      "text": "Look at White’s knight. It’s in the way of the queen, and the bishop has gone all the way back to the first rank.\n\nWho’s defending White’s advanced pawn now?\n\nThis is what Philidor can teach us, even in a game where he missed the best continuation.\n\nBefore you decide where your pieces belong, look at what you can change with your pawns.",
+      "times": [
+        0.146,
+        0.393,
+        0.529,
+        0.912,
+        2.162,
+        2.41,
+        2.521,
+        2.644,
+        2.879,
+        2.965,
+        3.089,
+        3.956,
+        4.118,
+        4.242,
+        4.576,
+        4.724,
+        4.946,
+        5.193,
+        5.305,
+        5.477,
+        5.749,
+        5.885,
+        6.009,
+        6.366,
+        7.851,
+        8.198,
+        8.742,
+        9.074,
+        9.594,
+        9.951,
+        11.648,
+        11.898,
+        12.034,
+        12.244,
+        12.738,
+        12.911,
+        13.231,
+        13.844,
+        14.165,
+        14.276,
+        14.375,
+        14.683,
+        14.881,
+        15.017,
+        15.288,
+        15.412,
+        15.746,
+        17.615,
+        18.019,
+        18.179,
+        18.673,
+        18.895,
+        19.068,
+        19.45,
+        20.469,
+        20.691,
+        20.79,
+        20.962,
+        21.086,
+        21.272,
+        21.642,
+        21.803,
+        21.975
+      ],
+      "audio": "/journey/philidor/line-55.mp3",
+      "cues": [
+        {
+          "word": 3,
+          "marks": [
+            {
+              "orig": "d2",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 8,
+          "marks": [
+            {
+              "orig": "d1",
+              "dest": "d2",
+              "brush": "blue"
+            },
+            {
+              "orig": "d2",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 12,
+          "marks": [
+            {
+              "orig": "b1",
+              "brush": "blue"
+            }
+          ]
+        },
+        {
+          "word": 24,
+          "marks": [
+            {
+              "orig": "d8",
+              "dest": "d5",
+              "brush": "red"
+            }
+          ]
+        },
+        {
+          "word": 31,
+          "marks": []
+        },
+        {
+          "word": 55,
+          "marks": [
+            {
+              "orig": "c4",
+              "brush": "blue"
+            },
+            {
+              "orig": "b3",
+              "brush": "blue"
+            }
+          ]
+        }
+      ],
+      "label": "Philidor’s principle",
+      "fen": "rnbqkbnr/p4ppp/8/3Pp3/P1p5/1p2P3/1P1N1PPP/RBBQK1NR b KQkq - 1 10",
+      "side": "black",
+      "mode": "talk",
+      "variation": true,
+      "pace": 1950,
+      "auto": true,
+      "line": [],
+      "branches": [],
+      "success": "",
+      "checkpoint": "end"
+    }
+  ]
+}
