@@ -344,7 +344,8 @@ test("partial matches get voiced credit and the final board opens in place", asy
   const active = tree.locator('[aria-current="step"]');
   await expect(active).toHaveText(/Bb1/, { timeout: 15000 });
   await expect(tree.locator('[data-path^="main."]')).toHaveCount(79);
-  await button("Brühl").click();
+  await page.locator(".reviewTitle").click();
+  await page.locator(".positionList button").filter({hasText: "Brühl"}).click();
   await expect(tree.locator('[data-path^="main."]')).toHaveCount(94);
   await expect(tree).toContainText("Your line");
   await expect(tree).toContainText("Nf3");
@@ -353,9 +354,9 @@ test("partial matches get voiced credit and the final board opens in place", asy
     .filter({ hasText: "Nbd7" });
   await attempt.click();
   await expect(active).toContainText("Nbd7");
-  await button("Atwood").click();
+  await button("Next position").click();
   await expect(active).toContainText("Bb1");
-  await button("Brühl").click();
+  await button("Previous position").click();
   await expect(active).toContainText("Nbd7");
   await button("Save position").click();
   await expect(button("Saved")).toBeVisible();

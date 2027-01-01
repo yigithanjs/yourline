@@ -49,7 +49,8 @@ test("George introduces Philidor once, with replay and a muted handoff", async (
   await button("Next chapter").click();
   await expect(page.locator(".courseIndex")).toContainText("Why the bishop");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("yourline.course.v2:guest:philidor:2")), {timeout:14000}).toBeTruthy();
-  await button("Previous chapter").click();
+  await page.locator(".courseIndex").click();
+  await button("1. What the pawns tell us").click();
   await button("Replay introduction").click();
   await expect(page.locator(".chapterIntro")).toContainText("Come back with me");
   await expect(button("Enable voice")).toBeVisible();

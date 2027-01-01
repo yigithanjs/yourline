@@ -5,9 +5,7 @@
   padding: 0 clamp(12px, 3vw, 54px) 28px;
 }
 .lessonAnalysis > header {
-  display: flex;
   align-items: center;
-  gap: 15px;
   max-width: 1240px;
   margin: auto;
   height: 68px;
@@ -21,20 +19,53 @@
   font: 500 14px system-ui;
   color: #c9b9a7;
 }
-.lessonAnalysis > header button[aria-pressed] {
-  font:
-    22px Georgia,
-    serif;
-  padding-inline: 5px;
+.lessonAnalysis > header {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  gap: 0;
 }
-.lessonAnalysis > header button[aria-pressed="true"] {
-  color: #fff2db;
-  text-decoration: underline;
-  text-underline-offset: 8px;
-  text-decoration-color: #c98057;
+.lessonAnalysis > header nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
 }
-.lessonAnalysis > header button:last-child {
-  margin-left: auto;
+.lessonAnalysis > header button {
+  justify-content: center;
+  min-width: 40px;
+  border-radius: 12px;
+}
+.lessonAnalysis > header button:disabled { opacity: .3; cursor: default; }
+.lessonAnalysis > header button:enabled:hover,
+.lessonAnalysis .positionList button[aria-current=true] { background: #ffffff0c; color: #fff3da; }
+.lessonAnalysis > header .reviewTitle {
+  font: 18px Georgia, serif;
+  width: min(295px, calc(100% - 80px));
+  padding: 0 6px;
+  color: #f3e5d1;
+}
+.reviewTitle span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reviewTitle svg, .lessonAnalysis nav small { flex: none; color: #b6a997; }
+.lessonAnalysis nav small { font: 12px system-ui; font-variant-numeric: tabular-nums; }
+.lessonAnalysis .positionList {
+  position: fixed;
+  inset: 56px 0 auto;
+  margin: auto;
+  width: min(300px, 94vw);
+  max-height: calc(100dvh - 76px);
+  overflow: auto;
+  background: #251f1b;
+  border: 1px solid #ffffff14;
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 12px 40px #0006;
+}
+.lessonAnalysis > header .positionList button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 14px;
+  padding: 0 14px;
 }
 .analysisDesk .analysis-notation-tview {
   scrollbar-width: thin;
@@ -385,16 +416,11 @@
   }
 }
 @media (max-width: 500px) {
-  .lessonAnalysis > header {
-    height: 54px;
-    gap: 8px;
-  }
-  .lessonAnalysis > header button[aria-pressed] {
-    font-size: 18px;
-  }
-  .lessonAnalysis > header button:last-child {
-    font-size: 12px;
-  }
+  .lessonAnalysis > header { height: 54px; grid-template-columns: 36px minmax(0,1fr) 36px; }
+  .lessonAnalysis > header .reviewTitle { font-size: 15px; }
+  .lessonAnalysis .positionList { top: 48px; }
+  .lessonAnalysis .reviewTitle small { display: none; }
+  .lessonAnalysis .reviewTitle span { white-space: normal; line-height: 1.1; }
 }
 .analysisDesk .engineVariations > div[aria-hidden] > span:nth-child(2) {
   height: 6px;
