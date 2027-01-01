@@ -7,6 +7,7 @@ import { RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { DEFAULT_POSITION } from "chess.js";
 import { MoveBadge } from "./move-badge";
 import { practiceStudies, PracticeReview } from "./practice-review";
+import type { ChessgroundApi } from "@/components/chessboard/chessground-runtime";
 import { Board } from "./board";
 import { LessonReview } from "./lesson-review";
 import { useTrainingReply } from "@/components/quick-play/use-training-reply";
@@ -76,6 +77,9 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   const [retry, refresh] = useState(0);
   const { requestReply, cancelReply, replyDialog } = useTrainingReply();
   const { analyze } = useQuickPlayStockfish();
+  const ground = useRef<ChessgroundApi | null>(null);
+  const meter = useRef<HTMLDivElement>(null);
+  const reviewing = phase === "analysis";
   const effects = useRef<AudioContext | null>(null);
   const drill = drills[index];
   const main = practiceLesson.scenes[index].line;
@@ -262,16 +266,6 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
     if (index === drills.length - 1) setPhase("summary");
     else reset(index + 1);
   }
-  if (phase === "analysis")
-    return (
-      <PracticeReview
-        index={index}
-        line={line}
-        studies={studies}
-        advance={advance}
-        back={() => reset(index)}
-      />
-    );
   if (phase === "review") {
     const moves = [...defence, ...line];
     const game = {
@@ -369,6 +363,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
       ) : (
         <section className="courseStage">
           <Board
+            ground={ground}
             key={index}
             fen={shown.fen()}
             last={last?.lan}
@@ -376,9 +371,10 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
             cueTurn={canPlay}
             onMove={canPlay ? move : undefined}
             marks={[]}
-            dim={!free && line.length > shared}
+            dim={!reviewing && !free && line.length > shared}
           >
-            {!free && (
+            <div className="practiceMeter" ref={meter} />
+            {!free && !reviewing && (
               <MoveBadge
                 key={before}
                 side="black"
@@ -392,85 +388,97 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
               />
             )}
           </Board>
-          <div className="coach">
-            <small>
-              {free
-                ? "Maia · 1800"
-                : drill.opponent +
-                  " · London, " +
-                  drill.year +
-                  "  /  " +
-                  (index + 1) +
-                  " of 3"}
-            </small>
-            <div aria-live="polite">
-              {error ? (
-                <>
-                  <p>We couldn’t get a reply. Your position is still here.</p>
-                  <button
-                    className="go"
-                    onClick={() => {
-                      fail(false);
-                      refresh(retry + 1);
-                    }}
-                  >
-                    Retry
-                  </button>
-                </>
-              ) : free ? (
-                <>
-                  <p>
-                    {ended
-                      ? gameResult
-                      : phase === "waiting"
-                        ? status || "Maia is thinking…"
-                        : shown.inCheck()
-                          ? "You’re in check."
-                          : "Your move as Black."}
-                  </p>
-                  {drills.map((d) => (
-                    <div className="reminder" key={d.year + d.opponent}>
-                      {d.principle}
-                    </div>
-                  ))}
-                  <div className="courseActions">
-                    {ended && (
-                      <button className="go" onClick={() => reset(0)}>
-                        Play again
-                      </button>
-                    )}
-                    <button onClick={() => setPhase("review")}>
-                      Analyze game
+          {reviewing ? (
+            <PracticeReview
+              index={index}
+              line={line}
+              studies={studies}
+              advance={advance}
+              ground={ground}
+              meter={meter}
+              muted={muted}
+            />
+          ) : (
+            <div className="coach">
+              <small>
+                {free
+                  ? "Maia · 1800"
+                  : drill.opponent +
+                    " · London, " +
+                    drill.year +
+                    "  /  " +
+                    (index + 1) +
+                    " of 3"}
+              </small>
+              <div aria-live="polite">
+                {error ? (
+                  <>
+                    <p>We couldn’t get a reply. Your position is still here.</p>
+                    <button
+                      className="go"
+                      onClick={() => {
+                        fail(false);
+                        refresh(retry + 1);
+                      }}
+                    >
+                      Retry
                     </button>
-                  </div>
-                </>
-              ) : phase === "reaction" ? (
-                <p>Your line</p>
-              ) : (
-                <>
-                  <p>
-                    {!line.length
-                      ? drill.prompt
-                      : phase === "waiting"
-                        ? "Waiting for White…"
-                        : replyName +
-                          " played " +
-                          last?.san +
-                          ". How would you continue?"}
-                  </p>
-                  {canPlay && (
-                    <div className="movePrompt">
-                      <span>Your line</span>
-                      <span>
-                        Move {1 + Math.floor(line.length / 2)} of{" "}
-                        {Math.ceil(main.length / 2)}
-                      </span>
+                  </>
+                ) : free ? (
+                  <>
+                    <p>
+                      {ended
+                        ? gameResult
+                        : phase === "waiting"
+                          ? status || "Maia is thinking…"
+                          : shown.inCheck()
+                            ? "You’re in check."
+                            : "Your move as Black."}
+                    </p>
+                    {drills.map((d) => (
+                      <div className="reminder" key={d.year + d.opponent}>
+                        {d.principle}
+                      </div>
+                    ))}
+                    <div className="courseActions">
+                      {ended && (
+                        <button className="go" onClick={() => reset(0)}>
+                          Play again
+                        </button>
+                      )}
+                      <button onClick={() => setPhase("review")}>
+                        Analyze game
+                      </button>
                     </div>
-                  )}
-                </>
-              )}
+                  </>
+                ) : phase === "reaction" ? (
+                  <p>Your line</p>
+                ) : (
+                  <>
+                    <p>
+                      {!line.length
+                        ? drill.prompt
+                        : phase === "waiting"
+                          ? "Waiting for White…"
+                          : replyName +
+                            " played " +
+                            last?.san +
+                            ". How would you continue?"}
+                    </p>
+                    {canPlay && (
+                      <div className="movePrompt">
+                        <span>Your line</span>
+                        <span>
+                          Move {1 + Math.floor(line.length / 2)} of{" "}
+                          {Math.ceil(main.length / 2)}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </section>
       )}
       {replyDialog}

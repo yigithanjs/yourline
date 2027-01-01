@@ -11,7 +11,7 @@
     15px/1.5 system-ui,
     sans-serif;
 }
-.course button,
+.course button:where(:not(.analysisDesk *)),
 .editor button,
 .editor .file {
   cursor: pointer;
@@ -25,23 +25,23 @@
   font-size: 14px;
   transition: background 0.15s;
 }
-.course button:hover,
+.course button:where(:not(.analysisDesk *)):hover,
 .editor button:hover,
 .editor .file:hover {
   background: #ffffff0c;
 }
-.course button:disabled,
+.course button:where(:not(.analysisDesk *)):disabled,
 .editor button:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.course button.go,
+.course button:where(:not(.analysisDesk *)).go,
 .editor button.go {
   background: var(--rust);
   padding: 12px 24px;
   color: #fff7e7;
 }
-.course button.go:hover,
+.course button:where(:not(.analysisDesk *)).go:hover,
 .editor button.go:hover {
   background: #c05b3f;
 }
@@ -67,7 +67,7 @@
   margin: auto;
   color: var(--ink);
 }
-.course small,
+.course small:where(:not(.analysisDesk *)),
 .editor small {
   font: 13px/1.5 system-ui;
   color: var(--brass);

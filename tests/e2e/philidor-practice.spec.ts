@@ -24,9 +24,14 @@ test("historical replies, retry and the next game work without installing Maia",
   await expect(page.getByText("Move 1 of 2")).toBeVisible();
   await move("c5c4");
   await expect(page.getByText(/Bowdler played b4/)).toBeVisible();
+  const original = await board.elementHandle();
+  const bounds = await board.boundingBox();
   await move("a6a5");
   const notation = page.locator(".analysis-notation-tview:visible");
   await expect(notation.locator(".active")).toContainText("a5");
+  expect(await board.evaluate((node,initial) => node === initial, original)).toBe(true);
+  expect(await board.boundingBox()).toEqual(bounds);
+  await expect(page.getByRole("button",{name:"Back to path"})).toBeVisible();
   await expect(notation).toContainText("The pawn on c4");
   await page.locator(".studyBar").getByText("Philidor").click();
   await expect(notation.locator(".active")).toContainText("b5");

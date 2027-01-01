@@ -10,6 +10,7 @@ import type { DrawShape } from "chessground/draw";
 import type { Mark } from "@/lib/course/model";
 
 export function Board({
+  ground,
   fen,
   side,
   last,
@@ -20,6 +21,7 @@ export function Board({
   dim = false,
   cueTurn = false,
 }: {
+  ground?: React.RefObject<ChessgroundApi | null>;
   fen: string;
   side: "white" | "black";
   last?: string;
@@ -63,11 +65,13 @@ export function Board({
       animation: { duration: 210, enabled: true },
     });
     api.current = board;
+    if (ground) ground.current = board;
     return () => {
+      if (ground) ground.current = null;
       board.destroy();
       api.current = null;
     };
-  }, []);
+  }, [ground]);
   const active = !!onMove;
   useLayoutEffect(() => {
     const ch = new Chess(fen),

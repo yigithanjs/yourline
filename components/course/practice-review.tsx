@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { RotateCcw } from "lucide-react";
+import type { ChessgroundApi } from "@/components/chessboard/chessground-runtime";
 import { lessonStudies, type Study } from "@/lib/course/analysis";
 import {
   drills,
@@ -41,13 +41,17 @@ export function PracticeReview({
   index,
   studies,
   line,
-  back,
+  ground,
+  meter,
+  muted,
   advance,
 }: {
   index: number;
   line: string[];
   studies: Map<number, Study>;
-  back: () => void;
+  ground: React.RefObject<ChessgroundApi | null>;
+  meter: React.RefObject<HTMLDivElement | null>;
+  muted: boolean;
   advance: () => void;
 }) {
   const [game] = useState(
@@ -78,8 +82,11 @@ export function PracticeReview({
     };
   });
   return (
-    <main className="lessonAnalysis practiceAnalysis">
+    <div className="practiceAnalysis">
       <Analysis
+        embeddedGround={ground}
+        meter={meter}
+        muted={muted}
         initial={initial}
         retain={(snapshot) => {
           studies.set(index, snapshot);
@@ -88,10 +95,7 @@ export function PracticeReview({
         lessonEnd={start + line.length}
         reviewHeader={(cursor, jump) => (
           <div className="studyBar">
-            <button aria-label="Try again" onClick={back}>
-              <RotateCcw size={18} />
-              <span>{drills[index].opponent}</span>
-            </button>
+            <span>{drills[index].opponent}</span>
             <div>
               <button
                 aria-pressed={cursor.kind === "mainline"}
@@ -125,6 +129,6 @@ export function PracticeReview({
           </div>
         )}
       />
-    </main>
+    </div>
   );
 }

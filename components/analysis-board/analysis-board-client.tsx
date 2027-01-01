@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import {createPortal} from "react-dom";
 import type {Study} from "@/lib/course/analysis";
 import { Bookmark, Check } from "lucide-react";
 import "./workspace.css";
@@ -1496,7 +1497,7 @@ function useStockfish() {
   return { analyze, analyzeDeep, requestReady };
 }
 
-export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,reviewHeader}:{reviewHeader?:(cursor:CursorState, jump:(target:CursorState)=>void)=>React.ReactNode;book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number;lessonEnd?:number}={}) {
+export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,reviewHeader,embeddedGround,meter,muted}:{embeddedGround?:React.RefObject<ChessgroundApi|null>;meter?:React.RefObject<HTMLDivElement|null>;muted?:boolean;reviewHeader?:(cursor:CursorState, jump:(target:CursorState)=>void)=>React.ReactNode;book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number;lessonEnd?:number}={}) {
   const { locale } = useUiLocale();
   const analysisText = useMemo(
     () => ANALYSIS_BOARD_COPY[locale] ?? ANALYSIS_BOARD_COPY.en,
@@ -2210,6 +2211,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
 
   const playMoveSound = useCallback(
     (type: MoveSoundType) => {
+      if(muted)return;
       try {
         const context = ensureAudioContext();
         if (!context) return;
@@ -2218,7 +2220,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
         // Best-effort UX only; ignore sound errors.
       }
     },
-    [ensureAudioContext],
+    [ensureAudioContext,muted],
   );
 
   const handleOpenAnnotationPrompt = useCallback(
@@ -2672,6 +2674,10 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
   ]);
 
   useEffect(() => {
+    if (embeddedGround) {
+      cgRef.current = embeddedGround.current;
+      return;
+    }
     if (!boardRef.current || cgRef.current) return;
 
     const chess = new Chess();
@@ -2718,7 +2724,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
     };
 
     cgRef.current = Chessground(boardRef.current, config);
-  }, [currentFen, orientation, handleBoardAfter]);
+  }, [currentFen, orientation, handleBoardAfter, embeddedGround]);
 
   useEffect(() => {
     updateBoardState();
@@ -4040,9 +4046,11 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
     <div
       className={`analysisDesk w-full ${chessBoardLayout.fixedMobileFooterPadding}`}
     >
-      {reviewHeader?.(cursor,setCursor)}
+      {meter?.current && engineEnabled && showBar && createPortal(
+        <div className="practiceEval" style={{height:evalBarWhitePercent+"%"}}/>,meter.current)}
+
       <div className="deskGrid grid" style={{ "--board-width": resizableBoardShellStyle?.maxWidth } as React.CSSProperties}>
-        <section>
+        {!embeddedGround && <section>
           <AnalysisBoardStage
             boardShellRef={boardShellRef}
             boardRef={boardRef}
@@ -4053,11 +4061,12 @@ export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,rev
             isResizing={isBoardResizing}
             onResizePointerDown={handleBoardResizePointerDown}
           />
-        </section>
+        </section>}
 
         <aside
           className={`${chessBoardLayout.sidePanelBase} ${chessBoardLayout.mobilePanelCap} w-full max-w-[940px] mx-auto xl:min-h-0 xl:max-w-none xl:mx-0`}
         >
+          {reviewHeader?.(cursor,setCursor)}
           {maiaPanelPromoted ? maiaPanel : stockfishNotationPanel}
         </aside>
 

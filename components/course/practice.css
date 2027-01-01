@@ -122,14 +122,129 @@
     padding-inline: 9px;
   }
 }
-.lessonAnalysis .tview2-column > [data-part="index"][data-practice] {
+.analysisDesk .tview2-column > [data-part="index"][data-practice] {
   background: #624729;
   color: #ffe1ab;
   font-weight: 650;
 }
-.lessonAnalysis
-  .tview2-column
-  > [data-part="move"][data-practice]:not(.active) {
+.analysisDesk .tview2-column > [data-part="move"][data-practice]:not(.active) {
   background: #f7bf6412;
   color: #ffdda0;
+}
+/* One board owns the first track for the whole drill, including analysis. */
+html:has(.course.practice) {
+  scrollbar-gutter: stable;
+}
+.practiceAnalysis,
+.practiceAnalysis .analysisDesk,
+.practiceAnalysis .deskGrid {
+  display: contents;
+}
+.practiceAnalysis .deskGrid > aside:first-of-type {
+  grid-area: 1/2;
+  min-width: 0;
+  animation: practiceReveal 0.2s ease-out;
+}
+.practiceAnalysis .deskGrid > aside:first-of-type > div:last-child {
+  flex: 1;
+  min-height: 0;
+}
+.practiceAnalysis .studyBar {
+  margin: 0;
+  padding: 0 12px;
+  flex: none;
+  height: 50px;
+  border-bottom: 1px solid #fff1;
+  font-size: 13px;
+}
+.practiceAnalysis .studyBar > span {
+  color: #bba88f;
+}
+.practiceAnalysis .studyBar > div button {
+  padding: 3px 8px;
+  min-height: 30px;
+}
+.practiceAnalysis .studyBar > button:last-child {
+  color: #ffdaaa;
+}
+.practiceAnalysis .deskTools {
+  grid-area: 2/1;
+  min-width: 0;
+  align-self: start;
+}
+.practiceAnalysis .deskMaia {
+  grid-area: 2/2;
+  min-width: 0;
+  align-self: start;
+}
+.practiceAnalysis .deskMaia > div {
+  height: auto;
+}
+.practiceMeter:not(:empty) {
+  position: absolute;
+  inset: 0 auto 0 -16px;
+  width: 10px;
+  border: 1px solid #ffffff25;
+  background: #211e1a;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.practiceEval {
+  position: absolute;
+  bottom: 0;
+  background: #eee1cc;
+  width: 100%;
+  transition: height 0.25s;
+}
+.practiceMeter:not(:empty)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: 1px;
+  background: #ad563a;
+}
+@keyframes practiceReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (min-width: 821px),
+  (orientation: landscape) and (min-width: 541px) and (max-height: 600px) {
+  .practice .courseStage {
+    --square: min(53vw, 76dvh, 790px);
+    align-content: start;
+    padding-top: max(32px, calc((100dvh - 75px - var(--square)) / 2));
+    grid-template-rows: var(--square) auto;
+    row-gap: 12px;
+  }
+  .practiceAnalysis .deskGrid > aside:first-of-type {
+    height: 100%;
+    contain: size;
+  }
+}
+@media (orientation: landscape) and (min-width: 541px) and (max-height: 600px) {
+  .practice .courseStage {
+    --square: min(46vw, calc(100dvh - 70px));
+    padding-top: 10px;
+  }
+}
+@media (max-width: 820px) {
+  .practiceMeter:not(:empty) {
+    width: 6px;
+    left: -10px;
+  }
+  .practiceAnalysis .deskGrid > * {
+    width: 100%;
+    max-width: min(100%, 56dvh);
+    margin: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practiceAnalysis .deskGrid > aside:first-of-type {
+    animation: none;
+  }
 }
