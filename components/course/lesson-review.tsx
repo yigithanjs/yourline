@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, X } from "lucide-react";
 import { lessonStudies, type Study } from "@/lib/course/analysis";
 import type { Lesson } from "@/lib/course/model";
 
-const Analysis = dynamic(
+export const Analysis = dynamic(
   () =>
     import("@/components/analysis-board/analysis-board-client").then(
       (m) => m.AnalysisBoardClient,
@@ -16,13 +16,15 @@ export function LessonReview({
   lesson,
   attempts,
   close,
+  studies,
 }: {
+  studies?: Map<number, Study>;
   lesson: Lesson;
   attempts: Record<number, string[]>;
   close: () => void;
 }) {
   const [games] = useState(() => lessonStudies(lesson, attempts));
-  const [cache] = useState(() => new Map<number, Study>());
+  const [cache] = useState(() => studies ?? new Map<number, Study>());
   const [index, pick] = useState(games.length - 1);
   const retain = useCallback(
     (study: Study) => {

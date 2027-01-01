@@ -5,7 +5,15 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RotateCcw, Volume2, VolumeX, X, Pause, Play } from "lucide-react";
 import { DEFAULT_POSITION } from "chess.js";
+import { MoveBadge } from "./move-badge";
+import {
+  practiceStudies,
+  Comparison,
+  PracticeReview,
+  type Focus,
+} from "./practice-review";
 import { Board } from "./board";
+import { lessonStudies } from "@/lib/course/analysis";
 import { LessonReview } from "./lesson-review";
 import { useTrainingReply } from "@/components/quick-play/use-training-reply";
 import { useQuickPlayStockfish } from "@/lib/quick-play-stockfish";
@@ -20,7 +28,11 @@ import {
   getUnlockedAudioContext,
   warmAudioContextOnFirstGesture,
 } from "@/lib/audio-unlock";
-import { playChessMoveSound, standardMoveSound } from "@/lib/chess-move-sound";
+import {
+  playBadgeSound,
+  playChessMoveSound,
+  standardMoveSound,
+} from "@/lib/chess-move-sound";
 import { blank, newLesson, position } from "@/lib/course/model";
 import {
   compare,
@@ -64,6 +76,8 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   const [attempts, save] = useState<Record<number, string[]>>({});
   const [line, setLine] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>(free ? "waiting" : "turn");
+  const [studies] = useState(practiceStudies);
+  const [focus, open] = useState<Focus | null>(null);
   const [ply, seek] = useState(0);
   const [paused, pause] = useState(false);
   const [hidden, hide] = useState(false);
@@ -81,7 +95,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   const shared = sharedMoves(index, line);
   const same = shared === main.length;
   const historical = phase === "replay" || phase === "explain";
-  const stopped = paused || hidden;
+  const stopped = paused || hidden || !!focus;
   const shown = useMemo(() => {
     if (free) return position(DEFAULT_POSITION, [...defence, ...line]);
     if (!historical) return practiceBoard(index, line);
@@ -96,8 +110,9 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
   }, [free, historical, index, line, ply, drill]);
   const last = shown.history({ verbose: true }).at(-1);
   const ended = shown.isGameOver();
-  const voice =
-    phase === "explain"
+  const voice = focus
+    ? undefined
+    : phase === "explain"
       ? voices + (index + 1) + ".mp3"
       : phase === "reaction" && same
         ? "/journey/reactions/" +
@@ -218,7 +233,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
         void reply().catch(() => {
           if (active) fail(true);
         }),
-      520,
+      free ? 520 : shared === line.length ? 1050 : 1750,
     );
     return () => {
       active = false;
@@ -243,23 +258,26 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
 
   const lastPly = main.length + (index === 0 ? 1 : 0);
   useEffect(() => {
-    if (stopped || (phase !== "reaction" && phase !== "replay")) return;
-    const t = setTimeout(
-      () => {
-        if (phase === "reaction") {
-          seek(shared);
-          setPhase(shared === lastPly ? "explain" : "replay");
-        } else if (ply < lastPly) {
-          const move =
-            practiceLesson.scenes[index].game!.moves[drill.start + ply];
-          soundRef.current(move);
-          seek(ply + 1);
-        } else setPhase("explain");
-      },
-      phase === "reaction" ? (same ? 2800 : shared ? 5200 : 3900) : 1250,
-    );
+    if (stopped || phase !== "replay") return;
+    const t = setTimeout(() => {
+      if (ply === lastPly) {
+        setPhase("explain");
+        return;
+      }
+      soundRef.current(
+        practiceLesson.scenes[index].game!.moves[drill.start + ply],
+      );
+      seek(ply + 1);
+    }, 1250);
     return () => clearTimeout(t);
-  }, [phase, stopped, shared, ply, lastPly, index, drill, same]);
+  }, [phase, stopped, ply, lastPly, index, drill]);
+
+  function showOriginal() {
+    pause(false);
+    const start = phase === "reaction" ? shared : 0;
+    seek(start);
+    setPhase(start === lastPly ? "explain" : "replay");
+  }
 
   function move(san: string) {
     const moves = [...line, san];
@@ -280,6 +298,8 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
     );
   }
   function reset(next: number, moves: string[] = []) {
+    if (!free && next === index)
+      studies.set(index, practiceStudies().get(index)!);
     cancelReply();
     pause(false);
     fail(false);
@@ -291,10 +311,32 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
     setPhase(free && moves.length % 2 === 0 ? "waiting" : "turn");
   }
   function advance() {
+    open(null);
+    pause(false);
+    const study = studies.get(index)!;
+    if (!Object.keys(study.variationGroups).length) {
+      const original = lessonStudies(practiceLesson, { [index]: line })[index]
+        .study;
+      studies.set(index, {
+        ...study,
+        variationGroups: original.variationGroups,
+      });
+    }
     save((old) => ({ ...old, [index]: line }));
     if (index === drills.length - 1) setPhase("summary");
     else reset(index + 1);
   }
+  if (focus)
+    return (
+      <PracticeReview
+        index={index}
+        line={line}
+        studies={studies}
+        focus={focus}
+        advance={advance}
+        back={() => open(null)}
+      />
+    );
   if (phase === "review") {
     const moves = [...defence, ...line];
     const game = {
@@ -317,6 +359,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
     };
     return (
       <LessonReview
+        studies={free ? undefined : studies}
         lesson={free ? game : practiceLesson}
         attempts={free ? {} : attempts}
         close={exit}
@@ -337,6 +380,8 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
           : "Draw by the fifty-move rule.";
   const canPlay =
     phase === "turn" && !ended && !stopped && shown.turn() === "b";
+  const studentMove = line.length % 2 === 1 ? last : undefined;
+  const before = studentMove?.before ?? shown.fen();
   return (
     <main className="course practice">
       <header>
@@ -362,7 +407,7 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
         <span className="practiceTitle">
           {free ? "The Philidor Defence" : "Think like Philidor"}
         </span>
-        {!free && (historical || phase === "reaction") && (
+        {!free && (historical || voice) && (
           <button
             aria-label={paused ? "Resume" : "Pause"}
             onClick={() => pause(!paused)}
@@ -416,7 +461,21 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
                   : []
             }
             dim={!free && !historical && line.length > shared}
-          />
+          >
+            {!free && !historical && (
+              <MoveBadge
+                key={before}
+                side="black"
+                before={before}
+                played={studentMove}
+                matched={!!studentMove && shared === line.length}
+                onBadge={(kind) => {
+                  const ctx = !muted && getUnlockedAudioContext(effects);
+                  if (ctx) playBadgeSound(ctx, kind);
+                }}
+              />
+            )}
+          </Board>
           <div className="coach">
             <small>
               {free
@@ -469,26 +528,46 @@ function Session({ free, quiet }: { free: boolean; quiet: boolean }) {
                     </button>
                   </div>
                 </>
-              ) : phase === "reaction" ? (
-                <p>{compare(index, line)}</p>
-              ) : phase === "replay" ? (
-                <p>Philidor’s line</p>
-              ) : phase === "explain" ? (
+              ) : historical || phase === "reaction" ? (
                 <>
-                  <p>{drill.explanation}</p>
+                  <p>
+                    {phase === "reaction"
+                      ? compare(index, line)
+                      : phase === "replay"
+                        ? "Philidor’s line"
+                        : drill.explanation}
+                  </p>
+                  <Comparison
+                    index={index}
+                    line={line}
+                    open={open}
+                    ply={historical ? ply : undefined}
+                  />
                   <div className="courseActions">
-                    <button className="go" onClick={advance}>
-                      {index === 2 ? "Finish practice" : "Next position"} →
-                    </button>
+                    {phase === "reaction" && (
+                      <button className="go" onClick={showOriginal}>
+                        {same ? "See the idea" : "Watch Philidor"} →
+                      </button>
+                    )}
+                    {phase === "explain" && (
+                      <button className="go" onClick={advance}>
+                        {index === 2 ? "Finish practice" : "Next position"} →
+                      </button>
+                    )}
                     <button
-                      onClick={() => {
-                        pause(false);
-                        seek(0);
-                        setPhase("replay");
-                      }}
+                      onClick={() =>
+                        open({
+                          student: true,
+                          count:
+                            shared < line.length ? shared + 1 : line.length,
+                        })
+                      }
                     >
-                      Replay
+                      Analyze
                     </button>
+                    {phase === "explain" && (
+                      <button onClick={showOriginal}>Replay</button>
+                    )}
                   </div>
                 </>
               ) : (

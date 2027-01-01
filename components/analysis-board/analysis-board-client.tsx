@@ -1496,7 +1496,7 @@ function useStockfish() {
   return { analyze, analyzeDeep, requestReady };
 }
 
-export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number}={}) {
+export function AnalysisBoardClient({initial,retain,lessonPly,book,reviewHeader}:{reviewHeader?:(cursor:CursorState, jump:(target:CursorState)=>void)=>React.ReactNode;book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number}={}) {
   const { locale } = useUiLocale();
   const analysisText = useMemo(
     () => ANALYSIS_BOARD_COPY[locale] ?? ANALYSIS_BOARD_COPY.en,
@@ -4039,6 +4039,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
     <div
       className={`analysisDesk w-full ${chessBoardLayout.fixedMobileFooterPadding}`}
     >
+      {reviewHeader?.(cursor,setCursor)}
       <div className="deskGrid grid" style={{ "--board-width": resizableBoardShellStyle?.maxWidth } as React.CSSProperties}>
         <section>
           <AnalysisBoardStage
