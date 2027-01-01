@@ -11,7 +11,7 @@
     15px/1.5 system-ui,
     sans-serif;
 }
-.course button,
+.course button:where(:not(.analysisDesk *)),
 .editor button,
 .editor .file {
   cursor: pointer;
@@ -25,23 +25,23 @@
   font-size: 14px;
   transition: background 0.15s;
 }
-.course button:hover,
+.course button:where(:not(.analysisDesk *)):hover,
 .editor button:hover,
 .editor .file:hover {
   background: #ffffff0c;
 }
-.course button:disabled,
+.course button:where(:not(.analysisDesk *)):disabled,
 .editor button:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.course button.go,
+.course button:where(:not(.analysisDesk *)).go,
 .editor button.go {
   background: var(--rust);
   padding: 12px 24px;
   color: #fff7e7;
 }
-.course button.go:hover,
+.course button:where(:not(.analysisDesk *)).go:hover,
 .editor button.go:hover {
   background: #c05b3f;
 }
@@ -67,7 +67,7 @@
   margin: auto;
   color: var(--ink);
 }
-.course small,
+.course small:where(:not(.analysisDesk *)),
 .editor small {
   font: 13px/1.5 system-ui;
   color: var(--brass);
@@ -716,4 +716,69 @@
   }
   @keyframes noteAppear { from {opacity:0} }
   @keyframes noteArrive { from {opacity:0; transform:translateY(10px)} }
+}
+
+.course header.courseNav {
+ display:grid; grid-template-columns:1fr minmax(0,auto) 1fr;
+ gap:4px; padding:0 clamp(4px,2vw,32px);max-width:1480px;margin:auto;
+}
+.courseNav :is(nav,.navStart,.navEnd){display:flex;align-items:center;min-width:0}
+.courseNav .navEnd {justify-content:flex-end}
+.course .courseNav button {padding:8px;min-width:34px;border-radius:10px;color:#cbbca9}
+.course .courseNav button[hidden] {display:none}
+.course .courseNav button:disabled {opacity:.25}
+.course .courseNav nav{justify-content:center;max-width:50vw}
+.course header.courseNav nav button.courseIndex {display:flex;flex-direction:row;align-items:center;gap:8px;font:18px Georgia,serif;width:auto;min-width:0;max-width:calc(100% - 68px);color:#f3e5d1;white-space:nowrap;overflow:hidden}
+.courseNav nav .courseIndex>span,.courseNav nav .courseIndex small span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.course header.courseNav nav button.courseIndex small{display:flex;align-items:center;gap:9px;font:inherit;min-width:0;margin:0}
+.course header.courseNav nav button.courseIndex small b,.course.practice header.courseNav nav button.courseIndex small{font:13px system-ui;color:#b9aa96;flex:none}
+.course .courseNav .courseIndex svg{width:14px;flex-shrink:0;opacity:.7}
+.courseNav .positionList {position:fixed;inset:56px 0 auto;margin:auto;padding:7px;background:#251f1b;color:#f6ead7;border:1px solid #fff1;border-radius:14px;width:min(290px,92vw);box-shadow:0 12px 40px #0006}
+.courseNav .positionList button{width:100%;justify-content:start;gap:12px}
+.courseNav .positionList button[aria-current=true]{background:#ffffff0c}
+.courseNav .positionList svg{margin-left:auto}
+.course .chapters .jumpPractice {color:#ffd39e;border-top:1px solid #ffffff14;border-radius:0}
+.practiceAward {display:flex;align-items:center;gap:5px;color:#edc288}
+.course .courseNav .studyBar button {font-size:12px;padding:5px 8px;white-space:nowrap}
+@media(max-width:820px) {
+ .course header.courseNav {grid-template-columns:auto minmax(0,1fr) auto;padding:0 4px;gap:0}
+ .course .courseNav nav {max-width:100%}
+ .course .courseNav button{padding:5px;min-width:29px;min-height:34px}
+ .course header.courseNav nav button.courseIndex{font-size:15px;max-width:calc(100% - 58px);gap:3px}
+ .course .courseNav .studyBar button {padding:3px 4px;font-size:11px}
+ .course .courseNav .studyBar>div{gap:0;padding:1px}
+}
+@media(max-width:570px){
+ .course.practice .courseNav nav .courseIndex>span,.course header.courseNav nav .courseIndex small span{display:none}
+ .course header.courseNav nav button.courseIndex small b{font-size:12px}
+ .course header.courseNav nav button.courseIndex small {gap:0}
+}
+
+.course header.courseNav nav button.courseIndex {margin:0}
+.course .courseNav nav {width:max-content;justify-self:center}
+.course .courseNav button[hidden] {display:none!important}
+@media(max-width:570px){
+ .course.practice .courseNav:has(nav){grid-template-columns:58px minmax(0,1fr) 135px}
+ .course.practice .courseNav nav button.courseIndex{max-width:none;padding-inline:0}
+ .course.practice .courseNav nav button.courseIndex small{font-size:12px}
+ .course.practice .courseNav button{min-width:26px;padding-inline:4px}
+ .course.practice .courseNav .navEnd .studyBar button{padding-inline:3px}
+ .course .courseNav nav button.courseIndex {margin:0}
+}
+
+.course header.courseNav nav:has(.compactIndex) {width:min(440px,100%);max-width:100%}
+.course header.courseNav nav .compactIndex {flex:1}
+@media(max-width:820px) {
+  .course:not(.practice) header.courseNav:has(.compactIndex){grid-template-columns:62px minmax(0,1fr) 62px}
+  .course header.courseNav nav .compactIndex small span{display:inline}
+  .course header.courseNav nav .compactIndex small{font-size:14px}
+}
+@media(max-width:460px){
+ .course header.courseNav nav .compactIndex small span{display:none}
+}
+@media(min-width:821px){
+  .course .courseNav:has(.compactIndex) {grid-template-columns:1fr minmax(0,440px) 1fr}
+  .course.practice .courseNav:has(nav){grid-template-columns:1fr minmax(0,310px) 1fr}
+  .course.practice .courseNav nav{width:100%}
+  .course.practice .courseNav nav button.courseIndex {flex:1}
 }

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import {createPortal} from "react-dom";
 import type {Study} from "@/lib/course/analysis";
 import { Bookmark, Check } from "lucide-react";
 import "./workspace.css";
@@ -1496,7 +1497,7 @@ function useStockfish() {
   return { analyze, analyzeDeep, requestReady };
 }
 
-export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number}={}) {
+export function AnalysisBoardClient({initial,retain,lessonPly,lessonEnd,book,reviewHeader,embeddedGround,meter,muted}:{embeddedGround?:React.RefObject<ChessgroundApi|null>;meter?:React.RefObject<HTMLDivElement|null>;muted?:boolean;reviewHeader?:(cursor:CursorState, jump:(target:CursorState)=>void)=>React.ReactNode;book?:{open:(text:string)=>boolean;controls:React.ReactNode;restore:(snapshot:AnalysisSnapshot)=>void};initial?:Study; retain?:(state:Study)=>void;lessonPly?:number;lessonEnd?:number}={}) {
   const { locale } = useUiLocale();
   const analysisText = useMemo(
     () => ANALYSIS_BOARD_COPY[locale] ?? ANALYSIS_BOARD_COPY.en,
@@ -2210,6 +2211,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
 
   const playMoveSound = useCallback(
     (type: MoveSoundType) => {
+      if(muted)return;
       try {
         const context = ensureAudioContext();
         if (!context) return;
@@ -2218,7 +2220,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
         // Best-effort UX only; ignore sound errors.
       }
     },
-    [ensureAudioContext],
+    [ensureAudioContext,muted],
   );
 
   const handleOpenAnnotationPrompt = useCallback(
@@ -2672,6 +2674,10 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
   ]);
 
   useEffect(() => {
+    if (embeddedGround) {
+      cgRef.current = embeddedGround.current;
+      return;
+    }
     if (!boardRef.current || cgRef.current) return;
 
     const chess = new Chess();
@@ -2718,11 +2724,11 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
     };
 
     cgRef.current = Chessground(boardRef.current, config);
-  }, [currentFen, orientation, handleBoardAfter]);
+  }, [currentFen, orientation, handleBoardAfter, embeddedGround]);
 
   useEffect(() => {
-    updateBoardState();
-  }, [updateBoardState]);
+    if (!promotionRequest) updateBoardState();
+  }, [updateBoardState,promotionRequest]);
 
   useEffect(() => {
     if (!engineEnabled) {
@@ -3620,6 +3626,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (promotionRequest) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true']"))
         return;
@@ -3662,6 +3669,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
   }, [
     canNext,
     canPrev,
+    promotionRequest,
     handleJumpFirst,
     handleJumpLast,
     handleNext,
@@ -3669,11 +3677,11 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
   ]);
 
   useEffect(() => {
-    const boardShell = boardShellRef.current;
-    if (!boardShell) return;
+    const boardShell = embeddedGround?.current?.state.dom.elements.board.closest<HTMLElement>(".cg-wrap") ?? boardShellRef.current;
+    if (!boardShell || promotionRequest) return;
 
     const handler = (event: WheelEvent) => {
-      if (isEditableWheelTarget(event.target)) return;
+      if (event.ctrlKey || event.metaKey || isEditableWheelTarget(event.target)) return;
       const direction = resolveWheelDirection(event.deltaY);
       if (!direction) return;
       event.preventDefault();
@@ -3697,7 +3705,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
     return () => {
       boardShell.removeEventListener("wheel", handler);
     };
-  }, [canNext, canPrev, moveCursor]);
+  }, [canNext, canPrev, moveCursor,embeddedGround,promotionRequest]);
 
   const analysisDisplayFrame = useMemo(() => {
     if (!analysisFrame) return null;
@@ -3960,6 +3968,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
       </div>
 
       <AnalysisBoardNotationPanel
+        practiceRange={lessonPly!==undefined && lessonEnd!==undefined ? [lessonPly+1,lessonEnd] : undefined}
         labels={analysisText}
         notationTree={notationTree}
         notationScrollRef={notationScrollRef}
@@ -4039,8 +4048,11 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
     <div
       className={`analysisDesk w-full ${chessBoardLayout.fixedMobileFooterPadding}`}
     >
+      {meter?.current && engineEnabled && showBar && createPortal(
+        <div className="practiceEval" style={{height:evalBarWhitePercent+"%"}}/>,meter.current)}
+
       <div className="deskGrid grid" style={{ "--board-width": resizableBoardShellStyle?.maxWidth } as React.CSSProperties}>
-        <section>
+        {!embeddedGround && <section>
           <AnalysisBoardStage
             boardShellRef={boardShellRef}
             boardRef={boardRef}
@@ -4051,11 +4063,12 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
             isResizing={isBoardResizing}
             onResizePointerDown={handleBoardResizePointerDown}
           />
-        </section>
+        </section>}
 
         <aside
           className={`${chessBoardLayout.sidePanelBase} ${chessBoardLayout.mobilePanelCap} w-full max-w-[940px] mx-auto xl:min-h-0 xl:max-w-none xl:mx-0`}
         >
+          {reviewHeader?.(cursor,setCursor)}
           {maiaPanelPromoted ? maiaPanel : stockfishNotationPanel}
         </aside>
 
@@ -4190,7 +4203,7 @@ export function AnalysisBoardClient({initial,retain,lessonPly,book}:{book?:{open
       )}
 
       <PromotionPicker
-        open={Boolean(promotionRequest)}
+        ground={cgRef} to={promotionRequest?.to} orientation={orientation}
         color={turnFromFen(currentFen) === "w" ? "white" : "black"}
         onSelect={handlePromotionSelect}
         onCancel={handlePromotionCancel}

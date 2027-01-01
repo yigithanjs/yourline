@@ -24,7 +24,7 @@ export function lessonStudies(
 ) {
   return lesson.scenes.flatMap((scene, index) => {
     if (scene.mode !== "play") return [];
-    const rootFen = scene.game ? DEFAULT_POSITION : scene.fen;
+    const rootFen = scene.game ? scene.game.root ?? DEFAULT_POSITION : scene.fen;
     const start = scene.game?.startPly ?? 0;
     const main = scene.game?.moves ?? scene.line;
     const principal = main.slice(start);

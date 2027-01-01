@@ -77,13 +77,14 @@ export function Player({
   startMuted = false,
   opening = "full",
   close,
-  report,
+  report, practice,
 }: {
   lesson: Lesson;
   start?: number;
   startMuted?: boolean;
   opening?: "full" | "joined" | "skip";
   close: () => void;
+  practice?: (muted: boolean) => void;
   report?: (index: number) => void;
 }) {
   const [introMode, setIntroMode] = useState(!start ? opening : "skip");
@@ -197,31 +198,24 @@ export function Player({
   }
   return (
     <div className="course">
-      <header>
+      <header className="courseNav"><div className="navStart">
         <button aria-label="Leave lesson" onClick={close}>
           <X />
         </button>
         <button
-          disabled={introducing || (!retry && !within && !chapter && !lesson.intro)}
-          aria-label={backLabel}
+          hidden={grouped&&!retry&&!within} disabled={introducing || (!retry && !within && !chapter && !lesson.intro)}
+          aria-label={grouped && !retry&&!within ? "Previous step" : backLabel}
           title={backLabel}
           onClick={back}
         >
           {retry ? <RotateCcw /> : <ChevronLeft />}
         </button>
-        <button
-          aria-label={introducing ? "Skip intro" : grouped ? "Next chapter" : "Next scene"}
-          title={introducing ? "Skip intro" : grouped ? "Next chapter" : "Next scene"}
-          disabled={!introducing && chapter === chapters.length - 1}
-          onClick={() => {
-            pause(false);
-            setAnswered(undefined);
-            if (introducing) setIntroMode("skip");
-            else go(chapters[chapter + 1]);
-          }}
-        >
-          <ChevronRight />
-        </button>
+        </div>
+        <nav aria-label="Lesson navigation">
+        {grouped && <button aria-label={!chapter && lesson.intro && !introducing ? "Replay introduction" : "Previous chapter"} disabled={introducing||(!chapter&&!lesson.intro)} onClick={()=>{
+          pause(false);setAnswered(undefined);trail.current={history:[]};
+          if(!chapter){go(0);setIntroMode("full")}else go(chapters[chapter-1]);
+        }}><ChevronLeft/></button>}
         <button
           ref={menuButton}
           aria-haspopup="dialog"
@@ -234,11 +228,27 @@ export function Player({
           <span className="shortName">{playerName.split(" ").at(-1)}</span>
           <small>
             {s.section
-              ? introducing ? "Introduction" : s.section
+              ? <><span>{introducing ? "Introduction" : s.section}</span> <b>{introducing?0:chapter+1} / {chapters.length}</b></>
               : (introducing ? 0 : index + 1) + " / " + lesson.scenes.length}
           </small>
           {grouped && <ChevronDown />}
         </button>
+        <button
+          aria-label={introducing ? "Skip intro" : practice && chapter === chapters.length-1 ? "Open practice" : grouped ? "Next chapter" : "Next scene"}
+          title={introducing ? "Skip intro" : practice && chapter === chapters.length-1 ? "Open practice" : grouped ? "Next chapter" : "Next scene"}
+          disabled={!introducing && chapter === chapters.length - 1 && !practice}
+          onClick={() => {
+            pause(false);
+            setAnswered(undefined);
+            if (introducing) setIntroMode("skip");
+            else if(chapter===chapters.length-1)practice?.(muted);
+            else go(chapters[chapter + 1]);
+          }}
+        >
+          <ChevronRight />
+        </button>
+        </nav>
+        <div className="navEnd">
         <button
           aria-label={paused ? "Resume lesson" : "Pause lesson"}
           title={paused ? "Resume lesson" : "Pause lesson"}
@@ -262,6 +272,7 @@ export function Player({
         >
           {muted ? <VolumeX /> : <Volume2 />}
         </button>
+        </div>
       </header>
       <progress
         aria-label="Lesson progress"
@@ -341,6 +352,7 @@ export function Player({
             <RotateCcw size={15} />
             {grouped ? "Restart chapter" : "Restart scene"}
           </button>
+          {practice && <button className="jumpPractice" onClick={()=>practice(muted)}>Practice · 3 positions <ChevronRight size={15}/></button>}
           <p>{lesson.sources}</p>
         </dialog>
       )}
@@ -383,6 +395,7 @@ export function Player({
             setAnswered(index);
             save((old) => ({ ...old, [index]: line }));
           }}
+          practice={end && practice ? () => { report?.(index); practice(muted); } : undefined}
           analyze={
             end && lesson.scenes.some((x) => x.mode === "play")
               ? () => {
@@ -410,7 +423,7 @@ function Step({
   following, trail, sceneKey, stopReading, courseId,
   startWithChoice,
   remember,
-  analyze,
+  analyze, practice,
   s,
   name,
   muted,
@@ -428,6 +441,7 @@ function Step({
   sceneKey: number;
   startWithChoice: boolean;
   remember: (line: string[]) => void;
+  practice?: () => void;
   analyze?: () => void;
   s: Scene;
   name: string;
@@ -900,11 +914,15 @@ function Step({
             data-flow={advancing && !s.section ? "next" : undefined}
             data-paused={locked || undefined}
           >
-            <button className="go" onClick={proceed}>
+            {practice && read && !returnsToGame ? <>
+              <Invitation muted={muted} paused={locked}/>
+              <button className="go" onClick={practice}>Think like Philidor →</button>
+              <button onClick={proceed}>Back to path</button>
+            </> : <button className="go" onClick={proceed}>
               {end && !returnsToGame ? "Finish lesson"
                 : chapterEnd
                   ? "Continue to next chapter" : "Continue"} <span aria-hidden>→</span>
-            </button>
+            </button>}
             {analyze && !returnsToGame && read && (
               <button className="reviewLink" onClick={analyze}>
                 Analyze positions
@@ -1009,4 +1027,14 @@ function ChapterText({ scene, section, identity, trail, text, lit, preview, stop
       </div>
     </div>
   );
+}
+
+function Invitation({ muted, paused }: { muted: boolean; paused: boolean }) {
+  const voice = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const clip = voice.current!;
+    if (!paused && !muted && !clip.ended) void clip.play().catch(() => {});
+    return () => clip.pause();
+  }, [muted, paused]);
+  return <audio ref={voice} src="/journey/philidor/practice-0.mp3" />;
 }

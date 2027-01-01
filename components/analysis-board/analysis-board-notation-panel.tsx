@@ -53,6 +53,7 @@ type AnalysisBoardNotationPanelProps = {
   labels: AnalysisBoardNotationLabels;
   notationTree: AnalysisBoardNotationTree;
   notationScrollRef: RefObject<HTMLDivElement | null>;
+  practiceRange?: [number,number];
   cursor: AnalysisBoardNotationCursor;
   computerReviewByPly: Record<string, ComputerReviewEntry>;
   annotations: Record<string, string>;
@@ -119,6 +120,7 @@ export function AnalysisBoardNotationPanel({
   notationTree,
   notationScrollRef,
   cursor,
+  practiceRange,
   computerReviewByPly,
   annotations,
   totalMainlineMoves,
@@ -165,10 +167,11 @@ export function AnalysisBoardNotationPanel({
       text,
     );
 
+  const inPractice = (ply:number) => practiceRange && ply>=practiceRange[0] && ply<=practiceRange[1];
   const topLevelIndexNode = (ply: number, key: string): ReactNode =>
     createElement(
       "span",
-      { "data-part": "index", key },
+      { "data-part": "index", key, "data-practice": inPractice(ply) || (analysisBoardPlyIsWhite(ply,notationTree) && inPractice(ply+1)) || undefined },
       analysisBoardMoveNumberForPly(ply, notationTree),
     );
 
@@ -245,6 +248,7 @@ export function AnalysisBoardNotationPanel({
         type: "button",
         key,
         className: className || undefined,
+        "data-practice": node.kind==="mainline" && inPractice(node.mainlinePly??node.ply) || undefined,
         "data-student": node.student || undefined,
         "data-path": notationPath(node),
         "aria-current": active ? "step" : undefined,

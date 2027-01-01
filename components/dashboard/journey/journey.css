@@ -1295,3 +1295,38 @@ html:has(.ylArchive) {
   white-space: nowrap;
 }
 .ylArchive .startOver:hover { color: #fff4df; }
+.ylArchive .studyStack svg {
+  background:#cbb990;
+  color:#5d4434;
+  width:95%;
+  height:94%;
+  padding:8px;
+  position:absolute;
+  inset:3% auto auto 2%;
+  border-radius:3px;
+  box-shadow:0 3px 11px #0007;
+  transform:rotate(-8deg);
+}
+.ylArchive .studyStack svg + svg { transform:rotate(9deg); background:#e1cfa9; }
+.ylArchive .afterClass { display:grid; gap:5px; }
+.ylArchive .afterClass button:not(.startOver) {
+  display:flex;
+  align-items:center;
+  text-align:left;
+  justify-content:start;
+  width:100%;
+  gap:17px;
+  border-radius:12px;
+  padding:14px;
+  color:#f5e8d5;
+  font: 22px Georgia,serif;
+  background:#ffffff06;
+}
+.ylArchive .afterClass button:not(.startOver):hover { background:#ffffff10; }
+.ylArchive .afterClass svg { width:20px; color:#d5b68f; }
+.ylArchive .afterClass svg:last-child { margin-left:auto; }
+.ylArchive .afterClass small { display:block; font: 13px system-ui; color:#c2b5a7; margin-top:4px; }
+.ylArchive .afterClass .startOver { justify-self:center; padding:0 18px; }
+@media(max-width:500px) {
+  .ylArchive .afterClass button:not(.startOver) { padding:12px 9px; gap:10px;font-size:19px; }
+}

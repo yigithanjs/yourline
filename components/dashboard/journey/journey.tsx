@@ -8,7 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Play, X } from "lucide-react";
+import { Play, X, ChevronRight, BookOpen, UsersRound } from "lucide-react";
 import { Chess } from "chess.js";
 import { DashboardFooterLinks } from "../dashboard-footer-links";
 import { loadCatalog } from "@/lib/api/course-client";
@@ -339,6 +339,7 @@ export function Journey({ showOpenings = false }: { showOpenings?: boolean }) {
           parts = p.name.split(" "),
           surname = parts.pop();
         const partial = live.includes(p.id) && !finished(p.id) ? progress?.rows[p.id] : undefined;
+        const extra = p.id === "philidor" && finished(p.id);
         const action = !live.includes(p.id)
           ? "Watch the game"
           : finished(p.id) ? "Play again"
@@ -383,6 +384,15 @@ export function Journey({ showOpenings = false }: { showOpenings?: boolean }) {
               </h3>
             </div>
             <div className="invitation">
+              {extra ? <div className="afterClass">
+                <button onClick={() => router.push("/learn/philidor/practice")}>
+                  <BookOpen/><span>Think like Philidor<small>3 positions from his games</small></span><ChevronRight/>
+                </button>
+                <button onClick={() => router.push("/learn/philidor/practice?mode=maia")}>
+                  <UsersRound/><span>Play against Maia<small>The Philidor Defence</small></span><ChevronRight/>
+                </button>
+                <button className="startOver" onClick={() => router.push("/learn/philidor?start=beginning")}>Replay lesson</button>
+              </div> : <>
               <p>{p.bio}</p>
               <div className="choices">
                 <div className="lessonEntry">
@@ -398,12 +408,14 @@ export function Journey({ showOpenings = false }: { showOpenings?: boolean }) {
                     />
                   )}
                 </div>
+                {p.id==="philidor" && live.includes(p.id) && <button className="startOver" onClick={()=>router.push("/learn/philidor/practice")}>Practice</button>}
                 {partial && (
                   <button className="startOver" onClick={() => router.push("/learn/" + p.id + "?start=beginning")}>
                     Start over
                   </button>
                 )}
               </div>
+              </>}
             </div>
           </div>
         );
@@ -450,6 +462,7 @@ export function Journey({ showOpenings = false }: { showOpenings?: boolean }) {
                       onClick={() => portrait(p)}
                       aria-label={p.name}
                     >
+                      {phil && finished(p.id) && <span className="studyStack" aria-hidden><BookOpen/><UsersRound/></span>}
                       <span className="paper">
                         <Portrait player={p} />
                         <b>{p.name}</b>

@@ -3933,6 +3933,7 @@ goDeeperAria: "Increase target analysis depth by 4",
 
   const handlePromotionCancel = useCallback(() => {
     setPromotionRequest(null);
+    setBoardFromChessRef.current?.();
   }, []);
 
   useEffect(() => {
@@ -7331,7 +7332,7 @@ goDeeperAria: "Increase target analysis depth by 4",
         <>
           <QuickPlayTargetLineShineStyle />
           <PromotionPicker
-            open={Boolean(promotionRequest)}
+            ground={cgRef} to={promotionRequest?.to} orientation={boardOrientation}
             color={getTurnColor()}
             onSelect={handlePromotionSelect}
             onCancel={handlePromotionCancel}
